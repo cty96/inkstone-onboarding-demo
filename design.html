@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>/* 渲染前应用主题，避免刷新时闪烁；没有选择过时跟随系统 */try{var t=localStorage.getItem('pm-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<title>插件页改版说明</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/app.css">
+<link rel="stylesheet" href="assets/market.css">
+<style>
+  body{overflow:auto}
+  .doc{max-width:880px;margin:0 auto;padding:40px 24px 80px}
+  .doc h1{font-family:var(--serif);font-size:28px;margin:0 0 6px}
+  .doc .lead{color:var(--muted);margin:0 0 22px}
+  .doc h2{font-family:var(--serif);font-size:20px;margin:30px 0 12px}
+  .doc table{width:100%;border-collapse:collapse;font-size:13.5px;border-top:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink)}
+  .doc th,.doc td{padding:8px 10px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+  .doc thead th{border-bottom:1px solid var(--ink);font-weight:600}
+  .links{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 0}
+</style>
+</head>
+<body>
+<div class="doc">
+  <h1>插件页改版说明（内部）</h1>
+  <p class="lead">本页供产品与运营团队参考，不面向用户。用户界面中不出现评测分数、审核结论等内部信息。</p>
+  <div class="links"><a class="btn-line" href="replica.html">现版复刻</a><a class="btn-line" href="index.html">新版</a><a class="btn-line" href="../site/index.html">评测报告</a></div>
+
+  <h2>为什么改</h2>
+  <div class="cmp" id="cmp"></div>
+
+  <h2>设计原则</h2>
+  <div class="prin">
+    <div><b>找得快 · 任务式搜索</b>用一句话描述任务即可，同时匹配中文名、原名、能力说明与典型任务；精选技能排在前面，不可用的技能不出现。</div>
+    <div><b>找得快 · 按环节与学科</b>“文献调研 → 选题 → 数据与计算 → 作图 → 写作 → 传播”贴合科研工作流；科研套件按学科聚合技能与数据服务。</div>
+    <div><b>用得好 · 卡片说清楚能做什么</b>中文名 + 原名、一句话能力说明、使用门槛（开箱即用 / 需密钥 / 需联网 / 需依赖 / 依赖的连接器状态）。</div>
+    <div><b>用得好 · 怎么用</b>详情按“能做什么 → 例如 → 使用前准备 → 怎么用 → 示例指令”组织，示例指令可直接新建任务或复制改写。</div>
+    <div><b>少即是多</b>同类技能只露出一个，其余收在“另有 N 个类似技能”；暂不可用的连接器折叠在底部。</div>
+    <div><b>符合科学家习惯</b>保留原名便于检索与引用；按学科而非技术栈组织；文案平实，不用营销话术。</div>
+  </div>
+
+  <h2>界面上隐藏、只在后台使用的信息</h2>
+  <table>
+    <thead><tr><th>内部信息</th><th>在界面上的体现</th></tr></thead>
+    <tbody>
+      <tr><td>安全审核结论</td><td>审核不通过的技能不展示</td></tr>
+      <tr><td>健康度（缺 Key、包缺陷、依赖装不上等）</td><td>暂不可用的技能不展示；需要的密钥、依赖、联网写在“使用前准备”</td></tr>
+      <tr><td>同题对照增益、综合分</td><td>只用于决定“精选”范围和排序，不显示分数</td></tr>
+      <tr><td>推荐分档（主推 / 场景推荐 / 同类备选）</td><td>主推与场景推荐进入“精选技能”；同类备选显示为“类似技能”</td></tr>
+      <tr><td>SCP 健康度（健康 / 降级 / 待复核 / 不可用）</td><td>转成用户语言：正常不标注；部分功能受限；维护中；暂不可用</td></tr>
+      <tr><td>评测题目</td><td>题目标题作为“可以帮你完成，例如”；增益最大的题目改写为示例指令（去掉测试环境专用的约束语）</td></tr>
+    </tbody>
+  </table>
+
+  <h2>需要产品确认</h2>
+  <table>
+    <tbody>
+      <tr><td>“用这条指令新建任务”</td><td>原型中只弹提示，需接入客户端新建任务并自动启用技能</td></tr>
+      <tr><td>密钥填写入口</td><td>文案写为“设置 › 密钥”，需与客户端实际路径对齐</td></tr>
+      <tr><td>依赖安装</td><td>是否由平台预装 / 首次运行自动安装，决定“需安装依赖”标签是否保留</td></tr>
+      <tr><td>作图可视化</td><td>该环节精选技能只有 1 个，建议优先补充</td></tr>
+    </tbody>
+  </table>
+</div>
+<script src="data/data.js"></script>
+<script>
+(function(){
+  var SK=DATA.skills, feat=['renewable-fire-early-warning','BaiChuanShuHui','scholar-ppt-cn','starbridge-emotion-mirror','track5-model-operator-dev','literature-concept-mapper','InterSci-KD','spectral-conv-fno','SUPA_Operator_Generation','scholar-mapper','optimize-compute-operators','QueryStrategist'];
+  var cnt={};feat.forEach(function(n){var s=SK.filter(function(x){return x.slug===n})[0];if(s)cnt[s.decision]=(cnt[s.decision]||0)+1});
+  var R=SK.filter(function(s){return s.rec==='主推'||s.rec==='场景推荐'});
+  var note={'禁用':'安全审核不通过','暂不可用':'缺 Key / 包缺陷 / 依赖装不上','慎用':'使用后效果下降','可选':'与不用技能差别不大','优先使用':'有效，但属小众场景'};
+  document.getElementById('cmp').innerHTML='<div><h4>现版推荐的 12 个技能</h4><ul>'+['禁用','暂不可用','慎用','可选','优先使用'].filter(function(k){return cnt[k]}).map(function(k){return '<li class="'+(k==='优先使用'?'ok':'bad')+'">'+k+'：'+cnt[k]+' 个（'+note[k]+'）</li>'}).join('')+'</ul></div>'
+    +'<div><h4>新版精选</h4><ul><li class="ok">'+R.length+' 个精选技能：全部安全、可用、效果经同题对照验证</li><li>按 6 个科研环节、3 个学科套件组织</li><li>同类技能折叠，避免同质化刷屏</li></ul></div>';
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>/* 渲染前应用主题，避免刷新时闪烁；没有选择过时跟随系统 */try{var t=localStorage.getItem('pm-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<title>插件（现版复刻）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/app.css?v=20261108c">
+<style>
+  .note{position:fixed;right:16px;bottom:16px;z-index:9;background:var(--ink);color:var(--bg);font-size:12.5px;padding:8px 12px;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+  .note a{text-decoration:underline}
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="side" id="side"></aside>
+  <main class="main">
+    <div class="topbar">
+      <div class="tabs" role="tablist"><button class="on">推荐</button><button>技能</button><button>连接器</button><button>智能体</button></div>
+      <div class="right"><button class="btn-line" type="button" id="mine"></button></div>
+    </div>
+    <div class="content">
+      <h2 class="sec-h">科研套件</h2>
+      <div class="suites" id="suites"></div>
+      <h2 class="sec-h">技能</h2>
+      <div class="cards" id="cards"></div>
+      <h2 class="sec-h">连接器</h2>
+      <div class="conn cards" id="conn"></div>
+    </div>
+  </main>
+</div>
+<div class="note">现版复刻 · <a href="design.html">设计说明</a> · <a href="index.html">新版 →</a></div>
+
+<script src="assets/logo.js"></script>
+<script src="assets/shell.js"></script>
+<script>
+(function(){
+  var S=SHELL;
+  document.getElementById('mine').innerHTML=S.icon('plug')+'我的插件';
+  var suites=[['gen','通用研究','覆盖多领域文献调研、数据分析与研究路线规划的通用工作流。'],['bio','生命科学','面向生物信息、药物发现、组学分析与实验设计。'],['mat','物质科学','面向材料发现、合成路线、结构—性能分析、晶体与多孔材料、电池电化学及失效诊断。']];
+  document.getElementById('suites').innerHTML=suites.map(function(x){return '<div class="suite '+x[0]+'"><div class="art">'+S.ART[x[0]]+'</div><h3>'+x[1]+'</h3><p>'+x[2]+'</p></div>'}).join('');
+  // 截图中现版“推荐 · 技能”展示的 12 个技能（名称与描述照录截图）
+  var skills=[
+    ['renewable-fire-early-warning','一个基于「跨学科知识蒸馏」框架的领域技能。它融合无人机红外热成像、IoT 温度传感器、SCADA 电气参数、气象数据等多源异构数据……','wave','c0'],
+    ['BaiChuanShuHui','百川数汇·科研数据清洗与统计分析（BaiChuanShuHui_Skill）是面向社科/教育/管理无算法背景研究者的零依赖科研数据处理技能……','chart','c1'],
+    ['scholar-ppt-cn','scholar-ppt-cn 是一个面向中文科研汇报的 AI Skill，适用于文献精读、组会汇报、开题/中期汇报和科研成果展示……','spark','c0'],
+    ['starbridge-emotion-mirror','星桥是专为特殊需要儿童打造的教育支持系统，致力于搭建一座让每种独特光芒都被看见、被理解、被温柔以待……','link','c1'],
+    ['track5-model-operator-dev','面向壁仞 BIREN GPU 的 FNO SpectralConv2d 算子与 PINN 热传导求解器。必选题：2D/3D 频域截断 + ……','cmd','c1'],
+    ['literature-concept-mapper','面向人文社科文献综述场景的智能知识图谱生成 Skill。输入 5–20 篇 PDF 论文，自动提取核心概念、识别跨文献……','spark','c0'],
+    ['InterSci-KD','研究生科研副驾 skill：把选题、开题、文献综述、实验设计、组会/答辩/审稿回复，变成今天就能动手的下一步……','cmd','c0'],
+    ['spectral-conv-fno','面向高频偏微分方程求解的 Spectral Convolution（谱卷积）算子 + FNO-NS 模型作品，已在壁仞 BIREN 平台……','cmd','c1'],
+    ['SUPA_Operator_Generation','基于壁仞 BIREN GPU 芯片及 SUPA 软件栈，完成 Spectral Convolution 算子开发','atom','c1'],
+    ['scholar-mapper','面向社会科学研究者的文献分析与研究空白发现工具。输入研究主题后，自动从 Semantic Scholar 与 arXiv 获取……','spark','c0'],
+    ['optimize-compute-operators','这是一个面向高性能计算算子开发与优化的通用 Skill，适用于 GPU、NPU、CPU 及自定义加速器。它能够指导……','link','c1'],
+    ['QueryStrategist','QueryStrategist（文献检索策略师）是一款面向科研人员的交互式文献检索 Skill。你只需提供研究方向，它会通过……','cmd','c0']
+  ];
+  function card(x){return '<div class="card"><div class="hd"><span class="ico '+x[3]+'">'+S.icon(x[2])+'</span><span class="nm">'+x[0]+'</span><button class="add" type="button" aria-label="添加">+</button></div><p class="ds">'+x[1]+'</p></div>'}
+  document.getElementById('cards').innerHTML=skills.map(card).join('');
+  // 截图中连接器区域被截断，此处用三张空白占位卡示意布局
+  document.getElementById('conn').innerHTML=[1,2,3].map(function(){return '<div class="card" style="min-height:96px;opacity:.5"><div class="hd"><span class="ico c2">'+S.icon('link')+'</span><span class="nm" style="color:var(--faint)">（截图未显示）</span></div></div>'}).join('');
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Markdown 渲染规范 · 书生·端砚</title>
+<link rel="icon" href="assets/favicon.svg">
+<script>try{var t=localStorage.getItem('pm-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="assets/vendor/fonts/noto-serif-sc.css">
+<link rel="stylesheet" href="assets/app.css?v=20261116k">
+<link rel="stylesheet" href="assets/chat.css?v=20261117a">
+<style>
+/* 本页只负责「规范页」自身的版式；渲染结果的样式全部来自 chat.css 的 .chat .ans */
+html,body{height:auto}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.7;-webkit-font-smoothing:antialiased}
+.sp{display:grid;grid-template-columns:188px minmax(0,1fr);gap:48px;max-width:1240px;margin:0 auto;padding:0 32px 96px}
+.sp-nav{position:sticky;top:0;align-self:start;height:100vh;padding:40px 0 24px;overflow:auto;font-size:13px}
+.sp-nav b{display:block;margin:18px 0 4px;font-size:12px;font-weight:600;color:var(--faint)}
+.sp-nav b:first-child{margin-top:0}
+.sp-nav a{display:block;padding:3px 8px;margin:0 -8px;border-radius:6px;color:var(--muted);text-decoration:none}
+.sp-nav a:hover{background:var(--hover);color:var(--ink)}
+.sp-main{min-width:0;padding-top:40px}
+.sp-top{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;padding-bottom:22px;border-bottom:1px solid var(--line)}
+.sp-top h1{margin:0;font-family:var(--serif);font-size:28px;font-weight:600;line-height:1.35}
+.sp-top p{margin:8px 0 0;max-width:46em;color:var(--muted)}
+.sp-theme{flex:none;display:inline-flex;padding:2px;border-radius:8px;background:var(--soft)}
+.sp-theme button{height:26px;padding:0 11px;border:0;border-radius:6px;background:none;font:inherit;font-size:12.5px;color:var(--muted);cursor:pointer}
+.sp-theme button[aria-pressed="true"]{background:var(--bg);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.sp-theme button:focus-visible,.sp-tabs button:focus-visible,.sp-copy:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.sp h2{margin:52px 0 6px;font-size:19px;font-weight:600;line-height:1.4;scroll-margin-top:20px}
+.sp h2+p{margin:0 0 16px;max-width:52em;color:var(--muted)}
+.sp code{padding:1px 5px;border-radius:5px;background:var(--soft);font-family:var(--mono);font-size:.88em}
+/* 对照表 */
+.sp-t{width:100%;border-collapse:collapse;font-size:13px}
+.sp-t th{padding:7px 10px;border-bottom:1px solid var(--line);font-weight:600;text-align:left;color:var(--faint);font-size:12px;white-space:nowrap}
+.sp-t td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.sp-t td:first-child{white-space:nowrap;font-weight:600}
+.sp-t tr:last-child td{border-bottom:0}
+.sp-ts{overflow-x:auto}
+.sp-sw{display:inline-block;width:11px;height:11px;margin-right:6px;border-radius:3px;border:1px solid color-mix(in srgb,var(--ink) 12%,transparent);vertical-align:-1px}
+/* 元素卡片：左 Markdown 源码，右渲染结果，下面是规格 */
+.el{margin:0 0 18px;border:1px solid var(--line);border-radius:12px;scroll-margin-top:20px}
+.el-h{display:flex;align-items:baseline;gap:10px;padding:11px 16px 10px;border-bottom:1px solid var(--line)}
+.el-h h3{margin:0;font-size:14.5px;font-weight:600}
+.el-h span{font-size:12.5px;color:var(--faint)}
+.el-b{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr)}
+.el-src{margin:0;padding:14px 16px;border-right:1px solid var(--line);background:var(--side);font-family:var(--mono);font-size:12px;line-height:1.7;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere;border-bottom-left-radius:0}
+.el-out{min-width:0;padding:16px 20px 12px}
+.el-spec{margin:0;padding:10px 16px 11px;border-top:1px solid var(--line);font-size:12.5px;line-height:1.75;color:var(--muted);list-style:none}
+.el-spec li{position:relative;padding-left:4.6em}
+.el-spec li b{position:absolute;left:0;font-weight:600;color:var(--faint)}
+/* 完整示例 */
+.sp-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}
+.sp-tabs{display:inline-flex;padding:2px;border-radius:8px;background:var(--soft)}
+.sp-tabs button{height:28px;padding:0 13px;border:0;border-radius:6px;background:none;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.sp-tabs button[aria-selected="true"]{background:var(--bg);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.sp-copy{height:28px;padding:0 11px;border:1px solid var(--line);border-radius:7px;background:var(--bg);font:inherit;font-size:12.5px;color:var(--muted);cursor:pointer}
+.sp-copy:hover{background:var(--hover);color:var(--ink)}
+.sp-demo{border:1px solid var(--line);border-radius:12px;padding:28px 24px 24px}
+.sp-demo .chat{max-width:760px;margin:0 auto}
+.sp-raw{margin:0;max-width:760px;margin:0 auto;font-family:var(--mono);font-size:12.5px;line-height:1.75;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere}
+.sp-list{margin:0;padding-left:1.3em;max-width:54em;color:var(--muted)}
+.sp-list li{margin:5px 0}
+.sp-list b{color:var(--ink);font-weight:600}
+@media (max-width:900px){.sp{grid-template-columns:minmax(0,1fr);padding:0 16px 64px}.sp-nav{display:none}.el-b{grid-template-columns:minmax(0,1fr)}.el-src{border-right:0;border-bottom:1px solid var(--line)}.sp-top{flex-direction:column}.sp-demo{padding:18px 14px}}
+</style>
+</head>
+<body>
+<div class="sp">
+  <nav class="sp-nav" aria-label="目录">
+    <b>规范</b>
+    <a href="#base">基础约定</a>
+    <a href="#els">元素规范</a>
+    <div id="nav-els"></div>
+    <b>交付</b>
+    <a href="#demo">完整示例</a>
+    <a href="#map">语法与结构对照</a>
+    <a href="#dev">开发注意事项</a>
+  </nav>
+
+  <main class="sp-main">
+    <header class="sp-top">
+      <div>
+        <h1>Markdown 渲染规范</h1>
+        <p>研究任务与快速问答的回答正文，统一由 Markdown 渲染。这一页列出每种元素的写法、渲染结果和样式规格，末尾附一篇完整示例。页面上的渲染结果都是组件实时输出的，可直接对照。</p>
+      </div>
+      <div class="sp-theme" role="group" aria-label="主题">
+        <button type="button" data-t="light">明亮</button><button type="button" data-t="dark">暗黑</button>
+      </div>
+    </header>
+
+    <h2 id="base">基础约定</h2>
+    <p>所有元素都渲染在回答容器 <code>.chat .ans</code> 里，颜色只用主题变量，明暗两套主题自动切换。</p>
+    <div class="sp-ts"><table class="sp-t">
+      <thead><tr><th>项目</th><th>取值</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td>正文</td><td>15px / 行高 1.85 / <code>--ink</code></td><td>无衬线（苹方、微软雅黑）；长英文和链接允许在任意位置折行</td></tr>
+        <tr><td>内容宽度</td><td>最大 760px</td><td>跟随对话列宽；表格和代码块超宽时在自身内部横向滚动，不撑破版面</td></tr>
+        <tr><td>间距节奏</td><td>段落 10px · 块级元素 12px · 二级标题前 28px</td><td>每个回答的第一个元素不留上边距</td></tr>
+        <tr><td>字号阶梯</td><td>22 · 17.5 · 15.5 · 15 · 14 · 13 · 12.5</td><td>一级标题 · 二级 · 三级 · 正文 · 引用与提示块 · 表格 · 图注与脚注</td></tr>
+        <tr><td>字重</td><td>400 与 600</td><td>只用两档；标题、加粗、表头用 600</td></tr>
+        <tr><td>圆角</td><td>10px · 8px · 5px</td><td>提示块与图表容器 · 代码块 · 行内代码与按键</td></tr>
+      </tbody>
+    </table></div>
+    <div class="sp-ts" style="margin-top:18px"><table class="sp-t">
+      <thead><tr><th>颜色变量</th><th>明亮</th><th>暗黑</th><th>用在哪里</th></tr></thead>
+      <tbody id="tokens"></tbody>
+    </table></div>
+
+    <h2 id="els">元素规范</h2>
+    <p>每张卡片左边是 Markdown 写法，右边是渲染结果，下面是输出结构和样式规格。</p>
+    <div id="els-list"></div>
+
+    <h2 id="demo">完整示例</h2>
+    <p>一篇用到全部元素的研究任务回答，可切换查看 Markdown 源码，联调时直接拿它做测试用例。</p>
+    <div class="sp-bar">
+      <div class="sp-tabs" role="tablist">
+        <button type="button" role="tab" data-v="out" aria-selected="true">渲染结果</button><button type="button" role="tab" data-v="raw" aria-selected="false">Markdown 源码</button>
+      </div>
+      <button type="button" class="sp-copy" id="copy-md">复制 Markdown</button>
+    </div>
+    <div class="sp-demo">
+      <div class="chat" id="demo-out"><div class="ans"></div></div>
+      <pre class="sp-raw" id="demo-raw" hidden></pre>
+    </div>
+
+    <h2 id="map">语法与结构对照</h2>
+    <p>解析器可以自选（markdown-it、remark 等），只要输出下面的结构和类名，就能直接沿用 <code>chat.css</code> 的样式。</p>
+    <div class="sp-ts"><table class="sp-t">
+      <thead><tr><th>元素</th><th>Markdown 写法</th><th>输出结构</th></tr></thead>
+      <tbody id="map-body"></tbody>
+    </table></div>
+
+    <h2 id="dev">开发注意事项</h2>
+    <ul class="sp-list">
+      <li><b>流式输出。</b>回答是逐字到达的，每次增量都要能渲染出合法结果：代码块没收到结束围栏时，先按代码块显示已有内容；表格收到分隔行之后再成表，之前按普通段落显示；光标 <code>.ans-c</code> 始终接在最后一个文本节点后面。</li>
+      <li><b>安全。</b>模型输出里的 HTML 一律转义，只放行 <code>kbd</code>、<code>sub</code>、<code>sup</code>、<code>br</code> 四个标签；链接只允许 http、https、mailto 和站内锚点。</li>
+      <li><b>链接与引用。</b>外部链接在新窗口打开并带 <code>rel="noopener"</code>。站内引用写成 <code>[图 2](#art:产物id)</code>，输出 <code>.xref</code>，点击后在产物空间打开；文献角标输出与研究任务示例相同的 <code>sup.cites &gt; a.cite</code>，点击弹出来源卡片。</li>
+      <li><b>表格。</b>外层必须包 <code>.tb3-s</code> 负责横向滚动；数值列在分隔行写 <code>--:</code> 右对齐，并启用等宽数字。紧跟表格、以“注：”开头的一行渲染为表注。</li>
+      <li><b>代码块。</b>标题栏显示语言名，复制按钮悬停时出现，触屏设备常显；复制成功后按钮变绿 1.4 秒。长行不折行，在块内横向滚动。</li>
+      <li><b>图表。</b>语言标记为 <code>chart</code> 的代码块按 JSON 解析成图：<code>type</code> 取 <code>bar</code> 或 <code>line</code>，<code>x</code> 是类目，<code>series</code> 是数据系列，<code>title</code> 是图注，<code>unit</code> 是单位。JSON 不合法时退回显示为普通代码块。配色只用一个主色加灰，最多三个系列。</li>
+      <li><b>图片。</b>独占一行的图片渲染为带图注的图，图注取引号里的标题，没有就取替代文字；图片懒加载，加载失败时保留替代文字。</li>
+      <li><b>公式。</b>原型里只做了字体样式。正式实现建议接 KaTeX，行内 <code>$…$</code>、独立成行 <code>$$…$$</code>，容器类名保持 <code>.eq-i</code> 和 <code>.eq</code>。</li>
+      <li><b>无障碍。</b>任务列表的方框带 <code>role="checkbox"</code> 和选中状态；图表带 <code>aria-label</code>，悬停时显示数值卡片；链接和复制按钮有可见的键盘焦点。</li>
+    </ul>
+  </main>
+</div>
+
+<!-- ============ 各元素的 Markdown 示例 ============ -->
+<script type="text/markdown" id="md-heading"># 一级标题：回答的总标题
+## 二级标题：主要章节
+### 三级标题：小节
+#### 四级标题：条目名</script>
+
+<script type="text/markdown" id="md-para">在 248 nm 曝光条件下，配方 B 的分辨率达到 38 nm，
+线边缘粗糙度比基线下降 21%。
+
+段落之间空一行。同一段里的换行不会产生新段落。</script>
+
+<script type="text/markdown" id="md-summary">> [!SUMMARY]
+> - 配方 B 的分辨率达到 38 nm，比基线提升 16%（[表 1](#art:table)）
+> - 粗糙度下降 21%，灵敏度基本持平
+> - 结果全部来自仿真，尚未经过实验验证</script>
+
+<script type="text/markdown" id="md-inline">**加粗**用来标出结论，*斜体*用于术语如 *in situ*，
+~~删除线~~表示作废的内容，==高亮==提示需要核对的数字。
+
+行内代码 `learning_rate=3e-4`，按键 <kbd>⌘</kbd> <kbd>K</kbd>，
+化学式 H<sub>2</sub>O，单位 m<sup>2</sup>。</script>
+
+<script type="text/markdown" id="md-link">详见 [NIST 化学数据库](https://webbook.nist.gov "打开 NIST WebBook")，
+也可以直接写网址 <https://arxiv.org/abs/2401.00001>。
+
+分辨率随产酸剂含量先升后降（[图 2](#art:chart)），
+与已有报道一致[^1][^2]，但样本量偏小[^3]。
+
+[^1]: Zhang et al., *J. Photopolym. Sci.*, 2024.
+[^2]: Gallatin G. M., Proc. SPIE 5754, 2005.
+[^3]: 仅含 12 组配方，见实验记录第 3 批。</script>
+
+<script type="text/markdown" id="md-list">- 光致产酸剂含量：2%–8%
+- 后烘温度：90–130 °C
+  - 低于 100 °C 时去保护不完全
+  - 高于 120 °C 时酸扩散明显
+- 显影时间：30–90 s
+
+1. 生成初始配方
+2. 运行仿真
+   1. 曝光
+   2. 显影
+3. 更新代理模型</script>
+
+<script type="text/markdown" id="md-task">- [x] 检索近五年文献
+- [x] 整理 36 组实验数据
+- [ ] 复核第 3 批的测量误差
+- [ ] 补充 EUV 条件下的对照</script>
+
+<script type="text/markdown" id="md-quote">> 分辨率、线边缘粗糙度和灵敏度三者不可兼得，
+> 改善其中一项通常要以另外两项为代价。
+> —— Gallatin, 2005</script>
+
+<script type="text/markdown" id="md-callout">> [!NOTE]
+> 以下数值来自仿真，尚未经过实验验证。
+
+> [!TIP]
+> 先固定后烘温度，再扫描产酸剂含量，收敛更快。
+
+> [!WARNING]
+> 第 3 批数据的测量误差偏大，结论仅供参考。
+
+> [!CAUTION] 不可逆操作
+> 清空项目会同时删除全部产物，无法恢复。</script>
+
+<script type="text/markdown" id="md-hr">第一部分的内容到这里结束。
+
+---
+
+第二部分从这里开始。</script>
+
+<script type="text/markdown" id="md-table">表 1 三种配方的关键指标
+| 配方 | 产酸剂含量 | 分辨率 / nm | 粗糙度 / nm | 结论 |
+| :-- | --: | --: | --: | :-: |
+| 基线 | 4.0% | 45 | 4.2 | 对照 |
+| A | 5.5% | 41 | 3.9 | 可用 |
+| **B** | 6.2% | **38** | **3.3** | 推荐 |
+注：粗糙度为 3σ 值，三次测量取平均。</script>
+
+<script type="text/markdown" id="md-code">```python
+from skopt import gp_minimize
+
+# 目标函数：分辨率与粗糙度的加权和
+def loss(x):
+    return 0.6 * resolution(x) + 0.4 * roughness(x)
+
+result = gp_minimize(loss, bounds, n_calls=40)
+```</script>
+
+<script type="text/markdown" id="md-math">目标函数取两项指标的加权和，其中 $w_1 = 0.6$：
+
+$$ L(x) = w_1 · R(x) + w_2 · LER(x) $$</script>
+
+<script type="text/markdown" id="md-img">![目标函数曲面预览](data/thumbs/surf.webp "图 1 目标函数在两个配方参数上的曲面")
+
+![血红素](data/thumbs/heme.webp "图 2 血红素分子") ![血红蛋白](data/thumbs/hba1.webp "图 3 血红蛋白结构")</script>
+
+<script type="text/markdown" id="md-chart">```chart
+{
+  "type": "bar",
+  "title": "图 2 三种配方的分辨率与粗糙度",
+  "unit": "nm",
+  "x": ["基线", "配方 A", "配方 B"],
+  "series": [
+    { "name": "分辨率", "data": [45, 41, 38] },
+    { "name": "粗糙度 ×10", "data": [42, 39, 33] }
+  ]
+}
+```
+
+```chart
+{
+  "type": "line",
+  "title": "图 3 优化过程中的最优损失",
+  "x": ["0", "8", "16", "24", "32", "40"],
+  "series": [{ "name": "最优损失", "data": [31.2, 27.5, 25.1, 23.9, 23.2, 23.0] }]
+}
+```</script>
+
+<!-- ============ 完整示例 ============ -->
+<script type="text/markdown" id="md-full"># 化学放大光刻胶配方优化结果
+
+> [!SUMMARY]
+> - 配方 B 的分辨率达到 38 nm，比基线提升 16%（[表 1](#art:table)）
+> - 粗糙度下降 21%，灵敏度基本持平（[图 1](#art:chart)）
+> - 损失在第 24 轮后趋于平稳，继续加轮数收益有限（[图 2](#art:loss)）
+> - 结果全部来自仿真，尚未经过实验验证
+
+经过 40 轮贝叶斯优化，**配方 B 在分辨率和线边缘粗糙度上同时优于基线**[^1]。以下是方法、结果和后续建议。
+
+> [!NOTE]
+> 本次结果全部来自仿真。配方 B 进入实验验证前，建议先复核第 3 批数据。
+
+## 优化方法
+
+目标函数取分辨率 $R$ 与线边缘粗糙度 $LER$ 的加权和，权重按工艺要求设为 $w_1 = 0.6$、$w_2 = 0.4$：
+
+$$ L(x) = w_1 · R(x) + w_2 · LER(x) $$
+
+搜索空间包含三个配方参数：
+
+- 光致产酸剂含量：2%–8%
+- 后烘温度：90–130 °C
+  - 低于 100 °C 时去保护不完全
+  - 高于 120 °C 时酸扩散明显
+- 显影时间：30–90 s
+
+优化流程分三步：
+
+1. 用拉丁超立方采样生成 8 组初始配方
+2. 对每组配方运行曝光与显影仿真
+3. 用高斯过程更新代理模型，选出下一组配方
+
+核心代码如下，完整脚本见产物 `optimize.py`：
+
+```python
+from skopt import gp_minimize
+
+# 目标函数：分辨率与粗糙度的加权和
+def loss(x):
+    return 0.6 * resolution(x) + 0.4 * roughness(x)
+
+result = gp_minimize(loss, bounds, n_calls=40)
+```
+
+## 主要结果
+
+### 配方对比
+
+表 1 三种配方的工艺参数与仿真结果
+| 配方 | 产酸剂含量 | 后烘温度 / °C | 分辨率 / nm | 粗糙度 / nm | 结论 |
+| :-- | --: | --: | --: | --: | :-: |
+| 基线 | 4.0% | 110 | 45 | 4.2 | 对照 |
+| A | 5.5% | 105 | 41 | 3.9 | 可用 |
+| **B** | 6.2% | 112 | **38** | **3.3** | 推荐 |
+注：粗糙度为 3σ 值，三次仿真取平均。
+
+```chart
+{
+  "type": "bar",
+  "title": "图 1 三种配方的分辨率与粗糙度",
+  "unit": "nm",
+  "x": ["基线", "配方 A", "配方 B"],
+  "series": [
+    { "name": "分辨率", "data": [45, 41, 38] },
+    { "name": "粗糙度 ×10", "data": [42, 39, 33] }
+  ]
+}
+```
+
+### 收敛情况
+
+损失在第 24 轮之后趋于平稳，继续增加轮数的收益有限。
+
+```chart
+{
+  "type": "line",
+  "title": "图 2 优化过程中的最优损失",
+  "x": ["0", "8", "16", "24", "32", "40"],
+  "series": [{ "name": "最优损失", "data": [31.2, 27.5, 25.1, 23.9, 23.2, 23.0] }]
+}
+```
+
+目标函数在产酸剂含量和后烘温度两个维度上的形状如下，最优点落在一片较平坦的区域，说明配方 B 对工艺波动==不敏感==。
+
+![目标函数曲面预览](data/thumbs/surf.webp "图 3 目标函数在两个配方参数上的曲面")
+
+## 与文献的对照
+
+这一结果符合领域内的普遍认识[^2][^3]：
+
+> 分辨率、线边缘粗糙度和灵敏度三者不可兼得，改善其中一项通常要以另外两项为代价。
+> —— Gallatin, 2005
+
+配方 B 的改善主要来自对酸扩散长度的控制，而不是打破了这一约束。相关物性数据可在 [NIST 化学数据库](https://webbook.nist.gov "打开 NIST WebBook")查到。
+
+> [!WARNING]
+> 第 3 批数据的测量误差偏大（~~±0.2 nm~~ 实际为 ±0.5 nm），涉及配方 A 的结论仅供参考。
+
+---
+
+## 后续建议
+
+- [x] 完成 40 轮优化并导出配方表
+- [x] 生成目标函数曲面
+- [ ] 复核第 3 批的测量误差
+- [ ] 对配方 B 做三次重复实验
+
+> [!TIP]
+> 在曲面预览里按住 <kbd>⌥</kbd> 拖动可以旋转视角，方便查看最优点附近的形状。
+
+[^1]: 仿真结果汇总表，见产物 `results.csv`，共 40 行。
+[^2]: Gallatin G. M., *Resist blur and line edge roughness*, Proc. SPIE 5754, 2005.
+[^3]: Mack C. A., *Fundamental Principles of Optical Lithography*, Wiley, 2007.</script>
+
+<script src="assets/md.js?v=20261116h"></script>
+<script>
+(function () {
+  function $(s) { return document.querySelector(s); }
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function src(id) { return document.getElementById(id).textContent.replace(/^\n+|\n+$/g, ''); }
+
+  /* 颜色变量 */
+  var TOK = [['--ink', '#1A2332', '#E6E8EB', '正文、标题、表格粗线'], ['--muted', '#3A4556', '#A2A8B2', '引用块、四级标题、图注、代码块标题栏、说明提示块标题'],
+    ['--faint', '#7A8394', '#7D838D', '列表符号、表注、代码注释、已完成的任务项'], ['--line', '#EEEEEB', '#2C3038', '分割线、引用块竖线、代码块与图表边框'],
+    ['--soft', '#F6F6F3', '#21252B', '行内代码、代码块标题栏、说明提示块的底色'], ['--accent', '#1554A8', '#B8CEEA', '链接、引用角标、代码关键字、图表主色、建议提示块'],
+    ['--pos', '#1E7B4F', '#6CC498', '复制成功'], ['--warn', '#B26B00', '#E5AE4B', '留意提示块、高亮底色'], ['--bad', '#B4412E', '#E4745F', '风险提示块']];
+  $('#tokens').innerHTML = TOK.map(function (t) { return '<tr><td><code>' + t[0] + '</code></td><td><span class="sp-sw" style="background:' + t[1] + '"></span>' + t[1] + '</td><td><span class="sp-sw" style="background:' + t[2] + '"></span>' + t[2] + '</td><td>' + t[3] + '</td></tr>'; }).join('');
+
+  /* 元素规范：[锚点, 名称, 一句话用途, 示例 id, 写法, 输出结构, 规格…] */
+  var ELS = [
+    ['heading', '标题', '四级，回答里通常从二级开始', 'md-heading', '# 到 ####', '<h1> 到 <h4>',
+      ['一级', '22px / 600 / 衬线体，下边距 12px。只用于整篇报告的总标题'], ['二级', '17.5px / 600，上 28px 下 8px'], ['三级', '15.5px / 600，上 22px 下 6px'], ['四级', '14.5px / 600 / --muted，上 16px 下 4px']],
+    ['para', '正文段落', '空一行分段', 'md-para', '空行分段', '<p>',
+      ['样式', '15px / 1.85 / --ink，段后 10px'], ['换行', '段内换行不产生新行；中文之间直接相接，中英文之间补一个空格']],
+    ['summary', '结论摘要', '回答开头的要点汇总', 'md-summary', '> [!SUMMARY] 标题（默认“主要结论”）', '<div class="ans-lead"><h3>',
+      ['样式', '--soft 底，圆角 10px，内边距 10px 14px 6px，下方留 14px'], ['标题', '15.5px / 600，即三级标题'], ['用法', '只放在回答开头，一个回答最多一个；内容是 3–5 条要点，结论里引用的图表用站内引用']],
+    ['inline', '行内强调', '加粗、斜体、删除线、高亮、行内代码、按键、上下标', 'md-inline', '**粗** *斜* ~~删~~ ==亮== `码`', '<b> <em> <del> <mark> <code class="md-c"> <kbd> <sub> <sup>',
+      ['加粗', '600，颜色不变'], ['删除线', '--faint，线宽 1px'], ['高亮', '--warn 18% 透明度作底，圆角 3px'], ['行内代码', '等宽 0.86em，--soft 底，圆角 5px，左右内边距 5px'], ['按键', '等宽 0.8em，1px 边框且底边 2px，圆角 5px']],
+    ['link', '链接与引用', '外部链接、站内引用、文献角标', 'md-link', '[文字](网址 "提示")　<网址>　[图 2](#art:产物id)　[^1][^2]', '<a class="md-a">　<a class="xref" data-art>　<sup class="cites">[<a class="cite">1</a>]</sup>',
+      ['链接', '--accent，不加下划线；悬停时出现下划线，与回答里的站内引用 .xref 一致'], ['外链', '新窗口打开，带 rel="noopener"'], ['站内引用', '链接地址写 #art:产物 id，渲染成 .xref，样式同链接；点击在产物空间打开对应的图、表或文件'], ['角标', '--accent / 0.72em / 400 / 上标，悬停浅蓝底；按首次出现的顺序编号，相邻的合并成 [1,2]'], ['脚注表', '回答末尾，上方 1px 分隔线，12.5px / --muted']],
+    ['list', '列表', '无序、有序，可嵌套', 'md-list', '- 条目　1. 条目　缩进两格嵌套', '<ul> <ol> <li>',
+      ['缩进', '左内边距 1.45em，每级相同'], ['间距', '条目间 3px，列表后 10px；嵌套列表上下收紧到 3px'], ['符号', '--faint；二级无序用空心圆，二级有序用小写字母']],
+    ['task', '任务列表', '计划与待办', 'md-task', '- [ ] 未完成　- [x] 已完成', '<ul class="md-tasks"> <li class="md-task is-done">',
+      ['方框', '15px，圆角 4px，1.5px 边框；完成后填充 --accent 并显示对勾'], ['文字', '已完成的条目变为 --faint'], ['交互', '只读，不可点击']],
+    ['quote', '引用块', '引述文献或他人原话', 'md-quote', '> 引文　最后一行以 —— 开头作为出处', '<blockquote> <footer>',
+      ['样式', '左侧 2px 竖线 --line，左内边距 12px，14px / 1.75 / --muted'], ['出处', '12.5px / --faint'], ['间距', '上下 10px']],
+    ['callout', '提示块', '说明、建议、留意、风险四种语气', 'md-callout', '> [!NOTE]　> [!TIP]　> [!WARNING]　> [!CAUTION]', '<div class="callout is-note">',
+      ['样式', '圆角 10px，内边距 9px 13px，14px / 1.75，无边框'], ['标题', '13px / 600，颜色随语气；标记后可跟自定义标题'], ['配色', '说明 --muted（灰底 --soft）· 建议 --accent · 留意 --warn · 风险 --bad，底色为对应浅色'], ['用法', '一个回答里不超过两个，避免喧宾夺主']],
+    ['hr', '分割线', '分隔不相关的两部分', 'md-hr', '---', '<hr>',
+      ['样式', '1px / --line，上下 22px'], ['用法', '章节之间优先用标题，分割线只用于正文与附注之间']],
+    ['table', '表格', '三线表，与产物里的表格一致', 'md-table', '表 1 标题（紧贴表格上一行）　| 列 | 列 |　分隔行用冒号定对齐', '<figure class="tbf"><figcaption> <div class="tb3-s"><table class="tb3">',
+      ['线条', '顶线和底线 1.5px --ink，表头下 1px --ink，没有竖线和行间线'], ['文字', '13px / 1.5；表头 600 不折行'], ['单元格', '表头内边距 5px 8px，正文 4px 8px'], ['对齐', '文字左对齐，数值右对齐并用等宽数字，状态可居中'], ['表题', '位于表格上方并居中，12.5px / --muted，“表 1”加粗；没有表题时不包 figure'], ['表注', '紧跟表格、以“注：”开头，12px / --faint']],
+    ['code', '代码块', '带语言名和复制按钮', 'md-code', '```语言　…　```', '<div class="cb-code"><div class="cb-h"> <pre>',
+      ['容器', '1px 边框 --line，圆角 8px，上下外边距 8px / 12px'], ['标题栏', '--soft 底，等宽 12px / --muted，左侧语言名，右侧复制按钮'], ['代码', '等宽 12px / 1.6，内边距 8px 10px，不折行'], ['着色', '只分三档：关键字 --accent 600，注释 --faint，其余 --ink']],
+    ['math', '公式', '行内与独立成行', 'md-math', '$行内$　$$独立成行$$', '<span class="eq-i">　<p class="eq">',
+      ['独立公式', '居中，衬线斜体 15.5px，上 6px 下 12px'], ['行内公式', '衬线斜体，不折行']],
+    ['img', '图片', '独占一行时带图注', 'md-img', '![替代文字](地址 "图注")', '<figure class="fg md-fig"><img> <figcaption>',
+      ['图片', '水平居中，最大宽度 100%，1px 边框，圆角 10px'], ['图注', '居中，12.5px / --muted，位于图下方 6px；“图 1”这样的编号自动加粗'], ['并排', '同一行写两张图片时左右并排，各自带图注；窄屏时上下排列'], ['行内图片', '写在段落中间时不带图注，圆角 6px']],
+    ['chart', '图表', '柱状图与折线图', 'md-chart', '```chart　JSON　```', '<figure class="fg md-chart"><svg class="fig">',
+      ['容器', '1px 边框 --line，圆角 10px，内边距 10px 12px，上下 12px，与研究任务示例里的图一致'], ['配色', '主色 --accent，对比系列用灰，最多三个系列'], ['坐标', '只画横向网格线 --line；刻度文字 11px / --muted'], ['图例', '多个系列时显示在左上角，11.5px'], ['图注', '居中，规格与图片图注相同'], ['悬停', '当前类目高亮：柱状图整列浅底、其余柱子降到 40% 透明度；折线图出现竖向虚线、数据点放大'], ['数值卡片', '跟随指针，列出类目和各系列数值；白底、1px 边框、圆角 8px、12px 文字，与三维曲面图的提示一致'], ['容器', '悬停时边框加深，与回答里其他可交互的图一致']]
+  ];
+  $('#els-list').innerHTML = ELS.map(function (e) {
+    var s = src(e[3]);
+    return '<section class="el" id="el-' + e[0] + '"><div class="el-h"><h3>' + e[1] + '</h3><span>' + e[2] + '</span></div>'
+      + '<div class="el-b"><pre class="el-src">' + esc(s) + '</pre><div class="el-out"><div class="chat"><div class="ans">' + MD.render(s) + '</div></div></div></div>'
+      + '<ul class="el-spec">' + e.slice(6).map(function (r) { return '<li><b>' + r[0] + '</b>' + esc(r[1]) + '</li>'; }).join('') + '</ul></section>';
+  }).join('');
+  $('#nav-els').innerHTML = ELS.map(function (e) { return '<a href="#el-' + e[0] + '" style="padding-left:20px">' + e[1] + '</a>'; }).join('');
+  $('#map-body').innerHTML = ELS.map(function (e) { return '<tr><td>' + e[1] + '</td><td><code>' + esc(e[4]) + '</code></td><td><code>' + esc(e[5]) + '</code></td></tr>'; }).join('');
+
+  /* 完整示例 */
+  var full = src('md-full');
+  $('#demo-out .ans').innerHTML = MD.render(full);
+  $('#demo-raw').textContent = full;
+  document.querySelector('.sp-tabs').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    [].forEach.call(this.children, function (x) { x.setAttribute('aria-selected', x === b); });
+    $('#demo-out').hidden = b.dataset.v !== 'out'; $('#demo-raw').hidden = b.dataset.v !== 'raw';
+  });
+  $('#copy-md').addEventListener('click', function () {
+    var b = this, ok = function () { b.textContent = '已复制'; setTimeout(function () { b.textContent = '复制 Markdown'; }, 1400); };
+    try { navigator.clipboard.writeText(full).then(ok, ok); } catch (er) { ok(); }
+  });
+
+  /* 主题 */
+  var mq = window.matchMedia('(prefers-color-scheme: dark)');
+  function sync() { var now = document.documentElement.dataset.theme || (mq.matches ? 'dark' : 'light'); [].forEach.call(document.querySelectorAll('.sp-theme button'), function (b) { b.setAttribute('aria-pressed', b.dataset.t === now); }); }
+  document.querySelector('.sp-theme').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; document.documentElement.dataset.theme = b.dataset.t; try { localStorage.setItem('pm-theme', b.dataset.t); } catch (er) {} sync(); });
+  sync();
+})();
+</script>
+</body>
+</html>

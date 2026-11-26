@@ -1,0 +1,63 @@
+/* feedback.css — 意见反馈弹窗：沿用「新建项目」弹窗的骨架（np-h / np-b / np-in / np-f / st-btn） */
+.fb-wrap{z-index:120}
+.fb-dlg{display:flex;flex-direction:column;width:min(560px,100%);height:auto;max-height:100%}
+.fb-b{display:flex;flex-direction:column;gap:0}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.fb-ctx{display:inline-flex;align-items:center;gap:6px;margin:10px 0 0!important;padding:3px 9px 3px 7px;border-radius:999px;background:var(--soft);font-size:12px!important;color:var(--muted)!important;max-width:100%}
+.fb-ctx svg{flex:none;width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.fb-ctx span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* 描述框：截图、文字、上传按钮放在同一块浅底里 */
+.fb-box{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;background:var(--side);transition:border-color .12s,box-shadow .12s}
+.fb-box:focus-within{border-color:color-mix(in srgb,var(--accent) 50%,var(--line));box-shadow:0 0 0 3px var(--accent-soft)}
+.fb-imgs{display:flex;flex-wrap:wrap;gap:10px;padding:12px 12px 0}
+.fb-imgs[hidden]{display:none}
+.fb-th{position:relative;width:96px}
+.fb-pic{position:relative;display:block;width:96px;height:66px;padding:0;border:1px solid var(--line);border-radius:8px;background:var(--bg);overflow:hidden;cursor:zoom-in}
+.fb-pic img{display:block;width:100%;height:100%;object-fit:cover}
+.fb-shot{position:absolute;left:0;top:0;display:block;width:96px;overflow:hidden;pointer-events:none}
+.fb-stage{position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden;background:var(--bg);pointer-events:none}
+.fb-stage *{animation:none!important;transition:none!important}
+.fb-zoom{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(16,24,40,.32);opacity:0;transition:opacity .15s}
+.fb-zoom svg{width:18px;height:18px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round}
+.fb-pic:hover .fb-zoom,.fb-pic:focus-visible .fb-zoom{opacity:1}
+.fb-pic:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.fb-tag{display:block;margin-top:4px;font-size:11.5px;color:var(--faint);text-align:center}
+.fb-rm{position:absolute;right:-7px;top:-7px;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;padding:0;border:2px solid var(--side);border-radius:50%;background:var(--ink);color:var(--bg);cursor:pointer;opacity:0;transition:opacity .12s}
+.fb-rm svg{width:10px;height:10px;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round}
+.fb-th:hover .fb-rm,.fb-rm:focus-visible{opacity:1}
+@media (hover:none){.fb-rm{opacity:1}}
+.fb-box textarea{display:block;width:100%;min-height:96px;padding:12px 14px 6px;border:0;background:none;font:inherit;font-size:14px;line-height:1.6;color:var(--ink);resize:vertical;outline:0}
+.fb-box textarea::placeholder{color:var(--faint)}
+.fb-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 10px 8px 8px}
+.fb-add{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 8px;border:0;border-radius:7px;background:none;font:inherit;font-size:12.5px;color:var(--muted);cursor:pointer}
+.fb-add svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.fb-add em{font-style:normal;color:var(--faint)}
+.fb-add:hover:not(:disabled){background:var(--hover);color:var(--ink)}
+.fb-add:disabled{opacity:.5;cursor:not-allowed}
+.fb-add:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.fb-cnt{font-size:12px;color:var(--faint);font-variant-numeric:tabular-nums}
+
+/* 上传日志：勾选框（.ui-chk，见 app.css）控制下面的时间范围 */
+.fb-chk{margin:16px 0 0}
+.fb-time{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0 0 25px;transition:opacity .15s}
+.fb-time .np-l{margin:0 0 6px;font-size:12.5px;font-weight:400;color:var(--muted)}
+.fb-time .np-in{height:36px}
+.fb-time input{font-size:13px;font-variant-numeric:tabular-nums}
+.fb-time.is-off{opacity:.45}
+.fb-l{margin-top:18px!important}
+.fb-f{align-items:center}
+.fb-sp{flex:1}
+
+/* 大图 */
+.fb-lb{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;padding:48px;background:rgba(16,24,40,.72);animation:st-fade .16s ease-out;cursor:zoom-out}
+.fb-lb[hidden]{display:none}
+.fb-lb-in{display:flex;flex-direction:column;align-items:center;gap:10px;max-width:100%;max-height:100%}
+.fb-lb-pic{position:relative;max-width:100%;border-radius:10px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.35);background:var(--bg);cursor:default}
+.fb-lb-pic img{display:block;max-width:min(1100px,calc(100vw - 96px));max-height:calc(100vh - 140px)}
+.fb-lb-cap{margin:0;font-size:12.5px;color:rgba(255,255,255,.8)}
+.fb-lb-x{position:absolute;right:16px;top:16px;background:rgba(255,255,255,.12);color:#fff}
+.fb-lb-x:hover{background:rgba(255,255,255,.22);color:#fff}
+
+@media (max-width:560px){.fb-time{grid-template-columns:1fr;margin-left:0}.fb-lb{padding:16px}}
+@media (prefers-reduced-motion:reduce){.fb-box,.fb-zoom,.fb-rm,.fb-time,.ui-chk i{transition:none}.fb-lb{animation:none}}

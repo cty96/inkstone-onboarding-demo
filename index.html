@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>/* 渲染前应用主题，避免刷新时闪烁；没有选择过时跟随系统 */try{var t=localStorage.getItem('pm-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>/* 嵌入模式（?embed=1）：供调研报告内嵌。主题由报告决定，不沿用本机保存的选择 */(function(){if(!/[?&]embed=1(&|$)/.test(location.search))return;var r=document.documentElement;r.dataset.embed='1';delete r.dataset.theme;addEventListener('message',function(e){var d=e.data;if(e.source!==parent||!d||d.source!=='agentloop-report')return;if(d.theme==='light'||d.theme==='dark')r.dataset.theme=d.theme;else delete r.dataset.theme})})()</script>
+<script>/* 导航收起状态：渲染前应用，避免刷新时侧栏闪一下 */try{if(localStorage.getItem('pm-side')==='collapsed')document.documentElement.classList.add('side-collapsed')}catch(e){}</script>
+<style>[data-embed] .shell{grid-template-columns:minmax(0,1fr)}[data-embed] .side,[data-embed] .side-mini{display:none!important}</style>
+<title>书生·端砚｜科研插件</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
+<!-- 标题衬线字体：本地副本（assets/vendor/fonts），离线也能显示 -->
+<link rel="stylesheet" href="assets/vendor/fonts/noto-serif-sc.css">
+<link rel="stylesheet" href="assets/app.css?v=20261125e">
+<link rel="stylesheet" href="assets/market.css?v=20261125d">
+<link rel="stylesheet" href="assets/onboard.css?v=20261126ae">
+<link rel="stylesheet" href="assets/feedback.css?v=20261118c">
+<link rel="stylesheet" href="assets/task.css?v=20261126u">
+<link rel="stylesheet" href="assets/chat.css?v=20261118h">
+</head>
+<body>
+<div class="shell">
+  <div class="side-mini" id="side-mini" role="toolbar" aria-label="导航"></div>
+  <aside class="side" id="side" data-active="plugin"></aside>
+  <main class="main" id="main">
+    <div class="topbar">
+      <div class="tabs" role="tablist" id="tabs">
+        <button class="on" data-tab="rec">推荐</button><button data-tab="skills">技能</button><button data-tab="conn">连接器</button><button data-tab="agent">智能体</button>
+      </div>
+      <div class="right">
+        <!-- 搜索：放在顶栏「我的插件」旁，平时较窄，聚焦时展开；「试试」快捷词在聚焦空搜索框时下拉出现 -->
+        <div class="tsearch" id="tsearch">
+          <label class="qbox"><span id="q-ico"></span><input id="q" type="search" autocomplete="off" placeholder="搜索技能、连接器、智能体" aria-label="搜索技能、连接器与智能体"><kbd class="kbd" id="q-kbd">/</kbd><button class="clr" type="button" id="q-clr" hidden aria-label="清除搜索">清除</button></label>
+          <div class="chips" id="chips"></div>
+        </div>
+        <button class="btn-line" type="button" id="btn-mine"></button>
+      </div>
+    </div>
+
+    <div class="content">
+      <!-- 页面标题：随页签变化（精选推荐 / 全部技能 / 全部连接器 / 全部智能体），右侧一行说明 -->
+      <section class="hero"><div class="hero-head"><h1 id="hero-title">精选推荐</h1><p class="hero-sub" id="hero-sub"></p></div></section>
+
+      <div id="view"></div>
+    </div>
+  </main>
+
+  <!-- 新建任务首页 -->
+  <main class="main task" id="taskview" hidden>
+    <button type="button" class="btn-line ob-demo-entry" id="ob-demo" aria-haspopup="dialog"><span class="mi" data-i="compass" aria-hidden="true"></span>新手引导演示</button>
+    <div class="task-wrap">
+      <div class="task-title"><span class="planet" id="planet" aria-hidden="true"><img class="sage-ui-avatar" src="assets/sage-ui-avatar.svg?v=20261125b" alt=""></span><h1 class="task-h tw">研究员，今天从哪个问题开始？</h1></div>
+
+      <div class="composer">
+        <div class="cmp-box" id="cmp-box">
+          <div class="att" id="att"></div>
+          <textarea id="ta" rows="3" placeholder="输入问题（@ 引用项目文件， / 使用技能或连接器）" aria-label="输入问题"></textarea>
+          <div class="cmp-bar">
+            <button type="button" class="ib" id="b-plus" title="上传文件" aria-label="上传文件"><span class="mi" data-i="tPlus"></span></button>
+            <button type="button" class="ib" id="b-skill" title="使用技能或连接器（/）" aria-label="使用技能或连接器"><span class="mi" data-i="tSlash"></span></button>
+            <button type="button" class="ib b-trace" id="b-trace" aria-pressed="true" aria-label="产物溯源"><span class="mi" data-i="tBranch"></span></button>
+            <div class="dd"><button type="button" class="tb" id="b-appr"><span class="mi" data-i="tShield"></span><span id="appr-t">替我审批</span><span class="mi caret" data-i="tCaret"></span></button>
+              <div class="menu" id="m-appr" hidden><button data-v="替我审批">替我审批<small>常规步骤自动继续，占用机时或影响外部数据时仍会询问</small></button><button data-v="每步确认">每步确认<small>关键操作前先征求我的同意</small></button></div></div>
+            <span class="sp"></span>
+            <div class="dd"><button type="button" class="tb" id="b-model"><span class="mi" data-i="tModel"></span><span id="model-t">默认</span><span class="mi caret" data-i="tCaret"></span></button>
+              <div class="menu right" id="m-model" hidden><button data-v="默认">默认<small>按任务自动选择模型</small></button><button data-v="深度推理">深度推理<small>更慢，适合复杂推导</small></button><button data-v="快速">快速<small>更快，适合简单问答</small></button></div></div>
+            <button type="button" class="ib b-mic" id="b-mic" title="听写" aria-label="听写" aria-pressed="false"><span class="mi" data-i="tMic"></span><span class="mic-wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>
+            <button type="button" class="send" id="b-send" disabled aria-label="发送"><span class="mi" data-i="tUp"></span></button>
+          </div>
+          <div class="slash" id="slash" hidden role="listbox" aria-label="选择技能或连接器"></div>
+        </div>
+        <div class="intent" id="intent" hidden role="status" aria-live="polite"></div>
+        <div class="cmp-foot"><div class="dd"><button type="button" class="tb" id="b-proj"><span class="mi" data-i="tFolder"></span><span id="proj-t">选择项目</span><span class="mi caret" data-i="tCaret"></span></button><div class="menu up" id="m-proj" hidden></div></div><div class="dd dd-run"><button type="button" class="ib" id="b-run" title="运行位置：本机" aria-label="运行位置：本机" aria-haspopup="menu"><span class="mi" data-i="laptop"></span></button><div class="menu up right mm-run" id="m-run" hidden><div class="menu-h">此任务要在哪里运行？</div><button data-v="本机" class="on"><span class="mi" data-i="laptop"></span><span class="mr-t"><b>在本机</b><small>在这台电脑上执行，可直接读写项目文件</small></span></button><button data-v="云端"><span class="mi" data-i="cloud"></span><span class="mr-t"><b>在云端</b><small>使用云端 GPU，适合大规模计算</small></span></button><i class="menu-div"></i><button type="button" class="menu-act" data-run-manage><span class="mi" data-i="gear"></span>管理计算资源</button></div></div></div>
+      </div>
+      <aside class="promo" id="promo" hidden aria-label="更新与活动"></aside>
+    </div>
+  </main>
+
+  <!-- 对话详情：同一外壳内的第三个视图；输入框从新建页移过来复用 -->
+  <main class="main chat" id="chatview" hidden>
+    <header class="chat-top" id="chat-top"></header>
+    <svg class="chat-links" id="chat-links" aria-hidden="true"></svg>
+    <div class="chat-col">
+      <div class="chat-stream" id="chat-stream">
+        <div class="chat-inner"><div id="chat-list"></div></div>
+      </div>
+      <div class="chat-dock">
+        <button type="button" class="chat-bottom" id="chat-bottom" hidden aria-label="回到底部"></button>
+        <div class="chat-dock-in"><div class="chat-tray" id="chat-tray" role="status" aria-live="polite" hidden></div><div id="chat-dock-slot"></div></div>
+      </div>
+    </div>
+    <aside class="chat-panel" id="chat-panel" aria-label="修订、来源和产物" hidden></aside>
+    <div class="cite-pop" id="cite-pop" hidden></div>
+  </main>
+</div>
+
+<aside class="dw" id="dw" aria-label="技能详情"><div class="dw-h" id="dw-h"></div><div class="dw-b" id="dw-b"></div></aside>
+<div class="scrim2" id="scrim"></div>
+<div class="toast" id="toast"></div>
+
+<script src="data/data.js?v=20261108b"></script>
+<script src="data/skills-extra.js?v=20261118a"></script>
+<script src="data/ops.js?v=20261108b"></script>
+<script src="data/intro.js?v=20261108b"></script>
+<script src="data/agents.js?v=20261108b"></script>
+<script src="assets/logo.js?v=20261125c"></script>
+<script src="assets/chat-figs.js?v=20261108c"></script>
+<script src="data/chat-demo.js?v=20261118b"></script>
+<script src="assets/shell.js?v=20261125e"></script>
+<script src="assets/market.js?v=20261125d"></script>
+<script src="assets/chat.js?v=20261118p"></script>
+<script src="assets/settings.js?v=20261125e"></script>
+<script src="assets/dotfield.js?v=20261126s"></script>
+<script src="assets/fireworks.js?v=20261118c"></script>
+<script src="assets/task.js?v=20261126u"></script>
+<script src="assets/feedback.js?v=20261118c"></script>
+<script src="assets/onboard.js?v=20261126ae"></script>
+</body>
+</html>

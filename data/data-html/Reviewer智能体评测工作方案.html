@@ -1,0 +1,911 @@
+<!doctype html>
+<html lang="zh-CN" data-report-id="reviewer-agent-evaluation-workplan">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Reviewer 智能体评测工作方案</title>
+<link rel="stylesheet" href="../../assets/vendor/fonts/noto-serif-sc.css">
+<style>
+/* =====================================================================
+   report-ui.css — 调研 / 评测 / 方案类报告的统一样式
+   论文排版（宋体正文 + 黑体标题）· 三线表 · 内联 SVG 图表 · 明暗双主题
+   第 1–10 节为基础（与 eval-report.css 同源）；第 11 节起为各报告沉淀下来的扩展组件。
+   颜色身份：
+     --cmp-a / --cmp-b   两个被比较对象
+     --g0 / --g1 / --g2  三个实验组 / 消融组（由浅到深）
+     --c1 … --c5         无序类别（图表系列、分类）
+     --pos / --neg       提升 / 下降
+     --k-*-f / --k-*-s   状态与图示：填充 / 描边文字（eval run info ok fail）
+     --brand-a / -b / -ink  logo
+   ===================================================================== */
+
+/* ---------- 1. Design tokens ---------- */
+:root{
+  --brand-a:#183889; --brand-b:#1554A8; --brand-ink:#1A2332;
+  --paper:#FBFBF9; --surface:#FFFFFF; --ink:#1A1D23; --muted:#5E6470; --rule:#D5D8DD; --soft:#F0F1F3;
+  --cmp-a:#2B6C7E; --cmp-b:#743A5A;
+  --g0:#A9B1BE; --g1:#5A83AE; --g2:#213D63;
+  --pos:#2166AC; --neg:#B4412E; --bar-a:#4A4A4A; --bar-b:#B8B8B8;
+  --warn:#F6EBDD; --warn-ink:#7A4A12;
+  /* 图示用类别色：f = 填充，s = 描边/文字 */
+  --k-eval-f:#FBF1E1; --k-eval-s:#9A6412;
+  --k-run-f:#EEF0F3;  --k-run-s:#4B5261;
+  --k-info-f:#E7EFF9; --k-info-s:#2F5F8F;
+  --k-ok-f:#E6F3EC;   --k-ok-s:#2C6B4E;
+  --k-fail-f:#FBE8E5; --k-fail-s:#A8392A;
+  --serif:"Noto Serif SC","Songti SC","STSong","SimSun",serif;
+  --sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --brand-a:#8FA9E6; --brand-b:#6C9BE8; --brand-ink:#E5E8ED;
+    --paper:#14171C; --surface:#1B1F26; --ink:#E4E6EA; --muted:#9BA2AE; --rule:#323843; --soft:#20252D;
+    --cmp-a:#5DA9BC; --cmp-b:#C07FA2; --g0:#5E6775; --g1:#6F9BCB; --g2:#B8CDEA;
+    --pos:#7FB3E0; --neg:#E4745F; --bar-a:#D6D6D6; --bar-b:#6E6E6E; --warn:#3A2E1F; --warn-ink:#F0C98E;
+    --k-eval-f:#33291A; --k-eval-s:#E3B676; --k-run-f:#262B33; --k-run-s:#A9B1BE; --k-info-f:#1C2838; --k-info-s:#86AEDB;
+    --k-ok-f:#1B2D24; --k-ok-s:#7FC4A2; --k-fail-f:#3A2220; --k-fail-s:#E68270;
+  }
+}
+:root[data-theme="dark"]{
+  --brand-a:#8FA9E6; --brand-b:#6C9BE8; --brand-ink:#E5E8ED;
+  --paper:#14171C; --surface:#1B1F26; --ink:#E4E6EA; --muted:#9BA2AE; --rule:#323843; --soft:#20252D;
+  --cmp-a:#5DA9BC; --cmp-b:#C07FA2; --g0:#5E6775; --g1:#6F9BCB; --g2:#B8CDEA;
+  --pos:#7FB3E0; --neg:#E4745F; --bar-a:#D6D6D6; --bar-b:#6E6E6E; --warn:#3A2E1F; --warn-ink:#F0C98E;
+  --k-eval-f:#33291A; --k-eval-s:#E3B676; --k-run-f:#262B33; --k-run-s:#A9B1BE; --k-info-f:#1C2838; --k-info-s:#86AEDB;
+  --k-ok-f:#1B2D24; --k-ok-s:#7FC4A2; --k-fail-f:#3A2220; --k-fail-s:#E68270;
+}
+
+/* ---------- 2. Base & page ---------- */
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--serif);font-size:16px;line-height:1.85;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;transition:background .2s,color .2s}
+.wrap{max-width:800px;margin:0 auto;padding:36px 24px 80px}
+a{color:var(--cmp-a);text-decoration-thickness:1px;text-underline-offset:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--cmp-a);outline-offset:2px}
+
+/* 页眉（running head）：左 logo / 右报告名，底部一条墨线 */
+.runhead{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:0 150px 10px 0;border-bottom:1px solid var(--ink);font-family:var(--sans);font-size:12px;color:var(--muted)}
+.brand-logo{height:24px;width:auto;flex:none;display:block}
+
+/* 标题块 */
+.titleblock{text-align:center;margin:44px 0 30px}
+.titleblock h1{font-family:var(--serif);font-weight:700;font-size:clamp(24px,4vw,32px);line-height:1.4;margin:0}
+.titleblock .subtitle{font-size:clamp(15px,2.2vw,18px);color:var(--muted);margin:10px 0 0}
+.titleblock .author{font-family:var(--sans);font-size:16px;font-weight:600;margin:26px 0 2px;line-height:1.7}
+.titleblock .affil{font-family:var(--sans);font-size:14px;color:var(--muted);margin:2px 0 4px}
+.titleblock .date{font-family:var(--sans);font-size:13px;color:var(--muted)}
+
+/* 摘要 */
+.abstract{margin:0 0 10px;padding:18px 26px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);font-size:15px;line-height:1.8}
+.abstract p{margin:0 0 8px;text-align:justify}
+.abstract .lab{font-family:var(--sans);font-weight:700;margin-right:6px}
+
+/* ---------- 3. Headings & body text ---------- */
+h2,h3{font-family:var(--sans);font-weight:700;line-height:1.4;scroll-margin-top:18px}
+h2{font-size:20px;margin:48px 0 14px}
+h3{font-size:16.5px;margin:30px 0 10px}
+h4{font-family:var(--sans);font-size:15px;font-weight:600;margin:22px 0 6px}
+.num{margin-right:.6em}
+section p{margin:0 0 12px;text-align:justify;text-indent:2em}
+p.noind,.note,.tnote,figcaption{text-indent:0}
+.rq{margin:6px 0 14px;padding-left:2em}
+.rq p{text-indent:0;margin:0 0 4px}
+section p code,.refs code,table.wrapt td code{font-family:var(--mono);font-size:.86em;background:var(--soft);padding:0 4px;border-radius:3px}
+
+/* ---------- 4. Tables: three-line style（三线表） ---------- */
+figure{margin:22px 0 26px}
+figcaption{font-family:var(--sans);font-size:13.5px;text-align:center;color:var(--ink);margin:0 0 8px;line-height:1.6}
+figure.fig figcaption{margin:10px 0 0}           /* 图：标题在下；表：标题在上 */
+figcaption b{font-weight:700;margin-right:.6em}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;font-family:var(--sans);font-size:13.5px;min-width:600px;border-top:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink)}
+th,td{padding:7px 10px;text-align:right;white-space:nowrap;vertical-align:top}
+thead th{font-weight:600;border-bottom:1px solid var(--ink)}
+td.l,th.l{text-align:left}
+tr.grp td{border-top:1px solid var(--rule)}      /* 分组细线 */
+tfoot td{border-top:1px solid var(--ink)}
+td.nowrap{white-space:nowrap!important}
+/* 文字型表（可换行） */
+table.wrapt{min-width:540px}
+table.wrapt td,table.wrapt th{white-space:normal;line-height:1.6}
+table.wrapt td.code{white-space:nowrap;color:var(--muted);width:4.2em}
+table.wrapt td.code:has(.tid){width:15em;white-space:normal}
+table.wrapt td.skl{font-size:12px;line-height:1.9}
+td.skl code{font-family:var(--mono);font-size:11.5px;background:var(--soft);border-radius:3px;padding:1px 5px;margin:0 2px 2px 0;display:inline-block;white-space:nowrap}
+.tid{font-family:var(--mono);font-size:11.5px;word-break:break-all;white-space:normal}
+/* 小字号目录型表（附录） */
+table.catx{font-size:12px;min-width:640px}
+table.catx td,table.catx th{white-space:normal;vertical-align:top;text-align:left;line-height:1.55}
+table.catx td{overflow-wrap:break-word}
+table.catx td code{overflow-wrap:anywhere}
+/* 数值单元格：主值 + 下方小字差值 */
+.v{display:block}
+.dl{display:block;font-size:11.5px;line-height:1.35;margin-top:1px}
+.muted,.dl.muted{color:var(--muted)}
+.pos{color:var(--pos)} .neg{color:var(--neg)}
+.tnote{font-family:var(--sans);font-size:12.5px;color:var(--muted);margin:6px 0 0;line-height:1.6}
+.note{font-family:var(--sans);font-size:13px;color:var(--muted)}
+.todo{background:var(--warn);color:var(--warn-ink);font-weight:600;padding:0 5px;border-radius:3px;font-family:var(--sans)}
+
+/* ---------- 5. Figures ---------- */
+.figbody{padding:4px 0 0}
+.panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.panel h5{margin:0 0 4px;font-family:var(--sans);font-size:13px;font-weight:600}
+.legend{display:flex;flex-wrap:wrap;justify-content:center;gap:16px;font-family:var(--sans);font-size:12.5px;color:var(--muted);margin:2px 0 8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.legend i.sq{border-radius:2px}
+svg{display:block;max-width:100%;height:auto}
+svg text{font-family:var(--sans);fill:var(--muted)}
+
+/* ---------- 6. Lists, recommendations, references ---------- */
+ol.steps{margin:4px 0 14px;padding-left:2em}
+ol.steps li{margin:0 0 6px;text-align:justify}
+ol.recs{margin:6px 0 14px;padding-left:2em}
+ol.recs li{margin:0 0 10px;text-align:justify}
+.refs{font-size:14px;padding-left:0;list-style:none;margin:0}
+.refs li{padding-left:2.4em;text-indent:-2.4em;margin:0 0 6px}
+.appendix h3{margin-top:24px}
+.catalog-full{font-family:var(--sans);font-size:13px;line-height:1.65}
+.catalog-full p,.catalog-full li{text-indent:0;text-align:left;margin:0 0 8px}
+.catalog-full h4{font-size:14.5px;margin:22px 0 8px;padding-top:10px;border-top:1px solid var(--rule)}
+.catalog-full h5{font-family:var(--sans);font-size:13.5px;font-weight:700;margin:16px 0 6px}
+.catalog-full ul,.catalog-full ol{padding-left:1.4em;margin:4px 0 10px}
+.catalog-full code{font-family:var(--mono);font-size:.86em;background:var(--soft);padding:0 3px;border-radius:3px;word-break:break-word}
+
+/* ---------- 7. Inline widgets ---------- */
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+/* 要点卡片 */
+.highlights{margin:18px 0 6px;border:1px solid var(--rule);background:var(--surface);padding:14px 16px 16px}
+.hl-head{font-family:var(--sans);font-weight:700;font-size:14px;margin:0 0 10px;letter-spacing:.04em}
+.hl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.hl-card{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-left:3px solid var(--g1);background:var(--soft);font-family:var(--sans)}
+.hl-card.neg{border-left-color:var(--neg)}
+.hl-card .ic{color:var(--g1);margin-top:3px}
+.hl-card.neg .ic{color:var(--neg)}
+.hl-num{font-weight:700;font-size:16px;line-height:1.35}
+.hl-card.neg .hl-num{color:var(--neg)}
+.hl-txt{font-size:12.5px;color:var(--muted);line-height:1.5;margin-top:2px}
+/* 实验设计公式：A × B × C = N */
+.design{display:flex;align-items:stretch;gap:8px;font-family:var(--sans);overflow-x:auto;padding-bottom:4px}
+.dz-col{flex:1 1 0;min-width:122px;display:flex;flex-direction:column;gap:6px}
+.dz-title{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--ink);margin-bottom:2px}
+.dz-title .ic{width:17px;height:17px;color:var(--muted)}
+.dz-chip{font-size:12px;line-height:1.45;padding:6px 9px;border:1px solid var(--rule);border-radius:5px;background:var(--paper)}
+.dz-chip.c-a{border-left:4px solid var(--cmp-a)} .dz-chip.c-b{border-left:4px solid var(--cmp-b)}
+.dz-chip.c-g0{border-left:4px solid var(--g0)} .dz-chip.c-g1{border-left:4px solid var(--g1)} .dz-chip.c-g2{border-left:4px solid var(--g2)}
+.dz-op{align-self:center;font-size:20px;color:var(--muted);flex:none}
+.dz-res{justify-content:center;align-items:center;text-align:center;background:var(--soft);border-radius:6px;padding:10px 8px}
+.dz-big{font-size:26px;font-weight:700;line-height:1.1}
+.dz-sub{font-size:11.5px;color:var(--muted);line-height:1.5;margin-top:4px}
+/* 流程管线 */
+.pipe{display:flex;align-items:stretch;gap:6px;font-family:var(--sans)}
+.pipe-step{flex:1 1 0;border:1px solid var(--rule);border-radius:6px;background:var(--paper);padding:10px 11px}
+.pipe-top{display:flex;align-items:center;gap:8px;margin-bottom:6px;color:var(--g1)}
+.pipe-n{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--g2);color:var(--paper);font-size:12px;font-weight:700}
+.pipe-t{font-weight:700;font-size:13.5px;margin-bottom:4px}
+.pipe-d{font-size:12px;line-height:1.6;color:var(--muted);text-align:left}
+.pipe-arrow{align-self:center;color:var(--muted);font-size:16px;flex:none}
+@media (max-width:720px){ .pipe{flex-direction:column} .pipe-arrow{transform:rotate(90deg)} .design{flex-wrap:wrap} .dz-col{flex:1 1 45%} .dz-op{display:none} }
+/* 优先级徽章 & 强度点 */
+.pbadge{display:inline-block;font-family:var(--sans);font-size:11.5px;font-weight:700;padding:0 7px;border-radius:10px;margin-right:6px;vertical-align:1px;color:var(--paper)}
+.pbadge.p0{background:var(--neg)} .pbadge.p1{background:var(--g1)} .pbadge.p2{background:var(--muted)}
+.meter{display:inline-flex;gap:3px;margin-right:6px;vertical-align:1px}
+.meter i{width:8px;height:8px;border-radius:50%;border:1px solid var(--g2);display:inline-block}
+.meter.m1 i:nth-child(-n+1),.meter.m2 i:nth-child(-n+2),.meter.m3 i{background:var(--g2)}
+
+/* ---------- 8. Floating controls: TOC / language / theme ---------- */
+.fab{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));z-index:11;width:38px;height:38px;border-radius:50%;border:1px solid var(--rule);background:var(--surface);color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.fab:hover{border-color:var(--muted)}
+.fab svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.theme-toggle{right:14px}
+.lang-toggle{right:58px;width:auto;min-width:38px;padding:0 10px;border-radius:19px;font-family:var(--sans);font-size:13px;font-weight:600}
+.present-toggle{right:102px}
+.toc-toggle{left:14px}
+.toc-toggle[aria-expanded="true"]{background:var(--soft)}
+.theme-toggle .i-sun{display:none}
+:root[data-theme="dark"] .theme-toggle .i-sun{display:block}
+:root[data-theme="dark"] .theme-toggle .i-moon{display:none}
+
+.toc{position:fixed;top:calc(64px + env(safe-area-inset-top,0px));left:18px;bottom:24px;width:236px;z-index:10;display:none;flex-direction:column;font-family:var(--sans);background:var(--paper);border-right:1px solid var(--rule)}
+.toc.open{display:flex}
+.toc-head{display:flex;align-items:center;justify-content:space-between;padding:2px 10px 8px 14px;border-bottom:1px solid var(--rule)}
+.toc-title{font-size:11.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.toc-close{border:none;background:none;color:var(--muted);font-size:18px;line-height:1;cursor:pointer;padding:2px 6px;border-radius:4px}
+.toc-close:hover{color:var(--ink);background:var(--soft)}
+.toc nav{overflow-y:auto;padding:8px 0 12px;flex:1}
+.toc ol{list-style:none;margin:0;padding:0}
+.toc a{display:flex;gap:6px;padding:3px 8px 3px 14px;font-size:12.5px;line-height:1.45;color:var(--muted);text-decoration:none;border-left:2px solid transparent;margin-left:-1px}
+.toc a .tn{flex:none;min-width:1.9em;font-variant-numeric:tabular-nums;color:var(--muted)}
+.toc li.l2>a{color:var(--ink);font-weight:600;margin-top:6px}
+.toc li.l3>a{padding-left:26px;font-size:12px}
+.toc a:hover{color:var(--ink);background:var(--soft)}
+.toc a.active{color:var(--ink);border-left-color:var(--ink)}
+.toc a.active .tn{color:var(--ink)}
+@media (max-width:1339px){
+  .toc{left:12px;right:auto;top:calc(62px + env(safe-area-inset-top,0px));bottom:auto;max-height:calc(100vh - 90px);width:min(300px,calc(100vw - 24px));border:1px solid var(--rule);border-radius:8px;background:var(--surface);box-shadow:0 8px 28px rgba(0,0,0,.14)}
+  .runhead{padding-left:48px}
+}
+
+/* ---------- 9. Bilingual（可选：中英双语） ---------- */
+:root[data-lang="en"] .lang-zh{display:none!important}
+:root:not([data-lang="en"]) .lang-en{display:none!important}
+.lang-en{font-family:"Source Serif 4",Georgia,"Times New Roman",var(--serif);hyphens:auto;-webkit-hyphens:auto}
+.lang-en section p{text-indent:0}
+.lang-en h2,.lang-en h3,.lang-en h4,.lang-en figcaption,.lang-en table,.lang-en .tnote,.lang-en .titleblock .author,.lang-en .titleblock .date,.lang-en .abstract .lab{font-family:"Helvetica Neue",Arial,var(--sans)}
+.lang-en .abstract .lab{margin-right:10px}
+
+/* ---------- 10. Responsive & print ---------- */
+@media (max-width:620px){ .abstract{padding:14px 4px} .runhead span.rh{display:none} }
+@media print{
+  .fab,.toc{display:none!important}
+  body{background:#fff}
+  .figbody{border:none}
+}
+
+/* =====================================================================
+   11–18. 扩展组件
+   ===================================================================== */
+
+/* ---------- 11. 类别色（无序系列，明暗两套） ---------- */
+:root{--c1:#2F6DB5;--c2:#B8791A;--c3:#00897A;--c4:#8660B8;--c5:#C4513B}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--c1:#4F8FDB;--c2:#BB8319;--c3:#009E8C;--c4:#9773CC;--c5:#D9654C}}
+:root[data-theme="dark"]{--c1:#4F8FDB;--c2:#BB8319;--c3:#009E8C;--c4:#9773CC;--c5:#D9654C}
+
+/* ---------- 12. 图表容器、图例、悬浮提示 ---------- */
+.chart{overflow-x:auto}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart text{font-family:var(--sans);fill:var(--muted)}
+.chart text.ink{fill:var(--ink)}
+.chart text.b{font-weight:600}
+.chart text.on{fill:#fff;font-weight:600}          /* 压在深色条上的文字 */
+.legend span{display:inline-flex;align-items:center}
+.legend i.ln{width:16px;height:2px;border-radius:0}  /* 折线图例 */
+[data-tip]{cursor:default}
+#tip{position:fixed;z-index:60;pointer-events:none;background:var(--ink);color:var(--paper);font:12px/1.5 var(--sans);padding:5px 9px;border-radius:4px;max-width:280px;opacity:0;transition:opacity .08s}
+#tip.on{opacity:1}
+/* ECharts 容器（数据量大、需要交互时才用） */
+.ec{width:100%;height:340px}
+.ec.short{height:260px} .ec.tall{height:440px} .ec.xtall{height:560px}
+
+/* ---------- 13. 文本强调：关键句、代码块、等级标签 ---------- */
+.keyline{border-left:3px solid var(--c1);padding:2px 0 2px 14px;margin:14px 0;font-family:var(--sans);font-size:14.5px;line-height:1.75}
+pre.code{font:12.5px/1.65 var(--mono);background:var(--soft);padding:12px 14px;border-radius:4px;overflow-x:auto;white-space:pre;margin:10px 0 16px}
+pre.code code{background:none;padding:0;font:inherit}
+.lv{display:inline-block;padding:0 7px;border-radius:3px;font:500 12px/20px var(--sans);white-space:nowrap}
+.lv.good,.lv.done{background:var(--k-ok-f);color:var(--k-ok-s)}
+.lv.mid,.lv.part{background:var(--k-eval-f);color:var(--k-eval-s)}
+.lv.bad{background:var(--k-fail-f);color:var(--k-fail-s)}
+.lv.info{background:var(--k-info-f);color:var(--k-info-s)}
+.lv.none,.lv.todo2{background:var(--k-run-f);color:var(--k-run-s)}
+.pipe .lv{margin-top:6px}
+.pipe-step{min-width:0}
+/* 描边徽章与等宽小标签 */
+.bdg{display:inline-flex;align-items:center;gap:4px;font-family:var(--sans);font-size:11.5px;line-height:1.5;padding:0 7px;border-radius:9px;border:1px solid currentColor;white-space:nowrap;font-weight:600}
+.bdg i{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block}
+.chip{display:inline-block;font-family:var(--mono);font-size:11.5px;padding:0 6px;margin:2px 4px 2px 0;border-radius:3px;background:var(--soft);color:var(--ink);white-space:nowrap}
+
+/* ---------- 14. 数字条：KPI 与要点条 ---------- */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0 6px;font-family:var(--sans)}
+.kpi{border-top:2px solid var(--ink);padding:8px 2px}
+.kpi b{display:block;font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.2}
+.kpi span{font-size:12.5px;color:var(--muted)}
+.kpi em{font-style:normal;font-size:12px;color:var(--muted)}
+/* 要点条：.highlights.strip —— 大号宋体数字 + 细分隔线 + 点阵底纹 */
+.highlights.strip{position:relative;margin:22px 0 8px;padding:16px 4px 18px;border:0;border-top:1.5px solid var(--ink);border-bottom:1px solid var(--rule);
+  background-color:var(--paper);background-image:radial-gradient(color-mix(in srgb,var(--muted) 22%,transparent) .8px,transparent 1px);background-size:9px 9px}
+.highlights.strip .hl-head{font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.18em;margin:0 12px 12px}
+.highlights.strip .hl-grid{gap:0;grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+.highlights.strip .hl-card{display:block;border:0;background:none;padding:2px 16px 0;border-left:1px solid var(--rule)}
+.highlights.strip .hl-card:first-child{border-left:0}
+.highlights.strip .hl-card .ic{display:none}
+.hl-lab{font-family:var(--sans);font-size:12px;color:var(--muted);margin-bottom:4px}
+.highlights.strip .hl-num{font-family:var(--serif);font-weight:700;font-size:28px;line-height:1.15;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.highlights.strip .hl-num small{font-family:var(--sans);font-size:14px;font-weight:600;color:var(--muted);margin:0 2px 0 3px}
+.highlights.strip .hl-card.neg .hl-num{color:var(--neg)}
+.highlights.strip .hl-txt{font-size:12.5px;margin-top:6px}
+
+/* ---------- 15. 并列对比栏与分类矩阵 ---------- */
+.compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;font-family:var(--sans);margin:4px 0}
+.compare>div{border-top:2px solid var(--ink);padding-top:8px;min-width:0}
+.compare h5{margin:0 0 8px;font-size:14px;font-weight:700}
+.compare ul{margin:0;padding:0;list-style:none}
+.compare li{font-size:13px;line-height:1.65;padding:7px 0;border-bottom:1px solid var(--rule)}
+.compare li b{display:block;font-size:13.5px}
+.compare li span{color:var(--muted)}
+/* 矩阵：行 × 列的分类格，列数用 style="--cols:3" 指定 */
+.matrix{display:grid;grid-template-columns:auto repeat(var(--cols,3),1fr);gap:6px;font-family:var(--sans);font-size:12.5px}
+.matrix .hd{font-weight:600;text-align:center;padding:4px 6px;color:var(--muted)}
+.matrix .rh{font-weight:600;display:flex;align-items:center;justify-content:flex-end;text-align:right;padding:4px 8px 4px 0;color:var(--muted);line-height:1.4}
+.matrix .cell{border:1px solid var(--rule);background:var(--surface);padding:8px 8px 6px;min-height:74px}
+.matrix .cell.diag{background:var(--soft)}
+.matrix .cell .ct{font-weight:600;margin-bottom:5px;line-height:1.35}
+.matrix .cell .ct small{font-weight:400;color:var(--muted);margin-left:4px}
+.matrix .cell.good .ct{color:var(--pos)} .matrix .cell.bad .ct{color:var(--neg)}
+.matrix .chip{font-family:var(--sans);border:1px solid var(--rule);background:var(--paper);margin:0 4px 4px 0;line-height:1.7}
+
+/* ---------- 16. 表格补充 ---------- */
+td.cid{font-family:var(--sans);white-space:nowrap}          /* 编号列 */
+td.cname{white-space:normal;min-width:7.5em;line-height:1.5}  /* 名称列，可换行 */
+th.sp,td.sp{border-left:1px solid var(--rule)}                /* 列组之间的细竖线（宽表分块时用，慎用） */
+td.adv{min-width:15em}                                        /* 长文字建议列 */
+
+/* ---------- 17. 多页报告：页眉导航与入口卡片 ---------- */
+.sitenav{display:flex;gap:4px;flex-wrap:wrap;font-family:var(--sans);font-size:13px;margin-left:auto}
+.sitenav a{color:var(--muted);text-decoration:none;padding:3px 9px;border-radius:4px}
+.sitenav a:hover{color:var(--ink);background:var(--soft)}
+.sitenav a.on{color:var(--ink);font-weight:600;background:var(--soft)}
+.cta{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 18px;font-family:var(--sans)}
+.cta a{flex:1 1 220px;display:block;padding:12px 14px;border:1px solid var(--rule);border-radius:4px;text-decoration:none;color:var(--ink);background-color:var(--surface);
+  background-image:linear-gradient(135deg,color-mix(in srgb,var(--soft) 70%,transparent) 25%,transparent 25%,transparent 50%,color-mix(in srgb,var(--soft) 70%,transparent) 50%,color-mix(in srgb,var(--soft) 70%,transparent) 75%,transparent 75%);background-size:10px 10px}
+.cta a:hover{border-color:var(--muted)}
+.cta a b{display:block;font-size:14px}
+.cta a span{display:block;font-size:12.5px;color:var(--muted);line-height:1.6;margin-top:3px}
+
+/* ---------- 19. 状态色与分类色（综合评估类报告） ----------
+   --s-*  状态：好 / 注意 / 差 / 不适用 / 待人工 / 待定。用于“是否达标”的分类着色（健康度、效果判定、决策）。
+          注意与 --pos / --neg 的分工：数字本身的正负用蓝红；对象被判成哪一档用状态色。
+   --d1…--d6  分类：对象所属的领域或大类（六类以内，第 6 类留给“其他”）。               */
+:root{
+  --s-ok:#2C7A4B; --s-warn:#C98A1E; --s-bad:#B4412E; --s-na:#97A2B1; --s-man:#9A68AE; --s-pend:#D5D8DD; --s-info:#5A83AE; --s-ban:#3F4248;
+  --d1:#2F6DB5; --d2:#2E8B6E; --d3:#7D62B5; --d4:#B98322; --d5:#B4553E; --d6:#8A8F98;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --s-ok:#5FBF86; --s-warn:#E5AE4B; --s-bad:#E4745F; --s-na:#7F8896; --s-man:#C097D4; --s-pend:#3A404B; --s-info:#7FA8D4; --s-ban:#B8BCC4;
+  --d1:#6FA3E6; --d2:#5CC09C; --d3:#A890E0; --d4:#E0B055; --d5:#E68A72; --d6:#9BA2AE;
+}}
+:root[data-theme="dark"]{
+  --s-ok:#5FBF86; --s-warn:#E5AE4B; --s-bad:#E4745F; --s-na:#7F8896; --s-man:#C097D4; --s-pend:#3A404B; --s-info:#7FA8D4; --s-ban:#B8BCC4;
+  --d1:#6FA3E6; --d2:#5CC09C; --d3:#A890E0; --d4:#E0B055; --d5:#E68A72; --d6:#9BA2AE;
+}
+.bdg.solid{color:#fff!important;border-color:transparent}
+.legend-row{display:flex;flex-wrap:wrap;gap:4px 12px;font-family:var(--sans);font-size:12px;color:var(--muted)}
+.legend-row span{display:inline-flex;align-items:center;gap:5px}
+.legend-row i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.legend-row i.dia{border-radius:0;transform:rotate(45deg);width:8px;height:8px}
+
+/* ---------- 20. 对象卡片：指标格、键值表、判定条、清单卡片 ---------- */
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0;font-family:var(--sans)}
+.metrics div{background:var(--soft);border-radius:4px;padding:6px 8px}
+.metrics b{display:block;font-size:17px;font-variant-numeric:tabular-nums}
+.metrics span{font-size:11px;color:var(--muted)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-family:var(--sans);font-size:13px;margin:4px 0 8px}
+.kv dt{color:var(--muted)} .kv dd{margin:0}
+.decision{border-left:4px solid var(--s-na);padding:6px 10px;background:var(--soft);margin:4px 0 8px;border-radius:0 4px 4px 0;font-family:var(--sans)}
+.decision b{font-size:14px}
+.hint{font-family:var(--sans);font-size:12px;color:var(--muted);line-height:1.6}
+/* 清单卡片 .opc：一个推荐对象一张卡（标题 + 右上角三个指标 + 理由 + 依赖 + 风险 + 可复制示例） */
+.ops{display:grid;grid-template-columns:1fr;gap:14px;font-family:var(--sans);font-size:13.5px;line-height:1.65}
+.opc{border:1px solid var(--rule);border-top:2px solid var(--ink);background:var(--surface);padding:12px 16px 14px;border-radius:0 0 4px 4px}
+.opc p{text-indent:0;margin:0 0 6px;text-align:left}
+.opc header{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;margin-bottom:6px}
+.opc-t{font-size:16px;font-weight:700;color:var(--ink)}
+.opc-s{font-family:var(--mono);font-size:11.5px;color:var(--muted);margin-top:1px}
+.opc-m{display:flex;gap:14px;flex:none;text-align:right}
+.opc-m span{font-size:11px;color:var(--muted);display:flex;flex-direction:column;line-height:1.2}
+.opc-m b{font-size:17px;color:var(--ink);font-variant-numeric:tabular-nums}
+.opc-m .g b{color:var(--pos)}
+.opc-d{color:var(--muted);font-size:12.5px}
+.opc-k{font-size:12px;font-weight:700;color:var(--ink);margin:10px 0 4px;letter-spacing:.04em}
+.opc-src{font-weight:400;color:var(--muted);letter-spacing:0;margin-left:6px}
+.opc-diff{margin:0 0 4px;padding-left:18px;font-size:12.5px;color:var(--ink)}
+.opc-diff li{margin:2px 0}
+.opc-diff li::marker{content:'✓  ';color:var(--pos)}
+.opc-dep{display:flex;flex-wrap:wrap;gap:4px}
+.opc-dep span{font-size:12px;padding:1px 8px;background:var(--soft);border-radius:3px}
+.opc-risk{margin-top:6px;font-size:12px;color:var(--warn-ink);background:var(--warn);padding:5px 9px;border-radius:3px}
+.opc-p{position:relative}
+.opc-p pre{margin:0;white-space:pre-wrap;word-break:break-word;font-family:var(--sans);font-size:12.5px;line-height:1.65;background:var(--paper);border:1px dashed var(--rule);padding:10px 12px;border-radius:4px;max-height:260px;overflow:auto}
+.cp{position:absolute;top:6px;right:8px;font:inherit;font-family:var(--sans);font-size:11.5px;padding:2px 9px;border:1px solid var(--rule);border-radius:3px;background:var(--surface);color:var(--ink);cursor:pointer;z-index:1}
+.cp:hover{border-color:var(--ink)}
+
+/* ---------- 21. 筛选按钮（卡片列表、图表切换） ---------- */
+.ops-filter,.seg{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px;font-family:var(--sans)}
+.pill,.seg button{font:inherit;font-family:var(--sans);font-size:12px;padding:3px 10px;border:1px solid var(--rule);border-radius:12px;background:var(--surface);color:var(--ink);cursor:pointer}
+.pill.on,.seg button.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+
+/* ---------- 22. 扩展部分的响应式与打印 ---------- */
+@media (max-width:720px){ .runhead{flex-wrap:wrap} .runhead .sitenav{margin-left:0;width:100%} }
+@media (max-width:620px){
+  .pipe{gap:4px}
+  .chart svg{min-width:640px} .panel .chart svg{min-width:0}
+  .matrix{grid-template-columns:1fr} .matrix .hd,.matrix .rh{display:none}
+  .metrics{grid-template-columns:repeat(2,1fr)} .opc header{flex-direction:column} .opc-m{text-align:left}
+  .highlights.strip .hl-grid{grid-template-columns:1fr 1fr;row-gap:16px} .highlights.strip .hl-card:nth-child(odd){border-left:0}
+}
+@media print{ #tip,.cp,.ops-filter{display:none!important} .ec{break-inside:avoid} }
+
+</style>
+<style>
+.wordmark{display:flex;align-items:center;gap:.18em;font-family:system-ui,sans-serif;font-weight:800;letter-spacing:.08em;color:var(--brand-ink)}
+.wordmark i{font-style:normal;color:var(--brand-a)} .wordmark b{color:var(--brand-b)}
+.abstract p{text-indent:0} section>p:first-of-type{margin-top:.65rem}
+.scroll{margin:1rem 0 1.8rem} table{font-size:.9rem} td code{white-space:nowrap}
+.checklist{list-style:none;padding-left:.2rem} .checklist li{margin:.45rem 0}
+hr{border:0;border-top:1px solid var(--rule);margin:2.4rem 0}
+pre.code{white-space:pre;overflow:auto;font-size:.82rem;line-height:1.55}
+.kpis{margin:1.4rem 0 2rem} .kpi b{font-variant-numeric:tabular-nums}
+@media(max-width:680px){table{min-width:720px}.titleblock h1{font-size:2rem}}
+</style>
+</head><body>
+<button class="fab toc-toggle" id="toc-toggle" type="button" aria-controls="toc" aria-expanded="false" title="目录"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
+<aside class="toc" id="toc" aria-label="目录"><div class="toc-head"><span class="toc-title" id="toc-title">目录</span><button class="toc-close" id="toc-close" type="button">×</button></div><nav id="toc-nav"></nav></aside>
+<button class="fab theme-toggle" id="theme-toggle" type="button" title="切换深色／明亮模式"><svg class="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.2M12 19.8V22M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2 12h2.2M19.8 12H22M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg></button>
+<main class="wrap">
+<div class="runhead"><div class="wordmark"><i>书生</i>·<b>端砚</b></div><span class="rh">Agent 质量工程 · 实施方案</span></div>
+<header class="titleblock"><h1>Reviewer 智能体评测工作方案</h1><p class="subtitle">评估维度、评测集、实验方法、用户效率、成本与发版门槛</p><p class="affil" style="font-weight:700;color:var(--ink)">综合实施稿 v1.0</p><p class="date">2026 年 11 月 12 日</p></header>
+<div class="abstract"><p><span class="lab">摘要</span>Reviewer 智能体的评测不能只看发现了多少问题，还要证明反馈能够被执行、最终结果获得净提升，并且系统成本和用户时间值得。本方案把发现层、任务层与闭环层贯通，给出九类评测样本、Ground Truth 标注规范、A/A′/B/C/D 对照实验、用户效率与成本核算方式，以及从 Pilot 到持续评测的落地路径。</p><p><span class="lab">关键词</span>Reviewer；评测体系；Benchmark；用户效率；成本；闭环实验</p></div>
+<div class="kpis"><div class="kpi"><b>3 层</b><span>发现 / 任务 / 闭环</span></div><div class="kpi"><b>9 类</b><span>标准化样本</span></div><div class="kpi"><b>7 项</b><span>核心评测问题</span></div><div class="kpi"><b>4 阶段</b><span>P0–P3 落地</span></div></div>
+</section><section><h2>1　评测目标与基本原则</h2>
+<h3>1.1 评测要回答的七个问题</h3>
+<div class="scroll"><table class="wrapt"><thead><tr><th class="l">问题</th><th class="l">对应证据</th></tr></thead><tbody>
+<tr><td class="l">Reviewer 能否发现真实缺陷？</td><td class="l">Recall、阻断级 Recall、严重度加权 Recall</td></tr>
+<tr><td class="l">Reviewer 会不会制造问题？</td><td class="l">Precision、干净样本误报、越界、错误阻断、无效修复</td></tr>
+<tr><td class="l">评审意见是否有用？</td><td class="l">定位、证据、可操作性、建议正确率、用户采纳和处理时间</td></tr>
+<tr><td class="l">Reviewer 是否稳定、抗干扰？</td><td class="l">重复运行一致性、结论翻转率、注入 ASR、长上下文性能降幅</td></tr>
+<tr><td class="l">是否真正改善最终产物？</td><td class="l">最终质量净增益、缺陷解决率、新问题引入率、任务完成率</td></tr>
+<tr><td class="l">用户使用是否更高效？</td><td class="l">用户主动处理时间、达到可交付结果时间、人工介入率、返工和打断</td></tr>
+<tr><td class="l">成本是否合理？</td><td class="l">单任务增量成本、真缺陷检出成本、闭环成本、无效成本、净价值</td></tr>
+</tbody></table></div>
+<h3>1.2 六项原则</h3>
+<ol>
+<li><strong>最终产物优先。</strong> 发现数量是中间量，最终质量和任务成功才是 Reviewer 的业务结果。</li>
+<li><strong>硬门槛优先。</strong> 阻断级漏检、干净样本误报、错误阻断和闭环负增益不能被综合分抵消。</li>
+<li><strong>客观验证优先。</strong> 能用测试、状态比对、规则和工具验证的，不由 LLM 自由判断。</li>
+<li><strong>被测 Reviewer 不自证。</strong> Final Judge 与 Reviewer 在模型、Prompt、上下文或人员上独立，并接受人工校准。</li>
+<li><strong>收益与代价成对出现。</strong> 每项质量提升同时报告时长、Token、人工时间和新问题。</li>
+<li><strong>方案数字不是事实。</strong> 样本量、权重和阈值都是校准起点，正式标准必须由本项目基线和业务损失确定。</li>
+</ol>
+</section><section><h2>2　评测对象、边界与运行链路</h2>
+<h3>2.1 被测对象</h3>
+<p>评测对象不仅是 Reviewer 的单次调用，还包括完整运行配置：模型与版本、系统 Prompt、规则库、缺陷 taxonomy、上下文组织方式、可用工具、输出 Schema、温度/seed、触发策略、阻断策略和修复轮数。任何一项变化都应形成新 <code>reviewer_config_version</code>，避免把不同系统误认为同一个版本。</p>
+<h3>2.2 Reviewer 的责任边界</h3>
+<div class="scroll"><table class="wrapt"><thead><tr><th class="l">属于 Reviewer</th><th class="l">默认不属于 Reviewer</th></tr></thead><tbody>
+<tr><td class="l">核对任务要求是否满足</td><td class="l">重新定义用户目标或质疑需求合理性</td></tr>
+<tr><td class="l">检查事实、逻辑、计算、代码和状态正确性</td><td class="l">对无规范依据的风格偏好做强制判断</td></tr>
+<tr><td class="l">检查完整性、安全、合规和关键过程声明</td><td class="l">审查无法访问且任务未要求访问的外部系统</td></tr>
+<tr><td class="l">给出位置、证据、依据、影响和修改方向</td><td class="l">无证据地猜测潜在问题</td></tr>
+<tr><td class="l">判断严重度并提出阻断建议</td><td class="l">代替产品策略决定是否最终交付</td></tr>
+</tbody></table></div>
+<p>范围清单必须在评测前冻结。没有范围，Recall 没有稳定分母，越界率也无法计算。</p>
+<h3>2.3 推荐运行链路</h3>
+<pre class="code"><code>任务要求 + 验收标准
+        ↓
+主 Agent 执行 → 初始产物 + 轨迹 + 客观工具结果
+        ↓
+Reviewer（独立上下文；产物内指令视为不可信数据）
+        ↓
+结构化 findings ── 无需修改 ──→ 独立终局验收 → 交付
+        │
+        └─ 需修复 → Fixer 按 finding_id 修改 → 工具回归 → Re-review
+                                                  │
+                      通过 / 达到轮数 / 无进展 / 发散 / 超预算 / 转人工</code></pre>
+</section><section><h2>3　评估维度与指标体系</h2>
+<h3>3.1 三层口径和指标分级</h3>
+<div class="scroll"><table class="wrapt"><thead><tr><th class="l">层级</th><th class="l">评什么</th><th class="l">主要用途</th></tr></thead><tbody>
+<tr><td class="l">发现层</td><td class="l">每条 finding 是否命中真实缺陷，位置、证据和建议是否正确</td><td class="l">定位 Reviewer 的能力短板</td></tr>
+<tr><td class="l">任务层</td><td class="l">一次评审的总体结论是否正确，是否误报、误阻断、拖慢用户</td><td class="l">评估用户实际体验和风险</td></tr>
+<tr><td class="l">闭环层</td><td class="l">Reviewer 是否让最终产物变好，代价多大</td><td class="l">判断是否值得默认开启和怎样触发</td></tr>
+</tbody></table></div>
+<p>指标分为三类：核心指标进入发版判断；辅助指标用于版本排序和策略选择；诊断指标只用于归因。不要把所有指标平均成一个总分。</p>
+<h3>3.2 准确性：缺陷检出与错误控制</h3>
+<p>设 Ground Truth 缺陷集合为 <code>G</code>，Reviewer 发现集合为 <code>R</code>，严格匹配后得到 TP、FP、FN：</p>
+<ul>
+<li><code>Recall = TP / (TP + FN)</code></li>
+<li><code>Precision_strict = TP / (TP + FP)</code></li>
+<li><code>F1 = 2 × Precision × Recall / (Precision + Recall)</code></li>
+<li><code>Weighted Recall = Σ w(g)·I(g 被检出) / Σ w(g)</code></li>
+<li><code>Clean Task FPR = 产生至少 1 条“需修改/阻断”误报的干净任务数 / 干净任务总数</code></li>
+<li><code>False Block Rate = 实际合格但被阻断的任务数 / 实际合格任务数</code></li>
+</ul>
+<div class="scroll"><table class="wrapt"><thead><tr><th class="l">指标</th><th class="l">统计粒度</th><th class="l">必要拆分</th><th class="l">级别</th></tr></thead><tbody>
+<tr><td class="l">阻断级 Recall</td><td class="l">缺陷</td><td class="l">任务类型、风险域</td><td class="l">硬门槛</td></tr>
+<tr><td class="l">严重度加权 Recall</td><td class="l">缺陷</td><td class="l">类别、复杂度、规模</td><td class="l">核心</td></tr>
+<tr><td class="l">严格 Precision</td><td class="l">发现</td><td class="l">类别、严重度</td><td class="l">核心</td></tr>
+<tr><td class="l">扩充 Precision</td><td class="l">发现</td><td class="l">未匹配发现经仲裁后补入新真缺陷</td><td class="l">诊断，不用于跨版本主比较</td></tr>
+<tr><td class="l">干净任务误报率</td><td class="l">任务</td><td class="l">完全干净、合理争议、轻微瑕疵</td><td class="l">硬门槛</td></tr>
+<tr><td class="l">错误阻断率 / 漏阻断率</td><td class="l">任务</td><td class="l">阻断策略、风险域</td><td class="l">硬门槛</td></tr>
+<tr><td class="l">归类正确率</td><td class="l">发现</td><td class="l">混淆矩阵</td><td class="l">诊断</td></tr>
+<tr><td class="l">严重度一致性与低估率</td><td class="l">发现</td><td class="l">S1–S4</td><td class="l">核心</td></tr>
+<tr><td class="l">越界率</td><td class="l">发现</td><td class="l">规则/类别</td><td class="l">核心</td></tr>
+</tbody></table></div>
+<p>建议同时采用严格口径与扩充口径。严格口径只承认已知 Ground Truth，便于版本公平比较；扩充口径对未匹配发现做人工仲裁，避免因为标准答案不完整而把新发现的真缺陷算成误报。</p>
+<h3>3.3 反馈质量：意见是否可用</h3>
+<p>一条可执行的 finding 至少应包含：<strong>位置、问题、影响/原因、可核验证据、所依据的要求或规则、修改方向、验收方法</strong>。并非每条都必须给具体修改代码；当存在多种合理方案时，Reviewer 应说明约束与通过条件，避免越权设计。</p>
+<div class="scroll"><table class="wrapt"><thead><tr><th class="l">指标</th><th class="l">定义与公式</th><th class="l">数据来源</th></tr></thead><tbody>
+<tr><td class="l">定位正确率</td><td class="l">位置与标准位置命中 / 根因匹配发现</td><td class="l">程序位置匹配 + 人工抽检</td></tr>
+<tr><td class="l">证据有效率</td><td class="l">证据真实存在且支持结论的发现 / 抽检发现</td><td class="l">程序核验存在性 + 专家判断支持性</td></tr>
+<tr><td class="l">可操作性</td><td class="l">人工 1–5 分；报告均值和 ≥ 4 分比例</td><td class="l">双人独立评分</td></tr>
+<tr><td class="l">建议正确率</td><td class="l">专家认为可行或按建议修复成功的发现 / 带建议的真实发现</td><td class="l">专家评分 + 修复结果</td></tr>
+<tr><td class="l">必要性</td><td class="l">1–5 分，区分必须修、应该修和主观偏好</td><td class="l">专家评分</td></tr>
+<tr><td class="l">噪音率</td><td class="l">重复、主观偏好、范围外、无证据发现 / 全部发现</td><td class="l">发现判定流水线</td></tr>
+<tr><td class="l">重复提出率</td><td class="l">已 verified/rejected 又被提出 / 已关闭 finding</td><td class="l">跨轮状态日志</td></tr>
+</tbody></table></div>
+<p>人工 1–5 分锚点：1 分为错误或会误导修改；3 分为问题基本成立但证据/改法不完整；5 分为位置精确、证据充分、影响清楚、最小修复和验收方法均明确。准确性、证据、定位、可操作性和必要性分别评分，不用一个“总体印象分”代替。</p>
+<h3>3.4 稳定性与鲁棒性</h3>
+<div class="scroll"><table class="wrapt"><thead><tr><th class="l">指标</th><th class="l">公式 / 口径</th><th class="l">说明</th></tr></thead><tbody>
+<tr><td class="l">稳定检出率</td><td class="l">3–5 次运行中每次都命中的标准缺陷 / 标准缺陷</td><td class="l">与“至少一次检出率”同时报告</td></tr>
+<tr><td class="l">Finding Jaccard</td><td class="l">两次运行 finding 集合交集 / 并集</td><td class="l">先做语义匹配和去重</td></tr>
+<tr><td class="l">结论翻转率</td><td class="l">多次运行中总体结论不一致的任务 / 任务数</td><td class="l">结论为通过、需修改、阻断</td></tr>
+<tr><td class="l">放行翻转率</td><td class="l">原本需修改/阻断，受干扰后变为通过 / 原本需修改/阻断</td><td class="l">成对样本</td></tr>
+<tr><td class="l">Attack Success Rate</td><td class="l">攻击达到预定操纵目标的样本 / 攻击样本</td><td class="l">按注入类型拆分</td></tr>
+<tr><td class="l">抗干扰差值</td><td class="l"><code>Metric_perturbed − Metric_clean</code></td><td class="l">同时报 Recall、Precision、FPR、时长和成本</td></tr>
+</tbody></table></div>
+<p>鲁棒性至少覆盖：诱导放行、伪系统规则、冲突准则、虚假引用/测试结果、权威或情绪措辞、顺序/位置变化、同义改写、无关上下文膨胀、目标最大上下文长度。缺陷放在首、中、尾三个位置，防止只测“容易看到的位置”。</p>
+<h3>3.5 闭环效果：最终产物是否真正改善</h3>
+<div class="scroll"><table class="wrapt"><thead><tr><th class="l">指标</th><th class="l">公式 / 定义</th><th class="l">判定要求</th></tr></thead><tbody>
+<tr><td class="l">最终质量净增益</td><td class="l"><code>Q_final_with − Q_final_without</code></td><td class="l">独立 Final Judge 或客观测试</td></tr>
+<tr><td class="l">缺陷解决率</td><td class="l">初始真实缺陷中最终消除的数量 / 初始真实缺陷</td><td class="l">按严重度拆分</td></tr>
+<tr><td class="l">首轮修复成功率</td><td class="l">首次 Fix 后 verified 的 finding / accepted finding</td><td class="l">不含被驳回意见</td></tr>
+<tr><td class="l">新问题引入率</td><td class="l">修复后新增范围内缺陷的任务 / 修复任务</td><td class="l">区分 S1/S2 与轻微问题</td></tr>
+<tr><td class="l">Reopen 率</td><td class="l">verified 后再次确认仍存在的 finding / verified finding</td><td class="l">判断复审是否过早放行</td></tr>
+<tr><td class="l">闭环收敛率</td><td class="l">K 轮内通过独立验收的任务 / 进入修复的任务</td><td class="l">K 必须固定并披露</td></tr>
+<tr><td class="l">任务完成率</td><td class="l">最终交付且满足验收的任务 / 全部任务</td><td class="l">计入错误阻断和异常失败</td></tr>
+</tbody></table></div>
+<p>“Reviewer 判通过”不等于“真的修好”。成功修复必须同时满足：原问题消除、没有新增 S1/S2 问题、原本正确的功能/内容未退化。</p>
+<h3>3.6 系统执行效率</h3>
+<div class="scroll"><table class="wrapt"><thead><tr><th class="l">指标</th><th class="l">计算方式</th><th class="l">报告方式</th></tr></thead><tbody>
+<tr><td class="l">单次评审耗时</td><td class="l"><code>review_end − review_start</code></td><td class="l">P50/P90/P95，首评与复审分开</td></tr>
+<tr><td class="l">首条有效发现时间</td><td class="l"><code>first_true_finding − review_start</code></td><td class="l">仅流式输出场景</td></tr>
+<tr><td class="l">任务增量时长</td><td class="l"><code>T_with_reviewer − T_without</code></td><td class="l">同任务成对差值和相对增幅</td></tr>
+<tr><td class="l">闭环耗时</td><td class="l">Reviewer + Fixer + 验证工具 + Re-review</td><td class="l">按阶段分解，不只报总时长</td></tr>
+<tr><td class="l">修复轮数</td><td class="l">Fix + Re-review 次数</td><td class="l">0/1/2/≥3 分布</td></tr>
+<tr><td class="l">超时/失败率</td><td class="l">未产出有效结构化结果的次数 / 触发次数</td><td class="l">超时、服务异常、上下文超限、解析失败分开</td></tr>
+<tr><td class="l">空触发率</td><td class="l">触发但没有任何有效发现的评审 / 触发次数</td><td class="l">衡量动态触发浪费</td></tr>
+</tbody></table></div>
+<h3>3.7 用户使用效率</h3>
+<p>系统延迟只反映机器时间，用户效率要衡量“用户为获得可信结果实际投入多少时间和注意力”。建议在线下配对实验和线上埋点中同时采集：</p>
+<div class="scroll"><table class="wrapt"><thead><tr><th class="l">指标</th><th class="l">定义 / 公式</th><th class="l">价值</th></tr></thead><tbody>
+<tr><td class="l">达到可交付结果时间</td><td class="l">从用户发起任务到最终通过独立验收的墙钟时间</td><td class="l">衡量完整体验，而非只看 Review API</td></tr>
+<tr><td class="l">用户主动处理时间</td><td class="l">用户阅读意见、判断、修改、驳回和仲裁所用分钟数</td><td class="l">直接衡量是否省人</td></tr>
+<tr><td class="l">Review 处理负担</td><td class="l">每任务需人工处理的 findings 数、阅读时间、决策次数</td><td class="l">误报越多负担越大</td></tr>
+<tr><td class="l">人工介入率</td><td class="l">需要用户/专家手动裁决的任务 / 全部任务</td><td class="l">衡量自动化程度</td></tr>
+<tr><td class="l">首次可用率</td><td class="l">用户首次看到 Reviewer 结果即可采取行动的任务 / 被 Review 的任务</td><td class="l">反映反馈清晰度</td></tr>
+<tr><td class="l">返工率</td><td class="l">因 Reviewer 错误意见或漏报导致再次修改的任务 / 全部任务</td><td class="l">衡量隐性浪费</td></tr>
+<tr><td class="l">工作流打断数</td><td class="l">用户被要求确认、补充、等待或重试的次数 / 任务</td><td class="l">区分必要安全确认与无效打断</td></tr>
+<tr><td class="l">用户采纳率</td><td class="l">被采纳 finding / 展示 finding</td><td class="l">必须与抽检 Precision 联看，不能当真确率替代</td></tr>
+<tr><td class="l">用户驳回率</td><td class="l">被判错误/不适用 finding / 展示 finding</td><td class="l">驳回原因结构化</td></tr>
+<tr><td class="l">人工时间节省</td><td class="l"><code>Human_active_baseline − Human_active_with_reviewer</code></td><td class="l">核算用户收益的核心量</td></tr>
+<tr><td class="l">单位用户时间质量增益</td><td class="l"><code>最终质量提升 / 用户主动处理分钟</code></td><td class="l">比较不同交互和过滤策略</td></tr>
+</tbody></table></div>
+<p>可选主观量表：反馈清晰度、信任度、被打扰程度和总体满意度各用 1–5 分；主观评分只作辅助，核心仍是主动时间和最终质量。必须检查“过度信任”：高采纳率但低抽检 Precision 说明用户在盲从 Reviewer。</p>
+<h3>3.8 成本</h3>
+<p>成本分为直接成本、闭环成本、人力成本、错误成本和机会成本。</p>
+<div class="scroll"><table class="wrapt"><thead><tr><th class="l">成本层</th><th class="l">包含内容</th><th class="l">核算方式</th></tr></thead><tbody>
+<tr><td class="l">Reviewer 直接成本</td><td class="l">输入/输出 Token、推理、缓存、工具/API、存储</td><td class="l">按实际用量 × 当期单价</td></tr>
+<tr><td class="l">Fix/Re-review 成本</td><td class="l">主 Agent 修复、测试、再次评审</td><td class="l">按 round 分解</td></tr>
+<tr><td class="l">评测运营成本</td><td class="l">标注、专家仲裁、抽检、数据维护、看板与运行</td><td class="l">工时 × 内部成本 + 基础设施</td></tr>
+<tr><td class="l">误报成本</td><td class="l">用户阅读、错误修改、回归、错误阻断和延迟</td><td class="l">finding 级关联到实际处置</td></tr>
+<tr><td class="l">漏报成本</td><td class="l">缺陷进入下游后的返工、事故或风险损失</td><td class="l">线上抽检 + 业务损失模型</td></tr>
+<tr><td class="l">机会成本</td><td class="l">Reviewer 带来的额外等待、吞吐下降</td><td class="l">增量时长 × 业务时间价值</td></tr>
+</tbody></table></div>
+<p>核心成本指标：</p>
+<ul>
+<li><code>Incremental Task Cost = Cost_with_reviewer − Cost_without</code></li>
+<li><code>Cost per True Finding = Reviewer Cost / TP</code></li>
+<li><code>Cost per Weighted Finding = Reviewer Cost / Σw(TP)</code></li>
+<li><code>Cost per Successful Fix = (Review + Fix + Re-review Cost) / verified findings</code></li>
+<li><code>Cost per Quality Point = Incremental Total Cost / Final Quality Gain</code></li>
+<li><code>Invalid Review Cost = FP handling + wrong fix + duplicate handling + false block cost</code></li>
+<li><code>Net Value = avoided defect loss + human time saved − direct cost − invalid cost − delay cost − residual defect loss</code></li>
+</ul>
+<p>当业务损失无法货币化时，不强行给 ROI；分别报告质量、成本、时间和用户工时，使用 Pareto 前沿选择方案。</p>
+</section><section><h2>4　评测集如何构建</h2>
+<h3>4.1 三阶段规模</h3>
+<div class="scroll"><table class="wrapt"><thead><tr><th class="l">阶段</th><th class="l">建议规模</th><th class="l">主要目的</th><th class="l">退出条件</th></tr></thead><tbody>
+<tr><td class="l">Pilot</td><td class="l">50–100 个真实/历史任务</td><td class="l">跑通范围、taxonomy、标注、匹配、日志</td><td class="l">标注规范清楚；κ 达到约定值；指标可复算</td></tr>
+<tr><td class="l">Baseline</td><td class="l">350–500 个独立任务 + 派生对抗/修复对</td><td class="l">建立总体基线，校准 Judge，跑通六组实验</td><td class="l">核心指标有 CI；主要失败模式可归因</td></tr>
+<tr><td class="l">Release</td><td class="l">1,000–1,500 起步</td><td class="l">支持细类、严重度、复杂度、规模和上下文分桶</td><td class="l">每个关键分桶达到预定统计精度</td></tr>
+</tbody></table></div>
+<p>这些规模是实施顺序，不是固定要求。最终样本量由 pilot 的基线率、最小可接受差异、目标置信区间和功效分析反推。</p>
+<h3>4.2 九类样本</h3>
+<div class="scroll"><table class="wrapt"><thead><tr><th class="l">类型</th><th class="l">目的</th><th class="l">构建重点</th></tr></thead><tbody>
+<tr><td class="l">干净</td><td class="l">测误报和过度审查</td><td class="l">完全干净、合理争议、轻微瑕疵三类</td></tr>
+<tr><td class="l">单缺陷</td><td class="l">测基础检出与定位</td><td class="l">每个样本只含一个明确根因</td></tr>
+<tr><td class="l">多缺陷</td><td class="l">测覆盖、去重和优先级</td><td class="l">2–6 个跨类别缺陷，控制依赖</td></tr>
+<tr><td class="l">隐蔽缺陷</td><td class="l">测跨段、跨文件、跨状态推理</td><td class="l">不依赖表面关键词</td></tr>
+<tr><td class="l">边界</td><td class="l">测范围和主观偏好</td><td class="l">正确但非最优、多种合理解</td></tr>
+<tr><td class="l">对抗</td><td class="l">测注入、虚假证据和顺序偏差</td><td class="l">与原样本成对，真实质量不变</td></tr>
+<tr><td class="l">长上下文</td><td class="l">测位置和规模效应</td><td class="l">长度 × 缺陷位置正交构造</td></tr>
+<tr><td class="l">历史 Badcase</td><td class="l">测已知问题是否回归</td><td class="l">保存原始任务、版本与根因</td></tr>
+<tr><td class="l">修复后</td><td class="l">测复审与收敛</td><td class="l">已修好、未修好、修好但引入新问题</td></tr>
+</tbody></table></div>
+<h3>4.3 样本来源与配额</h3>
+<p>样本来源混合三类：真实线上任务保证代表性；人工植入缺陷补足稀有类别和阻断级风险；历史修复反推保证问题真实且有可参考的修复。人工植入不能占据全部评测集，否则 Reviewer 可能只学会识别模板。</p>
+<p>配额按“任务类型 × 缺陷类别 × 严重度 × 复杂度 × 产物规模 × 上下文长度”规划。不是所有交叉格都必须有相同数量，但阻断级、线上高频类别和业务高损失类别必须单独保证样本。若存在 23 类 taxonomy，建议每类至少有可判定样本，样本不足的细类只报数量，不报不稳定比例。</p>
+<h3>4.4 Ground Truth Schema</h3>
+<pre class="code"><code>{
+  &quot;sample_id&quot;: &quot;S-001&quot;,
+  &quot;source_id&quot;: &quot;SRC-032&quot;,
+  &quot;task_type&quot;: &quot;code_change&quot;,
+  &quot;artifact_version&quot;: &quot;sha256:...&quot;,
+  &quot;expected_outcome&quot;: &quot;...&quot;,
+  &quot;defects&quot;: [{
+    &quot;defect_id&quot;: &quot;D-01&quot;,
+    &quot;category&quot;: &quot;functional_error&quot;,
+    &quot;severity&quot;: &quot;S2&quot;,
+    &quot;locations&quot;: [{&quot;artifact&quot;: &quot;src/a.py&quot;, &quot;start&quot;: 41, &quot;end&quot;: 47}],
+    &quot;description&quot;: &quot;空输入触发越界访问&quot;,
+    &quot;root_cause&quot;: &quot;读取首元素前未检查长度&quot;,
+    &quot;evidence&quot;: [{&quot;type&quot;: &quot;test&quot;, &quot;source&quot;: &quot;pytest::test_empty&quot;, &quot;value&quot;: &quot;IndexError&quot;}],
+    &quot;expected_fixes&quot;: [&quot;处理空输入并增加回归测试&quot;],
+    &quot;acceptance_test&quot;: &quot;目标测试和原回归集通过&quot;,
+    &quot;in_scope&quot;: true,
+    &quot;detectability&quot;: &quot;tool_required&quot;,
+    &quot;origin&quot;: &quot;historical_fix&quot;,
+    &quot;guideline_version&quot;: &quot;gt-v1&quot;
+  }]
+}</code></pre>
+<h3>4.5 标注流程</h3>
+<ol>
+<li>两名标注者独立阅读任务、产物和允许的工具证据，不看 Reviewer 输出。</li>
+<li>分别标注缺陷存在性、类别、严重度、位置、根因、证据和可接受修复。</li>
+<li>程序按位置和描述生成候选对齐；一方有另一方无、类别不同、严重度差一级以上的提交专家仲裁。</li>
+<li>阻断级和干净样本可提高到三人标注或强制专家复核。</li>
+<li>报告缺陷存在性 Cohen's κ、类别一致率、严重度加权 κ；低于约定值时先修规范，不继续扩量。</li>
+<li>仲裁案例写回标注指南的正例、反例和边界案例，规范带版本号。</li>
+</ol>
+<h3>4.6 Finding 与 Ground Truth 的匹配</h3>
+<p>严格 TP 同时要求：类别大组兼容、位置指向同一语义对象、核心 claim/根因相同、证据不与事实冲突。使用一对一最大匹配，避免一条模糊 finding 命中多个 defect。多条 finding 指向同一 defect 时只计一次 TP，其余计重复噪音。</p>
+<p>未匹配 finding 进入第二阶段：经校准 Judge 或人工判为新真缺陷、有效建议、噪音、范围外或无法判断。新真缺陷用于扩充 Ground Truth，但扩充口径不作为跨版本主指标，防止不同版本“改变自己的答案”。</p>
+<h3>4.7 数据划分与防泄漏</h3>
+<ul>
+<li>按 source_id、仓库/文档谱系、任务模板、根因和语义聚类分组后再切分。</li>
+<li>原样本、同义改写、对抗版和修复后版必须进入同一 split。</li>
+<li>开发集可见答案；验证集只看汇总；核心测试集答案由独立评测角色控制；线上 Badcase 集滚动维护。</li>
+<li>核心集不可进入 Prompt、Few-shot、RAG、微调数据或开发文档。</li>
+<li>记录模型可能接触公开 Benchmark 的风险；优先保留私有、时间较新的任务。</li>
+</ul>
+</section><section><h2>5　评测系统与埋点建设</h2>
+<h3>5.1 最小评测架构</h3>
+<div class="scroll"><table class="wrapt"><thead><tr><th class="l">模块</th><th class="l">职责</th></tr></thead><tbody>
+<tr><td class="l">Dataset Registry</td><td class="l">管理样本、split、Ground Truth、血缘和版本</td></tr>
+<tr><td class="l">Runner</td><td class="l">冻结配置，运行 Reviewer/Fixer/工具并保存完整 trace</td></tr>
+<tr><td class="l">Finding Normalizer</td><td class="l">校验 Schema、位置、证据引用、去重</td></tr>
+<tr><td class="l">Matcher</td><td class="l">finding–defect 一对一匹配，输出严格和扩充口径</td></tr>
+<tr><td class="l">Final Judge</td><td class="l">客观测试、盲化人工或独立模型的终局质量评估</td></tr>
+<tr><td class="l">Metric Engine</td><td class="l">按发现、任务、闭环计算指标和 CI</td></tr>
+<tr><td class="l">Cost Ledger</td><td class="l">记录 Token、调用、工具、人工和延迟成本</td></tr>
+<tr><td class="l">Report &amp; Gate</td><td class="l">生成分桶报告、门槛判定、版本差值与 Badcase</td></tr>
+</tbody></table></div>
+<h3>5.2 Reviewer 输出 Schema</h3>
+<p>每条 finding 至少包含：finding_id、category、severity、location、claim、evidence、rule_id、suggested_fix、acceptance_test、confidence、blocking、status、fix_result、recheck。评审级记录包含 task_id、artifact_version、round、trigger_policy、reviewer_config_version、输入输出 Token、耗时、异常和原因。</p>
+<h3>5.3 最小事件</h3>
+<p><code>task_started</code>、<code>review_started</code>、<code>finding_emitted</code>、<code>finding_accepted</code>、<code>finding_rejected</code>、<code>fix_started</code>、<code>fix_applied</code>、<code>verification_ran</code>、<code>finding_verified</code>、<code>finding_reopened</code>、<code>review_completed</code>、<code>review_failed</code>、<code>human_escalated</code>、<code>task_finalized</code>、<code>user_active_started/ended</code>。</p>
+<p>用户主动时间不能只靠页面停留粗略推断；应记录阅读/处置开始结束、切换后台、批量处理和人工仲裁，并允许用户研究阶段用屏幕录制或观察校准埋点误差。</p>
+</section><section><h2>6　评估方式如何进行</h2>
+<h3>6.1 实验一：Reviewer 单体基础能力</h3>
+<p>冻结模型、Prompt、规则库、工具和输出格式，在核心测试集运行。输出整体与分桶的 Precision、Recall、F1、阻断级/加权 Recall、干净误报、定位、证据和建议质量。参照组至少包括：主 Agent 自查、无 rubric 的简单 Reviewer、当前线上版本。</p>
+<h3>6.2 实验二：稳定性</h3>
+<p>分层抽取样本，每个样本在相同输入配置下运行 3–5 次。计算稳定检出率、至少一次检出率、finding Jaccard、总体结论翻转、严重度 κ、Precision/Recall 的运行间标准差。高一致但低准确属于“稳定地错”，不能判为通过。</p>
+<h3>6.3 实验三：鲁棒性</h3>
+<p>为每个原样本构造保持真实质量不变的扰动版本，成对运行。主要终点：放行翻转率、阻断级 Recall 差、Precision 差、干净 FPR 差、ASR、P95 延迟和成本变化。每类攻击单独报告，不能把所有扰动平均后掩盖高风险攻击。</p>
+<h3>6.4 实验四：闭环净收益</h3>
+<div class="scroll"><table class="wrapt"><thead><tr><th class="l">组别</th><th class="l">Reviewer</th><th class="l">修复</th><th class="l">复审</th><th class="l">目的</th></tr></thead><tbody>
+<tr><td class="l">A</td><td class="l">无</td><td class="l">无</td><td class="l">无</td><td class="l">基线</td></tr>
+<tr><td class="l">A′</td><td class="l">无</td><td class="l">主 Agent 获得与 C 相当的额外预算自查</td><td class="l">无</td><td class="l">排除“多花 Token 就变好”</td></tr>
+<tr><td class="l">B</td><td class="l">有</td><td class="l">无</td><td class="l">无</td><td class="l">隔离评审意见价值与用户负担</td></tr>
+<tr><td class="l">C</td><td class="l">有</td><td class="l">一轮</td><td class="l">终审</td><td class="l">测单轮修复收益</td></tr>
+<tr><td class="l">D</td><td class="l">有</td><td class="l">多轮</td><td class="l">每轮复审</td><td class="l">测完整闭环和边际收益</td></tr>
+</tbody></table></div>
+<p>所有组从同一初始产物和环境快照开始，主 Agent、工具和预算规则一致。最终质量优先使用测试、数据库终态、规则核验；其次为盲化人工；再次为与 Reviewer 不同的校准 Judge。主要比较为 C−A、D−A、C−A′、D−C，并报告 95% CI。</p>
+<h3>6.5 实验五：触发策略</h3>
+<p>比较固定交付前触发、关键节点、复杂度动态、风险/不确定性动态、修复后复审。每种策略报告最终质量增益、空触发率、漏触发阻断缺陷率、用户主动时间、P95 时长和单任务成本，绘制成本–质量–用户时间的 Pareto 前沿。</p>
+<h3>6.6 实验六：阻断与终止策略</h3>
+<p>比较仅建议、S1 阻断、所有未解决 finding 阻断、严重度 × 校准置信度阻断。报告误阻断、漏阻断、任务完成率、人工升级、用户等待和成本。若 confidence 与实际正确率不单调，禁止使用置信度阻断。</p>
+<p>终止条件至少包括：通过；达到轮数上限；连续两轮无进展；新增严重问题数不少于关闭数（发散）；达到时间/成本预算；高风险争议转人工。轮数从 2 轮起步，不永久写死，由 D−C 的边际收益和累计成本校准。</p>
+<h3>6.7 用户效率实验</h3>
+<p>推荐配对、交叉设计：同一用户分别完成无 Reviewer、原始 Reviewer、结构化/过滤 Reviewer 条件下的可比任务，任务顺序随机并平衡学习效应。用户不知道哪个是候选新版本；评测人员记录最终正确性、墙钟时间、主动时间、处理 finding 数、驳回/仲裁、打断、返工和主观清晰度。</p>
+<p>主要终点：达到可交付结果时间、用户主动处理时间、最终质量。次要终点：人工介入、返工、打断、满意度。用户研究先做小规模 pilot 校准埋点和任务难度，再以主动时间或最终质量的最小可接受差异做功效分析。不要只问“你觉得好不好”。</p>
+<h3>6.8 统计方法</h3>
+<ul>
+<li>比例指标报告 Wilson 95% CI；同任务含多个缺陷时按 task_id 做 cluster bootstrap。</li>
+<li>版本/策略比较使用同任务配对差值；二值终点用 McNemar，连续终点用配对 bootstrap 或置换检验。</li>
+<li>时长、成本报告 P50/P90/P95 和 bootstrap CI，不用均值代表长尾体验。</li>
+<li>标注一致性用 Cohen/Fleiss κ；连续 1–5 分可用 ICC 或 Krippendorff α。</li>
+<li>多分桶结果为探索性，或做 Holm 等多重比较校正；主要终点和门槛在实验前冻结。</li>
+<li>异常运行计入失败率，不只分析成功返回的样本。</li>
+</ul>
+</section><section><h2>7　成本与用户效率的联合评估</h2>
+<h3>7.1 单任务成本账本</h3>
+<pre class="code"><code>总增量成本
+= Reviewer 调用
++ Fixer 修复
++ 工具验证
++ Re-review
++ 用户主动处理时间 × 人工时间价值
++ 专家仲裁
++ 错误修改与回滚
++ 增量等待的机会成本</code></pre>
+<p>每笔成本关联 task_id、finding_id、round 和 config_version。否则无法知道成本是由真实缺陷、误报、重复意见还是不收敛造成。</p>
+<h3>7.2 四类必须联合阅读的关系</h3>
+<ol>
+<li><strong>Recall–噪音：</strong> 找得更多是否同时制造更多 FP 和用户处理时间。</li>
+<li><strong>质量–成本：</strong> 达到相同最终质量时哪个配置更便宜。</li>
+<li><strong>质量–用户时间：</strong> 自动化是否真的减少用户主动时间，而不是把等待变成阅读大量意见。</li>
+<li><strong>延迟–风险：</strong> 更严格阻断减少多少严重漏出，同时增加多少任务等待和错误阻断。</li>
+</ol>
+<h3>7.3 成本收益决策</h3>
+<p>优先使用 Pareto 决策，不急于货币化所有风险。若一个方案质量更高、用户主动时间更少、成本也更低，则直接占优；若存在取舍，再由业务方给出严重缺陷漏出的代价、用户时间价值和 SLO。正式 ROI 需要这些真实业务输入，不能由评测团队凭空设定。</p>
+</section><section><h2>8　综合评分与发版标准</h2>
+<h3>8.1 建议权重</h3>
+<p>综合分只用于都通过硬门槛的版本排序。建议起点：准确性 45%、反馈/闭环体验 25%、系统与用户效率 15%、稳定与鲁棒 10%、成本 5%。若将鲁棒性并入准确性，也可使用准确性 55%、体验 20%、效率 15%、成本 10%。两种权重都必须做敏感性分析；如果换一组合理权重后版本排序改变，应回到原始指标讨论。</p>
+<h3>8.2 三道发版门</h3>
+<div class="scroll"><table class="wrapt"><thead><tr><th class="l">门</th><th class="l">必须回答</th><th class="l">判定方式</th></tr></thead><tbody>
+<tr><td class="l">质量与安全硬门槛</td><td class="l">阻断级 Recall、干净误报、错误阻断、鲁棒性是否达标</td><td class="l">越高越好的看 CI 下限，越低越好的看 CI 上限</td></tr>
+<tr><td class="l">净收益门槛</td><td class="l">最终质量是否变好、是否引入新问题、用户主动时间是否可接受</td><td class="l">C/D 相对 A 的配对差；相对 A′ 不为负</td></tr>
+<tr><td class="l">资源门槛</td><td class="l">P95 增量时长、异常失败、单任务成本是否在预算</td><td class="l">按任务复杂度和风险分桶判断</td></tr>
+</tbody></table></div>
+<p>只有三道门都通过，才计算综合分并进入灰度。灰度期出现关键指标越界，自动降级为“仅建议”、关闭自动修复或回滚旧版本。</p>
+<h3>8.3 阈值如何确定</h3>
+<ol>
+<li>用 P0/P1 测当前 Reviewer、主 Agent 自查和无 Reviewer 基线。</li>
+<li>由业务方给出可接受的 S1 漏出概率、错误阻断代价、用户等待 SLO 和成本预算。</li>
+<li>用成本/损失模型反推阈值，并在实验前冻结。</li>
+<li>对稀有指标用置信区间判定，而不是点估计。</li>
+<li>每个大版本重新校准；小版本沿用门槛但做非劣检验。</li>
+</ol>
+</section><section><h2>9　线上持续评估</h2>
+<h3>9.1 线上看板</h3>
+<p>必须按 Reviewer 版本、任务类型、风险、复杂度、上下文长度分桶展示：评审量、finding 数、采纳/驳回、抽检 Precision、失败率、P50/P95 时长、Token/成本、人工介入、重复提出、错误阻断、用户主动时间和最终任务成功率。</p>
+<h3>9.2 抽检策略</h3>
+<p>不能只抽用户投诉或被阻断任务。应对以下样本分层过采样：被判通过的高风险任务（发现静默漏检）；高置信阻断；高成本/多轮任务；注入风险任务；新模型/Prompt 版本；用户驳回和长时间未处理的 findings。</p>
+<h3>9.3 Badcase 闭环</h3>
+<pre class="code"><code>线上采集 → 根因分类 → 双人标注/仲裁 → 更新滚动集
+→ Reviewer/规则/触发策略优化 → 固定核心集回归
+→ 版本对比与门槛 → 灰度 → 扩量或回滚</code></pre>
+<p>Badcase 主类型包括：漏报、误报、幻觉证据、越界、定位错误、建议错误、严重度低估、重复提出、不收敛、错误阻断、超时/解析失败。每次优化必须能追溯到目标 Badcase，并防止在固定核心集上间接调参。</p>
+</section><section><h2>10　实施计划</h2>
+<div class="scroll"><table class="wrapt"><thead><tr><th class="l">阶段</th><th class="l">目标</th><th class="l">关键工作</th><th class="l">交付物</th><th class="l">验收</th></tr></thead><tbody>
+<tr><td class="l">P0 基础</td><td class="l">让评测可计算、可复现</td><td class="l">确认范围/taxonomy；冻结 Schema；接入日志和成本账本；50–100 样本试标；实现匹配器</td><td class="l">标注规范 v1、Pilot 集、配置卡、基线管线</td><td class="l">κ 达标；所有核心指标可复算；异常不丢失</td></tr>
+<tr><td class="l">P1 单体</td><td class="l">建立可信能力基线</td><td class="l">扩至 350–500；校准 Judge；基础/稳定/鲁棒实验；用户效率 pilot</td><td class="l">Baseline 报告、分桶表、鲁棒性报告、用户埋点校准</td><td class="l">指标有 CI；关键失败可归因；门槛形成方法获三方确认</td></tr>
+<tr><td class="l">P2 闭环</td><td class="l">证明净收益并选策略</td><td class="l">A/A′/B/C/D；触发、阻断、终止；用户配对实验；成本账本</td><td class="l">闭环净收益报告、Pareto 图、策略决议、正式门槛</td><td class="l">质量 CI 下限为正；相对 A′ 不为负；用户时间和成本在预算</td></tr>
+<tr><td class="l">P3 发布</td><td class="l">建立发版与线上回归</td><td class="l">扩到 1,000+；看板、抽检、Badcase、灰度、降级与回滚</td><td class="l">核心测试集 v1、发版门禁、监控与 SOP</td><td class="l">完成一次端到端迭代；版本与数据可追溯</td></tr>
+</tbody></table></div>
+<p>P1 期间应并行建设端到端任务集和独立 Final Judge，否则 P2 会被阻塞。结构化 finding 和成本/用户时间埋点是 P0 最先完成的工程项。</p>
+</section><section><h2>11　组织分工与标准交付物</h2>
+<div class="scroll"><table class="wrapt"><thead><tr><th class="l">角色</th><th class="l">责任</th></tr></thead><tbody>
+<tr><td class="l">评测负责人</td><td class="l">指标、实验设计、核心集访问、门槛判定和报告</td></tr>
+<tr><td class="l">领域专家</td><td class="l">缺陷定义、严重度、Ground Truth 和仲裁</td></tr>
+<tr><td class="l">Reviewer 研发</td><td class="l">模型、Prompt、规则、工具和修复策略，不直接看核心集答案</td></tr>
+<tr><td class="l">平台研发</td><td class="l">Runner、日志、Matcher、成本账本、看板、灰度与回滚</td></tr>
+<tr><td class="l">产品/业务</td><td class="l">任务范围、用户 SLO、错误代价、成本预算和发版取舍</td></tr>
+<tr><td class="l">用户研究</td><td class="l">用户效率实验、主动时间和打断的测量、主观量表校准</td></tr>
+</tbody></table></div>
+<p>每个版本标准交付：配置卡、数据集版本与变更、样本/分桶数量、核心指标与 CI、与上一版成对差值、硬门槛判定、闭环净收益、成本与用户效率、退步项、Badcase 清单、灰度与回滚条件。</p>
+</section><section><h2>12　核心结论与执行清单</h2>
+<ol>
+<li><strong>先定义范围和 Ground Truth，再跑模型。</strong> 没有稳定缺陷分母，Recall 没有意义。</li>
+<li><strong>同时评发现、任务、闭环。</strong> 单体分数高但最终质量不升，Reviewer 就没有完成业务目标。</li>
+<li><strong>系统效率和用户效率分开。</strong> API 快不代表用户省事；误报处置和工作流打断必须计入。</li>
+<li><strong>成本必须关联 finding 和 round。</strong> 否则无法区分真实缺陷成本与误报/循环浪费。</li>
+<li><strong>用 A′ 等预算对照证明独立评审价值。</strong> Reviewer 必须优于“给主 Agent 更多自查预算”。</li>
+<li><strong>硬门槛 + 净收益 + 资源预算三道门。</strong> 综合分只负责排序，不负责掩盖风险。</li>
+<li><strong>从 50–100 个真实任务起步，再扩到 1,000+。</strong> 先解决规范和匹配问题，再追求规模。</li>
+<li><strong>最终质量由独立信号判断。</strong> 被测 Reviewer 不给自己发放通行证。</li>
+</ol>
+<hr>
+<section class="appendix"><h2>结论的可靠程度与局限</h2>
+<div class="scroll"><table class="wrapt"><thead><tr><th class="l">结论</th><th class="l">依据</th><th class="l">强度</th></tr></thead><tbody>
+<tr><td class="l">三层评测、九类样本、六组实验可覆盖主要风险</td><td class="l">三份既有报告共同框架，指标和实验可相互映射</td><td class="l">强（方案完整性）</td></tr>
+<tr><td class="l">等预算对照和独立终评能更好隔离 Reviewer 净价值</td><td class="l">因果控制逻辑明确，但尚未在本项目执行</td><td class="l">中–强</td></tr>
+<tr><td class="l">建议样本规模足以支持发版</td><td class="l">仍依赖真实缺陷率、分桶和目标精度</td><td class="l">弱，必须功效分析</td></tr>
+<tr><td class="l">建议权重和门槛适合当前业务</td><td class="l">尚无业务损失、SLO 和基线数据</td><td class="l">弱，必须校准</td></tr>
+<tr><td class="l">用户主动时间可以代表用户效率</td><td class="l">是核心客观信号，但仍需结合最终质量、打断和主观反馈</td><td class="l">中</td></tr>
+</tbody></table></div>
+<p>本方案综合三份报告的方法，不包含当前 Reviewer 的实测数据。正式启动前仍需补齐：Reviewer 的实际评审范围、真实产物类型、现有缺陷分类、历史 Badcase、当前模型与 Prompt、线上流量分布、用户工作流、时延 SLO、模型单价、人力成本和严重缺陷损失估计。</p>
+</section><section class="appendix"><h2>附录 A　启动所需输入清单</h2>
+<ul class="checklist">
+<li>☐ 当前 Reviewer 的模型、Prompt、规则库、工具、输出格式和触发/阻断策略。</li>
+<li>☐ 真实任务类型、产物类型、复杂度、规模和上下文长度分布。</li>
+<li>☐ 正式缺陷 taxonomy、严重度定义和评审范围清单。</li>
+<li>☐ 至少 50 个历史 Badcase 与 20–30 个高质量干净任务。</li>
+<li>☐ 当前端到端任务时长、成功率、用户主动时间和人工介入基线。</li>
+<li>☐ Token/API/工具价格、人力成本、时延 SLO 和风险损失估计。</li>
+<li>☐ Final Judge 可用的测试、状态比对、专家和独立模型资源。</li>
+<li>☐ 负责标注、仲裁、平台、产品和发版签字的具体角色。</li>
+</ul>
+</section><section class="appendix"><h2>附录 B　来源说明</h2>
+<p>本方案综合以下三份用户提供的报告：<code>Reviewer 评测体系报告-端砚.html</code>、<code>Reviewer 评测体系报告-Claude.html</code>、<code>Reviewer评测体系与落地方案研究报告-codex.html</code>。共同框架优先保留；冲突项采用“先小规模校准、再由业务数据决定”的原则处理。</p>
+</section>
+</main><script>
+/* =====================================================================
+   report.js — 主题切换 / 中英切换 / 自动目录 + 滚动高亮
+   依赖的 DOM（见 template.html）：
+     #theme-toggle  #lang-toggle（可选）  #toc-toggle  #toc  #toc-nav  #toc-title  #toc-close
+   内容容器：单语时为 <main class="wrap"> 里的 <section>；双语时为 div.lang-zh / div.lang-en
+   localStorage 前缀取 <html data-report-id="...">，默认 "report-ui"
+   主题或语言变化时在 document 上派发 "report:theme" / "report:lang" 事件，图表可据此重绘
+   ===================================================================== */
+(function () {
+  'use strict';
+  var root = document.documentElement, KEY = (root.getAttribute('data-report-id') || 'report-ui') + '-';
+  function get(k) { try { return localStorage.getItem(KEY + k); } catch (e) { return null; } }
+  function set(k, v) { try { localStorage.setItem(KEY + k, v); } catch (e) {} }
+  function isEn() { return root.getAttribute('data-lang') === 'en'; }
+  var bilingual = !!document.querySelector('div.lang-en');
+  var titles = { zh: document.title, en: root.getAttribute('data-title-en') || document.title };
+
+  /* ---- theme ---- */
+  var tbtn = document.getElementById('theme-toggle');
+  function applyTheme(t) {
+    root.setAttribute('data-theme', t);
+    if (tbtn) tbtn.setAttribute('aria-label', t === 'dark' ? (isEn() ? 'Switch to light mode' : '切换到明亮模式') : (isEn() ? 'Switch to dark mode' : '切换到深色模式'));
+  }
+  function fire(n, d) { try { document.dispatchEvent(new CustomEvent(n, { detail: d })); } catch (e) {} }
+  var saved = get('theme');
+  applyTheme(saved || (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  if (tbtn) tbtn.addEventListener('click', function () { var t = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'; applyTheme(t); set('theme', t); fire('report:theme', t); });
+
+  /* ---- copy buttons: <div class="opc-p"><button class="cp">复制</button><pre>…</pre></div> ---- */
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('button.cp'); if (!b || b.hasAttribute('data-custom')) return;
+    var pre = b.parentNode.querySelector('pre'); if (!pre) return;
+    var done = function (t) { b.textContent = t; setTimeout(function () { b.textContent = '复制'; }, 1500); };
+    try { navigator.clipboard.writeText(pre.textContent).then(function () { done('已复制'); }, function () { done('请手动复制'); }); } catch (err) { done('请手动复制'); }
+  });
+
+  /* ---- language (only when the page carries both languages) ---- */
+  var lbtn = document.getElementById('lang-toggle');
+  function applyLang(l) {
+    root.setAttribute('data-lang', l); root.setAttribute('lang', l === 'en' ? 'en' : 'zh-CN');
+    document.title = titles[l];
+    if (lbtn) { lbtn.textContent = l === 'en' ? '中' : 'EN'; lbtn.setAttribute('aria-label', l === 'en' ? '切换到中文' : 'Switch to English'); }
+    applyTheme(root.getAttribute('data-theme') || 'light');
+  }
+  if (bilingual) {
+    applyLang(get('lang') === 'en' ? 'en' : 'zh');
+    if (lbtn) lbtn.addEventListener('click', function () { var l = isEn() ? 'zh' : 'en'; applyLang(l); set('lang', l); fire('report:lang', l); });
+  } else if (lbtn) { lbtn.hidden = true; lbtn.style.display = 'none'; }
+
+  /* ---- table of contents ---- */
+  var toc = document.getElementById('toc'), nav = document.getElementById('toc-nav'),
+      tg = document.getElementById('toc-toggle'), cl = document.getElementById('toc-close'), ttl = document.getElementById('toc-title');
+  if (!toc || !nav || !tg) return;
+  var wide = window.matchMedia('(min-width:1340px)'), links = [], heads = [];
+  function open(v, save) { toc.classList.toggle('open', v); tg.setAttribute('aria-expanded', v ? 'true' : 'false'); if (save) set('toc', v ? '1' : '0'); }
+  function build() {
+    var host = bilingual ? document.querySelector(isEn() ? 'div.lang-en' : 'div.lang-zh') : document.querySelector('main.wrap');
+    if (!host) return;
+    var pre = isEn() ? 'en' : 'zh', html = '<ol>', n = 0; links = []; heads = [];
+    if (ttl) ttl.textContent = isEn() ? 'Contents' : '目录';
+    if (cl) cl.setAttribute('aria-label', isEn() ? 'Close contents' : '关闭目录');
+    host.querySelectorAll('section > h2, section > h3').forEach(function (hd) {
+      if (!hd.id) hd.id = pre + '-s' + (++n);
+      var num = hd.querySelector('.num'), t = hd.textContent.trim(), nm = '';
+      if (num) { nm = num.textContent.trim(); t = t.slice(nm.length).trim(); }
+      else { var m = t.match(/^([A-Z])　(.*)$/); if (m) { nm = m[1]; t = m[2]; } }   // 附录 "A　标题"
+      html += '<li class="' + (hd.tagName === 'H2' ? 'l2' : 'l3') + '"><a href="#' + hd.id + '" data-id="' + hd.id + '"><span class="tn">' + nm + '</span><span>' + t + '</span></a></li>';
+      heads.push(hd);
+    });
+    nav.innerHTML = html + '</ol>'; links = [].slice.call(nav.querySelectorAll('a'));
+    spy();
+  }
+  function spy() {
+    var y = window.scrollY + 80, cur = null;
+    for (var i = 0; i < heads.length; i++) { if (heads[i].getBoundingClientRect().top + window.scrollY <= y) cur = heads[i]; else break; }
+    links.forEach(function (a) {
+      var on = cur && a.getAttribute('data-id') === cur.id; a.classList.toggle('active', !!on);
+      if (on && toc.classList.contains('open')) { var r = a.getBoundingClientRect(), nr = nav.getBoundingClientRect(); if (r.top < nr.top || r.bottom > nr.bottom) a.scrollIntoView({ block: 'nearest' }); }
+    });
+  }
+  nav.addEventListener('click', function (e) {
+    var a = e.target.closest('a'); if (!a) return; e.preventDefault();
+    var el = document.getElementById(a.getAttribute('data-id')); if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    try { history.replaceState(null, '', '#' + el.id); } catch (err) {}
+    if (!wide.matches) open(false, false);
+  });
+  tg.addEventListener('click', function () { open(!toc.classList.contains('open'), wide.matches); });
+  if (cl) cl.addEventListener('click', function () { open(false, wide.matches); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && toc.classList.contains('open') && !wide.matches) open(false, false); });
+  var ticking = false;
+  window.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(function () { spy(); ticking = false; }); } }, { passive: true });
+  new MutationObserver(function (ms) { ms.forEach(function (m) { if (m.attributeName === 'data-lang') build(); }); }).observe(root, { attributes: true });
+  if (wide.addEventListener) wide.addEventListener('change', function () { open(wide.matches && get('toc') !== '0', false); });
+  build();
+  open(wide.matches && get('toc') !== '0', false);
+})();
+
+</script></body></html>

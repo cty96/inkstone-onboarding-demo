@@ -1,0 +1,309 @@
+/* onboard.css — 新手引导：半透明遮罩 + 高亮挖空当前讲到的界面 + 书生站在卡片旁边讲解 */
+.ob-demo-entry{position:absolute;top:16px;right:24px;z-index:2;color:var(--muted);font-size:12.5px}
+.ob-demo-entry:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (max-width:560px){.ob-demo-entry{right:14px}}
+
+.ob{position:fixed;inset:0;z-index:300}
+.ob[hidden]{display:none}
+.ob.is-opening{visibility:hidden}
+.ob-mask{position:absolute;inset:0;background:rgba(16,24,40,.42);animation:obFade .2s ease-out}
+.ob.has-hole .ob-mask{background:transparent}
+.ob-hole{position:absolute;display:none;border-radius:14px;box-shadow:0 0 0 2px color-mix(in srgb,var(--glow) 70%,transparent),0 0 0 9999px rgba(16,24,40,.42);pointer-events:none;transition:none}
+.ob.has-hole .ob-hole{display:block}
+.ob.is-plan-c .ob-hole,.ob.is-plan-b .ob-hole{box-shadow:0 0 0 9999px rgba(16,24,40,.42)}
+@keyframes obFade{from{opacity:0}}
+
+.ob-card{position:absolute;display:flex;align-items:flex-end;gap:0;width:420px;max-width:calc(100vw - 24px);outline:0;opacity:0;transform:none}
+.ob-card.in{opacity:1;transition:opacity .18s ease-out}
+.ob-card.is-center{left:50%!important;top:50%!important;width:460px;transform:translate(-50%,-50%)}
+.ob-card.is-center.is-d-examples{width:600px}
+
+/* 书生站在卡片左侧，脚踩卡片底边；讲到不同内容换不同姿势 */
+.ob-pet{flex:none;width:104px;margin-right:-14px;position:relative;z-index:1;align-self:flex-end}
+.ob-pet img{display:block;width:100%;height:auto;filter:drop-shadow(0 6px 10px rgba(16,24,40,.18))}
+.ob-card.in .ob-pet img{animation:obHop .7s cubic-bezier(.3,1.5,.5,1) .05s both}
+@keyframes obHop{0%{transform:translateY(10px) scale(.94)}60%{transform:translateY(-4px)}100%{transform:none}}
+.ob-01-wave img{animation:obHop .7s cubic-bezier(.3,1.5,.5,1) .05s both,obWave 2.4s ease-in-out .9s infinite!important;transform-origin:50% 100%}
+/* 衣袂飘飘的书生：两侧的披帛比身体宽，放大一些才和其他姿势的身高一致；衣袖、披帛的飘动写在 SVG 里 */
+.ob-04-flow{width:122px;margin-right:-20px}
+@keyframes obWave{0%,100%{transform:rotate(0)}50%{transform:rotate(-3deg)}}
+
+.ob-b{flex:1;min-width:0;padding:16px 18px 14px;border-radius:16px;background:var(--bg);border:1px solid var(--line);box-shadow:0 18px 44px rgba(16,24,40,.22)}
+.ob-plan{display:inline-flex;gap:2px;margin-bottom:10px;padding:2px;border:1px solid var(--line);border-radius:8px;background:var(--soft)}
+.ob-plan button{border:0;border-radius:6px;padding:4px 10px;background:transparent;color:var(--muted);font-size:12px;cursor:pointer}
+.ob-plan button:hover{color:var(--ink)}
+.ob-plan button[aria-pressed="true"]{background:var(--bg);color:var(--accent);font-weight:600;box-shadow:0 1px 3px rgba(16,24,40,.12)}
+.ob-b h2{margin:0 0 6px;font-family:var(--serif);font-size:17px;font-weight:600;color:var(--ink);letter-spacing:.01em}
+.ob-b p{margin:0 0 6px;font-size:13px;line-height:1.7;color:var(--muted)}
+.ob-l{display:flex;flex-direction:column;gap:5px;margin:8px 0 4px;padding:0;list-style:none}
+.ob-l li{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink)}
+.ob-l svg{flex:none;width:15px;height:15px;stroke:var(--accent);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.ob-tip{margin-top:8px!important;padding:6px 10px;border-radius:8px;background:color-mix(in srgb,var(--glow) 9%,var(--bg));font-size:12px!important;color:var(--muted)}
+
+/* 卡片里的开关：直接在引导里开 / 关，和设置页是同一个值 */
+.ob-ctl{margin:10px 0 2px}
+.ob-sw{display:inline-flex;align-items:center;gap:8px;padding:4px 10px 4px 4px;border:1px solid var(--line);border-radius:999px;background:var(--bg);font:inherit;font-size:12.5px;color:var(--ink);cursor:pointer}
+.ob-sw i{position:relative;width:30px;height:18px;border-radius:999px;background:color-mix(in srgb,var(--ink) 16%,transparent);transition:background .18s}
+.ob-sw i::after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform .18s cubic-bezier(.2,.7,.2,1)}
+.ob-sw.on i{background:var(--primary)}
+.ob-sw.on i::after{transform:translateX(12px);background:var(--on-primary)}
+.ob-sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* 试一个问题 */
+.ob-try{display:flex;flex-direction:column;gap:6px;margin:10px 0 2px}
+.ob-try button{padding:8px 11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font:inherit;font-size:12.5px;line-height:1.5;color:var(--ink);text-align:left;cursor:pointer;transition:border-color .12s,background .12s}
+.ob-try button:hover{border-color:color-mix(in srgb,var(--glow) 55%,var(--line));background:color-mix(in srgb,var(--glow) 7%,var(--bg))}
+
+.ob-f{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}
+.ob-dots{display:inline-flex;gap:5px}
+.ob-dots i{width:6px;height:6px;border-radius:50%;background:var(--line);transition:width .2s,background .2s}
+.ob-dots i.on{width:16px;border-radius:999px;background:var(--glow)}
+.ob.is-plan-c .ob-dots i.on,.ob.is-plan-b .ob-dots i.on{background:#171717}
+.ob-acts{display:inline-flex;align-items:center;gap:4px}
+.ob-q{height:30px;padding:0 10px;border:0;border-radius:8px;background:none;font:inherit;font-size:12.5px;color:var(--muted);cursor:pointer}
+.ob-q:hover{background:var(--hover);color:var(--ink)}
+.ob-p{height:30px;padding:0 14px;border:0;border-radius:8px;background:var(--primary);font:inherit;font-size:13px;color:var(--on-primary);cursor:pointer}
+.ob-p:hover{opacity:.9}
+.ob-card button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.ob-card.is-center.is-stage{width:680px}
+.ob-card.is-stage .ob-b{display:grid;grid-template-rows:minmax(0,1fr) auto;height:min(var(--ob-panel-height,555px),calc(100dvh - 24px));padding:22px 28px 20px;border-radius:20px}
+.ob-stage-body{display:flex;flex-direction:column;overflow-y:auto;padding:20px 4px;overscroll-behavior:contain}
+.ob-stage-step{flex:none;width:100%;max-width:552px;margin:auto;animation:obSlide .22s ease-out}
+.ob-stage-step h2{margin-bottom:12px;font-size:26px;line-height:1.3}
+.ob-stage-step p,.ob-stage-step .ob-l li{font-size:14px}
+.ob-card.is-stage .ob-f{margin:0;padding-top:14px;border-top:1px solid var(--line)}
+.ob-stage-count{color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+@keyframes obSlide{from{opacity:0;transform:translateY(5px)}}
+
+/* 方案 B：放大产品界面的局部，标出这一页要找的入口。 */
+.ob-motion{
+  --motion-tint:color-mix(in srgb,var(--accent) 9%,var(--bg));
+  --motion-edge:color-mix(in srgb,var(--accent) 19%,var(--line));
+  position:relative;margin-bottom:20px;border:1px solid var(--line);border-radius:14px;
+  background:linear-gradient(115deg,var(--accent-soft),var(--soft));color:var(--ink);
+}
+.ob-motion-scene{display:flex;align-items:center;justify-content:center;height:182px;padding:14px 32px}
+.ob-motion-scene svg,.ob-motion-replay svg{display:block;flex:none;width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.ob-ui-crop{width:min(100%,426px);font-size:11px;line-height:1.45;animation:obUiZoom .68s cubic-bezier(.22,.7,.2,1) both}
+.ob-ui-window{
+  overflow:hidden;border:1px solid var(--motion-edge);border-radius:11px;background:var(--bg);
+  box-shadow:0 6px 19px color-mix(in srgb,var(--ink) 9%,transparent);
+}
+.ob-ui-focus{animation:obUiFocus 1.1s ease .45s both}
+.ob-ui-home{display:grid;grid-template-columns:94px minmax(0,1fr)}
+.ob-ui-sidebar{display:flex;flex-direction:column;gap:4px;padding:10px 7px;background:var(--side);border-right:1px solid var(--line)}
+.ob-ui-sidebar > svg{width:20px;height:20px;margin:0 0 4px 5px;stroke:none}
+.ob-ui-sidebar span,.ob-ui-option,.ob-ui-icon{display:inline-flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap}
+.ob-ui-sidebar span{justify-content:flex-start;border-radius:5px;padding:4px;color:var(--muted)}
+.ob-ui-sidebar .is-active,.ob-ui-icon.is-active{background:var(--soft);color:var(--ink)}
+.ob-ui-home-main{min-width:0;padding:11px 12px 12px}
+.ob-ui-home-main > b{display:flex;align-items:center;justify-content:center;gap:5px;margin-bottom:7px;font-family:var(--serif);font-size:12px;text-align:center}
+.ob-ui-home-main > b img{width:21px;height:21px;flex:none}
+.ob-ui-home .ob-ui-toolbar .ob-ui-focus{animation-delay:1.05s}
+.ob-motion-scene .ob-ui-composer{min-width:0;margin:0;border-radius:11px}
+.ob-ui-input{min-height:42px;padding:9px 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ob-ui-input.is-placeholder{color:var(--muted)}
+.ob-motion-scene .ob-ui-toolbar{gap:3px;padding:0 6px 6px}
+.ob-ui-icon{flex:none;width:23px;height:23px;border-radius:6px;color:var(--muted)}
+.ob-ui-option{padding:3px;color:var(--muted);font-size:10px}
+.ob-ui-toolbar .ob-ui-option svg{width:11px;height:11px}
+.ob-ui-send{border-radius:50%;background:var(--primary);color:var(--on-primary)}
+.ob-ui-send.is-idle{background:var(--soft);color:var(--faint)}
+.ob-ui-attachment{display:inline-flex;align-items:center;gap:5px;margin:7px 0 0 9px;padding:3px 6px;border:1px solid var(--line);border-radius:5px;color:var(--muted);animation:obUiReveal .36s ease .72s both}
+.ob-ui-attachment svg{color:var(--accent)}
+.ob-ui-trace-tip,.ob-ui-trace-tip b,.ob-ui-account-name,.ob-ui-account-item,.ob-ui-setting-row{display:flex;align-items:center;gap:6px}
+.ob-ui-trace-tip{width:max-content;max-width:100%;margin:0 0 7px 15px;padding:6px 9px;animation:obUiReveal .36s ease .72s both}
+.ob-ui-trace-tip b svg{color:var(--accent)}
+.ob-ui-status{padding:2px 5px;border-radius:5px;background:var(--soft);color:var(--muted);font-size:10px}
+.ob-ui-review{display:grid;grid-template-columns:minmax(94px,32%) minmax(0,1fr);align-items:center;gap:9px}
+.ob-ui-account,.ob-ui-task-settings{display:grid;gap:5px;padding:8px}
+.ob-ui-account-name i{display:grid;place-items:center;width:19px;height:19px;flex:none;border-radius:50%;background:var(--primary);color:var(--on-primary);font:9px var(--sans)}
+.ob-ui-account-item{padding:3px 4px;border-radius:5px;white-space:nowrap}
+.ob-ui-task-settings{padding:8px 10px;animation:obUiReveal .4s ease .8s both}
+.ob-ui-task-settings > b{font-family:var(--serif);font-size:13px}
+.ob-ui-task-group{display:grid;gap:4px;color:var(--muted)}
+.ob-ui-setting-row{justify-content:space-between;border:1px solid var(--line);border-radius:6px;padding:5px 7px;color:var(--ink)}
+.ob-ui-switch{display:flex;align-items:center;width:24px;height:14px;flex:none;padding:2px;border-radius:10px;background:var(--soft);animation-delay:1.15s}
+.ob-ui-switch i{width:10px;height:10px;border-radius:50%;background:var(--faint)}
+.ob-ui-switch.is-on{justify-content:flex-end;background:var(--primary)}
+.ob-ui-switch.is-on i{background:var(--on-primary)}
+.ob-ui-example{display:grid;gap:7px}
+.ob-ui-sample{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:5px 8px;border:1px solid var(--motion-edge);border-radius:7px;background:var(--bg);color:var(--accent)}
+.ob-ui-filled{animation:obUiReveal .42s ease .83s both}
+.ob-motion-replay{position:absolute;top:7px;right:7px;display:grid;place-items:center;width:28px;height:28px;padding:0;border:1px solid var(--motion-edge);border-radius:7px;background:var(--bg);color:var(--muted);cursor:pointer}
+.ob-motion-replay:hover{color:var(--accent);background:var(--motion-tint)}
+@keyframes obUiZoom{from{transform:scale(.9)}to{transform:scale(1)}}
+@keyframes obUiFocus{
+  0%{box-shadow:0 0 0 0 transparent}
+  40%{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 32%,transparent)}
+  100%{box-shadow:0 0 0 1.5px color-mix(in srgb,var(--accent) 75%,transparent)}
+}
+@keyframes obUiReveal{from{opacity:0;transform:translateY(5px)}}
+
+/* 方案 C：线稿动效放在左边，引导内容放在右边。 */
+.ob-card.is-stage .ob-b.is-sketch-layout{--ob-panel-height:330px;padding-block:16px}
+.is-sketch-layout .ob-stage-body{padding-block:10px}
+.ob-card.is-stage .is-sketch-layout .ob-f{padding-top:10px}
+.ob-sketch-step{display:grid;grid-template-columns:minmax(136px,35%) minmax(0,1fr);align-items:center;gap:26px;max-width:604px}
+.ob-sketch-copy h2{font-size:clamp(20px,3.7vw,24px)}
+.ob-motion.is-sketch{
+  display:grid;justify-items:center;margin:0;border:0;background:none;
+}
+.ob-motion.is-sketch .ob-motion-scene{width:100%;height:auto;padding:0}
+.ob-anchored-sketch{display:grid;grid-template-columns:84px minmax(0,1fr);align-items:center;gap:10px}
+:is(.ob-anchored-sketch,.ob-motion-scene) > .ob-welcome-logo{position:relative;display:block;justify-self:center;width:68px;max-width:85%;aspect-ratio:1;height:auto;overflow:visible;color:var(--brand-ink)}
+.ob-welcome-logo > .sage-ui-avatar{display:block;position:relative;z-index:1;width:100%;height:100%;object-fit:contain;filter:var(--sage-avatar-filter);transform-origin:50% 70%;animation:obWelcomeFloat 3.6s ease-in-out infinite}
+@keyframes obWelcomeFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@media (prefers-reduced-motion:reduce){.ob-welcome-logo > .sage-ui-avatar{animation:none}}
+.ob-sketch{--sketch-fill:color-mix(in srgb,#aaa088 43%,var(--bg))}
+.ob-anchored-sketch > .ob-sketch{display:block;width:100%;height:auto;fill:none;stroke:var(--ink);stroke-linecap:round;stroke-linejoin:round}
+.ob-motion-scene .ob-sketch,.ob-anchored-sketch > .ob-sketch{overflow:visible;stroke-width:2.15}
+.ob-motion-scene .ob-sketch{
+  width:176px;height:auto;max-width:88%;color:var(--ink);
+}
+.ob-sketch-paper{fill:var(--bg)}
+.ob-sketch-fill{fill:var(--sketch-fill)}
+.ob-sketch-move{
+  transform-box:fill-box;transform-origin:center;
+  animation:obSketchMove 1.15s cubic-bezier(.24,.68,.28,1) .12s both;
+}
+.ob-sketch-welcome{--sketch-turn:-54deg;--sketch-rebound:9deg}
+.ob-sketch-task{--sketch-x:11px;--sketch-y:-9px;--sketch-turn:16deg}
+.ob-sketch-plugins{--sketch-x:16px;--sketch-turn:6deg}
+.ob-sketch-trace{--sketch-x:-23px;--sketch-y:8px;--sketch-turn:-8deg}
+.ob-sketch-try{--sketch-x:-22px;--sketch-y:13px;--sketch-turn:-13deg;--sketch-rebound:4deg}
+.ob-sketch-draw{stroke-dasharray:1;animation:obSketchDraw .62s ease-out .55s both}
+.ob-sketch-check{stroke-width:2.8;animation-delay:.25s}
+@keyframes obSketchMove{
+  from{transform:translate(var(--sketch-x,0),var(--sketch-y,0)) rotate(var(--sketch-turn,0deg))}
+  77%{transform:rotate(var(--sketch-rebound,-2deg))}
+  to{transform:none}
+}
+@keyframes obSketchDraw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+
+@media (max-width:560px){.ob-pet{width:76px}.ob-04-flow{width:100px}.ob-card,.ob-card.is-center{width:calc(100vw - 24px)}}
+@media (max-width:560px){
+  .ob-card.is-stage .ob-b{padding:16px}.ob-stage-step h2{font-size:21px}
+  .ob-motion{margin-bottom:15px}
+  .ob-motion-scene{height:156px;padding:12px 25px 12px 12px}
+  .ob-ui-home{grid-template-columns:75px minmax(0,1fr)}
+  .ob-ui-sidebar{padding:7px 4px}
+  .ob-ui-sidebar span{font-size:10px}
+  .ob-ui-sidebar > svg{margin-left:4px}
+  .ob-ui-home-main{padding:8px}
+  .ob-ui-option{display:none}
+}
+@media (max-width:480px){
+  .ob-card.is-stage .ob-b.is-sketch-layout{--ob-panel-height:425px}
+  .ob-sketch-step{grid-template-columns:1fr;gap:12px}
+  .ob-motion-scene .ob-sketch{width:120px}
+  .ob-anchored-sketch{grid-template-columns:60px minmax(0,1fr);gap:8px}
+}
+@media (prefers-reduced-motion:reduce){.ob-mask,.ob-card,.ob-card.in,.ob-hole,.ob-pet img,.ob-01-wave img,.ob-stage-step{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){.ob-motion-scene *,.ob-motion-scene *::after,.ob-anchored-sketch .ob-sketch *{animation:none!important}.ob-motion-replay{display:none}}
+@media (prefers-reduced-motion:reduce){.ob-ui-focus{box-shadow:0 0 0 1.5px color-mix(in srgb,var(--accent) 75%,transparent)}}
+
+/* D: scan from source node to upper-right result node. */
+:is(.ob-anchored-sketch,.ob-motion.is-sketch) .ob-sketch-trace .ob-sketch-move{animation:obTraceFloat 3.2s ease-in-out infinite;transform:translate(30px,20px)}
+@keyframes obTraceFloat{
+  0%,100%{transform:translate(30px,20px)}
+  50%{transform:translate(30px,17px)}
+}
+@media (prefers-reduced-motion:reduce){:is(.ob-anchored-sketch,.ob-motion.is-sketch) .ob-sketch-trace .ob-sketch-move{animation:none;transform:translate(30px,20px)}}
+:is(.ob-anchored-sketch,.ob-motion.is-sketch) .ob-sketch-try{--sketch-x:-8px;--sketch-y:3px;--sketch-turn:-4deg;--sketch-rebound:1deg}
+
+/* Welcome animation comparison, only visible in plan D's first step. */
+.ob-welcome-choices{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:12px 0 4px;color:var(--muted);font-size:11px}
+.ob-welcome-choices>span{margin-right:3px}
+.ob-welcome-choices button{font:inherit;color:var(--muted);background:var(--soft);border:1px solid transparent;border-radius:6px;padding:5px 7px;cursor:pointer}
+.ob-welcome-choices button[aria-pressed="true"]{background:var(--bg);border-color:var(--line);color:var(--ink);font-weight:600}
+.ob-welcome-logo > .sage-ui-avatar{animation:none}
+.ob-welcome-eye{transform-box:fill-box;transform-origin:center;animation:obWelcomeBlink 4.8s ease-in-out infinite}
+.ob-welcome-logo[data-welcome-motion="0"] > .sage-ui-avatar{animation:obWelcomeBow 1.5s ease-in-out both}
+.ob-welcome-logo[data-welcome-motion="1"] > .sage-ui-avatar{animation:obWelcomePeek 1.35s cubic-bezier(.24,.65,.3,1) both}
+.ob-welcome-logo[data-welcome-motion="2"] > .sage-ui-avatar{animation:obWelcomeLift 1.5s ease-in-out both}
+.ob-welcome-logo[data-welcome-motion="3"] .ob-welcome-eye{animation:obWelcomeLook 2s ease-in-out both,obWelcomeBlink 4.8s ease-in-out 2s infinite}
+.ob-welcome-star{position:absolute;top:-8px;right:-6px;font-style:normal;font-size:16px;line-height:1;color:#b89b60;opacity:0;z-index:2}
+.ob-welcome-logo[data-welcome-motion="2"] .ob-welcome-star{animation:obWelcomeStar 1.5s ease-out both}
+@keyframes obWelcomeBow{0%,100%{transform:rotate(0)}36%,58%{transform:rotate(-8deg)}}
+@keyframes obWelcomePeek{0%{opacity:0;transform:translateY(12px)}45%{opacity:1;transform:translateY(-3px)}68%{transform:rotate(-6deg)}100%{opacity:1;transform:none}}
+@keyframes obWelcomeLift{0%,100%{transform:translateY(0)}38%,60%{transform:translateY(-5px)}}
+@keyframes obWelcomeStar{0%,20%,100%{opacity:0;transform:scale(.3)}42%,63%{opacity:1;transform:scale(1) rotate(12deg)}}
+@keyframes obWelcomeBlink{0%,9%,15%,100%{transform:scaleY(1)}12%{transform:scaleY(.13)}}
+@keyframes obWelcomeLook{0%,100%{transform:none}25%,55%{transform:translateX(4px)}74%{transform:scaleY(.13)}82%{transform:none}}
+@media(prefers-reduced-motion:reduce){.ob-welcome-logo[data-welcome-motion] > .sage-ui-avatar,.ob-welcome-logo[data-welcome-motion] .ob-welcome-eye,.ob-welcome-logo[data-welcome-motion] .ob-welcome-star{animation:none}}
+
+/* Plan B: uniform circular IP portrait, with room for gestures and props. */
+.ob-ip-media{position:relative;width:100%;aspect-ratio:1;display:grid;place-items:center;overflow:hidden;border-radius:50%;background:color-mix(in srgb,var(--bg) 82%,#c5b9a7)}
+.ob-ip-media img{position:absolute;top:2%;left:50%;width:80%;height:auto;transform:translateX(-50%);display:block}
+.ob-ip-media img[hidden],.ob-ip-pending[hidden]{display:none}
+.ob-ip-pending{font-size:11px;line-height:1.4;text-align:center;color:var(--muted)}
+
+/* B only: compact media column, preserving the previous copy width. */
+.ob.is-plan-b .ob-card{width:456px}
+.ob.is-plan-b .ob-card.is-center{width:496px}
+.ob.is-plan-b .ob-card.is-center.is-d-examples{width:636px}
+.ob.is-plan-b .ob-anchored-sketch{grid-template-columns:112px minmax(0,1fr);gap:18px}
+@media (max-width:560px){.ob.is-plan-b .ob-anchored-sketch{grid-template-columns:clamp(72px,22vw,112px) minmax(0,1fr);gap:12px}}
+
+/* D welcome: preserve the neutral hand-drawn logo rather than recoloring it. */
+.ob-welcome-logo > .ob-handdrawn-avatar{filter:none}
+
+.ob.is-plan-c .ob-anchored-sketch > .ob-welcome-logo{width:52px;max-width:85%;aspect-ratio:279/292}
+
+/* Tiny hand-drawn accents around plan D's welcome illustration. */
+.ob-welcome-accents{position:absolute;inset:0;pointer-events:none;display:none;z-index:2}
+.ob-welcome-logo[data-welcome-motion="1"] .ob-welcome-accents{display:block}
+.ob-welcome-spark{position:absolute;display:block;line-height:0;transform-origin:center;color:#71695c;opacity:0;animation:obWelcomeAccent .8s cubic-bezier(.2,.7,.35,1) both}
+.ob-welcome-spark svg{display:block;width:100%;height:100%;fill:#dddAD4;stroke:currentColor;stroke-width:1.2;stroke-linejoin:round}
+.ob-spark-a{width:12px;height:12px;right:-4px;top:-4px;animation-delay:.72s}
+.ob-spark-b{width:7px;height:7px;left:-5px;bottom:1px;animation-delay:.91s}
+@keyframes obWelcomeAccent{0%{opacity:0;transform:scale(.25) rotate(-12deg)}58%{opacity:1;transform:scale(1.12) rotate(6deg)}100%{opacity:.9;transform:scale(1) rotate(0)}}
+@media (prefers-reduced-motion:reduce){.ob-welcome-spark{animation:none;opacity:.9}}
+
+/* D: lightweight composited portrait and more breathing room. */
+.ob.is-plan-c .ob-card{width:430px}
+.ob.is-plan-c .ob-card.is-center{width:470px}
+.ob.is-plan-c .ob-card.is-center.is-d-examples{width:610px}
+.ob.is-plan-c .ob-anchored-sketch{gap:20px}
+@media(max-width:480px){.ob.is-plan-c .ob-anchored-sketch{gap:14px}}
+.ob-welcome-logo > .ob-handdrawn-avatar{position:absolute;inset:0;will-change:transform,opacity}
+.ob-welcome-layer{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.ob-welcome-eyes{transform-origin:50% 65%;will-change:transform;animation:obWelcomeBlink 4.8s ease-in-out infinite}
+.ob-welcome-logo[data-welcome-motion="3"] .ob-welcome-eyes{animation:obWelcomeLook 2s ease-in-out both,obWelcomeBlink 4.8s ease-in-out 2s infinite}
+@media(prefers-reduced-motion:reduce){.ob-welcome-eyes,.ob-welcome-logo[data-welcome-motion="3"] .ob-welcome-eyes{animation:none}}
+
+/* C reuses D's lightweight welcome portrait at the stage's own illustration scale. */
+.ob-motion.is-sketch .ob-motion-scene > .ob-welcome-logo{width:109px;max-width:60%;flex:none;aspect-ratio:279/292}
+.ob-motion.is-sketch .ob-welcome-spark svg{width:100%;height:100%;fill:#dddAD4;stroke:currentColor;stroke-width:1.2}
+@media(max-width:480px){.ob-motion.is-sketch .ob-motion-scene > .ob-welcome-logo{width:74px}}
+
+/* Demo controls are separate from the onboarding card, centered at the page bottom. */
+.ob-plan-dock{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);z-index:5;margin:0;padding:4px;gap:3px;border-radius:10px;background:var(--bg);box-shadow:0 4px 16px rgba(16,24,40,.16);white-space:nowrap}
+.ob-plan-dock[hidden]{display:none}
+.ob-plan-dock button{padding:6px 14px}
+.ob-plan-dock button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ob.is-preview .ob-b{max-height:calc(100dvh - 128px);overflow:auto}
+@media(max-width:480px){.ob-plan-dock{bottom:16px}.ob-plan-dock button{padding-inline:10px}}
+
+/* D: restore comfortable top inset after moving the demo controls outside. */
+.ob.is-plan-c .ob-b{padding-top:26px}
+
+/* C/D welcome GIFs retain their original portrait ratio and transparent background. */
+.ob-welcome-gif{position:relative;display:block;justify-self:center;width:76px;max-width:100%;aspect-ratio:640/854}
+.ob-welcome-gif img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain}
+.ob-motion.is-sketch .ob-welcome-gif{width:128px;max-width:80%;flex:none}
+@media(max-width:480px){.ob-motion.is-sketch .ob-welcome-gif{width:96px}}
+
+/* B/D welcome only: rounded banner above the introduction. */
+.ob-welcome-banner-layout{display:flex;flex-direction:column;gap:20px}
+.ob-welcome-banner{display:block;width:100%;height:auto;aspect-ratio:2/1;object-fit:cover;border-radius:12px}
+.ob-welcome-banner-copy p:last-child{margin-bottom:0}
+.ob.is-plan-c .ob-b:has(.ob-welcome-banner-layout){padding-top:18px}
+
+/* Compare banners directly inside the welcome image, without changing layout. */
+.ob-welcome-banner-frame{position:relative}
+.ob-banner-switch{position:absolute;top:10px;right:10px;margin:0;padding:3px;gap:2px;background:rgba(255,255,255,.9);border:1px solid rgba(255,255,255,.6);border-radius:8px;box-shadow:0 2px 8px rgba(16,24,40,.12)}
+.ob-banner-switch button{padding:4px 9px;color:#3a4556}
+.ob-banner-switch button[aria-pressed="true"]{background:#fff;color:#1554a8}

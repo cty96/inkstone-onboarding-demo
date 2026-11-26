@@ -1,0 +1,1266 @@
+/* chat.css — 对话页。颜色、字体、圆角都沿用 app.css / task.css，宽度与新建页输入框一致 */
+.main.chat{overflow:hidden;background:var(--bg)}
+.main.chat:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);height:100vh;position:relative}
+/* 工作空间抽屉占满右侧整列高度，标题栏只留在左列 */
+.main.chat.has-panel:not([hidden]){grid-template-columns:minmax(0,1fr) var(--ws-col,minmax(380px,44%))}
+.main.chat.has-panel .chat-top{grid-column:1}
+.main.chat.has-panel .chat-col{grid-column:1;grid-row:2}
+.main.chat.has-panel .chat-panel{grid-column:2;grid-row:1/-1}
+.chat .chat-col{display:flex;flex-direction:column;min-width:0;min-height:0;position:relative}
+.chat svg{stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.chat .sp{flex:1}
+
+/* 标题栏 */
+.chat .chat-top{grid-column:1/-1;flex:none;display:flex;align-items:center;gap:8px;min-height:52px;padding:10px 20px;border-bottom:1px solid var(--line)}
+.chat .ct-t{font-family:var(--sans);font-size:15px;font-weight:600;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;letter-spacing:.01em}
+.chat .ct-b{flex:none;display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:4px 10px;font-size:13px;color:var(--ink);cursor:pointer}
+.chat .ct-b:hover{background:var(--hover)}
+.chat .ct-b.on{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+.chat .ct-b svg{width:15px;height:15px}
+.chat .ct-i{flex:none;width:30px;height:30px;border:0;background:none;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted);cursor:pointer}
+.chat .ct-i:hover{background:var(--hover);color:var(--ink)}
+.chat .ct-i svg{width:17px;height:17px}
+
+/* 状态标签：沿用现有柔和底色 */
+.chat .tg{flex:none;display:inline-flex;align-items:center;max-width:100%;border-radius:6px;padding:1px 7px;font-size:12px;line-height:1.55;background:var(--soft);color:var(--muted);white-space:nowrap}
+.chat .tg.warn{background:var(--warn-soft);color:var(--warn)}
+.chat .tg.bad{background:var(--bad-soft);color:var(--bad)}
+.chat .tg.acc{background:var(--accent-soft);color:var(--accent)}
+.chat .tg.vio{background:var(--violet-soft);color:var(--violet)}
+
+/* 对话流：阅读栏宽度与新建页输入框相同 */
+.chat .chat-stream{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin}
+.chat .chat-inner,.chat .chat-dock-in{max-width:820px;margin:0 auto;padding:0 24px}
+#chat-list{padding:16px 0 28px}
+.chat .cb{margin-top:2px}
+.chat .cb-u{margin:20px 0 14px;display:flex;justify-content:flex-end}
+.chat .cb-u:first-child{margin-top:4px}
+.chat .ub{max-width:82%;background:var(--soft);border-radius:14px;padding:9px 14px;font-size:14.5px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+.chat .ub-att{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px}
+.chat .ub-att .tag{background:var(--accent-soft);color:var(--accent);border-radius:6px;padding:1px 7px;font-size:12px}
+.chat .ub-att .tag.scp{background:var(--soft);color:var(--muted)}
+.chat .ub-att .tag.agent{background:var(--soft);color:var(--muted)}
+
+/* 过程行：统一的一行语法 */
+.chat .ln{display:flex;align-items:center;gap:7px;width:100%;min-height:30px;border:0;background:none;text-align:left;padding:4px 8px;border-radius:8px;font-size:13px;line-height:1.5;color:var(--muted);flex-wrap:nowrap}
+button.ln{cursor:pointer}
+button.ln:hover{background:var(--hover)}
+button.ln:focus-visible,.chat .art:focus-visible,.chat .art-mini:focus-visible,.chat .src-r:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.chat .cv{flex:none;display:inline-flex;width:15px;height:15px;color:var(--faint);transition:transform .14s}
+.chat .cv svg{width:100%;height:100%}
+.chat .cv.open{transform:rotate(90deg)}
+.chat .si{flex:none;display:inline-flex;width:15px;height:15px}
+.chat .si svg{width:100%;height:100%}
+.chat .si.pos{color:var(--pos)}.chat .si.warn{color:var(--warn)}.chat .si.bad{color:var(--bad)}.chat .si.mute{color:var(--faint)}
+.chat .spin{flex:none;width:13px;height:13px;margin:1px;border-radius:50%;border:1.6px solid color-mix(in srgb,var(--accent) 22%,transparent);border-top-color:var(--accent);animation:chatSpin .8s linear infinite}
+@keyframes chatSpin{to{transform:rotate(360deg)}}
+.chat .ln-sum{color:var(--muted)}
+.chat .ln-st .st-n{color:var(--ink);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.chat .st-c{flex:none;color:var(--faint);font-size:12.5px}
+.chat .ln-static{cursor:default}
+.chat .ln-static.rr{color:var(--warn)}
+
+/* 思考：限高窗口，弱化样式 */
+.chat .th-b{font-size:13px;line-height:1.7;color:var(--faint);overflow-wrap:anywhere}
+.chat .th.live{margin:6px 0;background:var(--soft);border-radius:10px;padding:8px 12px}
+.chat .th-h{display:flex;align-items:center;gap:8px;margin-bottom:3px;font-size:12.5px;color:var(--muted)}
+.chat .th.live .th-b{max-height:calc(1.7em * 4);overflow:hidden}
+.chat .th-b.full{margin:0 8px 6px 30px;padding:7px 11px;background:var(--soft);border-radius:8px}
+
+/* 步骤组与工具 */
+.chat .st-b{margin:1px 0 6px 15px;padding-left:9px;border-left:1px solid var(--line)}
+.chat .tl-n{flex:none;max-width:42%;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat .tl-p{flex:1 1 0;min-width:0;font-family:var(--mono);font-size:12px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat .tl-tags{flex:none;display:inline-flex;gap:5px;max-width:58%;overflow:hidden}
+.chat .tl-tags .tg{overflow:hidden;text-overflow:ellipsis;display:block}
+.chat .tl-t{flex:none;font-family:var(--mono);font-size:12px;color:var(--faint);margin-left:auto}
+.chat .ln-tl .cv{opacity:.55}
+.chat .ln-tl:hover .cv{opacity:1}
+.chat .tl.flash{animation:chatFlash 1.5s ease-out}
+@keyframes chatFlash{0%,50%{background:var(--accent-soft)}100%{background:transparent}}
+.chat .tl{border-radius:8px;scroll-margin-top:12px}
+.chat .tl-d{margin:2px 8px 8px 30px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:13px;line-height:1.65;color:var(--ink)}
+.chat .kv{display:grid;grid-template-columns:2.8em minmax(0,1fr);gap:10px;padding:3px 0}
+.chat .kv>b{font-weight:400;color:var(--faint);font-size:12.5px;line-height:1.75}
+.chat .kv>div{min-width:0;overflow-wrap:anywhere}
+.chat .raw{margin:2px 0;padding:7px 9px;background:var(--soft);border-radius:7px;font-family:var(--mono);font-size:12px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)}
+.chat .meta{font-size:12.5px;color:var(--muted)}
+.chat .fine{margin:4px 0 0;font-size:12px;color:var(--faint)}
+.chat .lk{border:0;background:none;padding:0;font:inherit;color:var(--accent);cursor:pointer;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}
+.chat .lk:hover{text-decoration-style:solid}
+.chat .res-list{list-style:none;margin:0;padding:0}
+.chat .res-list li{padding:3px 0}
+.chat .res-list b{display:block;font-weight:500}
+.chat .res-list span{font-size:12px;color:var(--faint);font-family:var(--mono)}
+.chat .res-tb{border-collapse:collapse;font-size:12.5px;width:100%;max-width:360px}
+.chat .res-tb th,.chat .res-tb td{padding:4px 8px;text-align:left;border-bottom:1px solid var(--line)}
+.chat .res-tb thead th{font-weight:500;border-bottom:1px solid var(--ink)}
+.chat .res-tb tbody tr:last-child td{border-bottom:0}
+
+/* 确认卡 */
+.chat .cf{margin:6px 0;border:1px solid var(--line);border-radius:12px;padding:11px 13px;background:var(--bg);box-shadow:0 2px 10px rgba(0,0,0,.04)}
+.chat .cf-h{display:flex;align-items:center;gap:7px;font-size:14px}
+.chat .cf-h b{font-weight:600}
+.chat .cf p{margin:5px 0 8px;font-size:13.5px;color:var(--muted);line-height:1.65}
+.chat .cf-f{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:12.5px;color:var(--faint)}
+.chat .b1,.chat .b2{border-radius:8px;padding:5px 12px;font-size:13px;cursor:pointer;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.chat .b1{background:var(--primary);color:var(--on-primary);border-color:var(--primary)}
+.chat .b1:hover{opacity:.88}.chat .b2:hover{background:var(--hover)}
+
+/* 回答 */
+.chat .cb-a{margin-top:6px}
+.chat .ans{font-size:15px;line-height:1.85;color:var(--ink);padding:0 2px;overflow-wrap:anywhere}
+.chat .ans p{margin:0 0 10px}
+.chat .ans p:last-of-type{margin-bottom:6px}
+.chat .ans-c{display:inline-block;width:2px;height:1em;vertical-align:-.12em;margin-left:2px;background:var(--ink);animation:caretBlink 1s steps(1) infinite}
+.chat .ans-n{margin:8px 2px 2px;font-size:12px;color:var(--faint)}
+.chat .cite{display:inline-block;margin:0 1px 0 2px;padding:0 3px;border-radius:4px;font-size:11px;line-height:1.35;vertical-align:.32em;color:var(--accent);cursor:pointer;font-family:var(--mono)}
+.chat .cite:hover{background:var(--accent-soft)}
+.chat .cite-pop{position:fixed;z-index:40;display:flex;flex-direction:column;gap:1px;max-width:300px;background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.12);padding:8px 11px;font-size:12.5px;color:var(--muted);pointer-events:none}
+.chat .cite-pop[hidden]{display:none}
+.chat .cite-pop b{font-weight:600;color:var(--ink);font-size:13px}
+.chat .cite-pop small{color:var(--faint);font-size:11.5px;font-family:var(--mono);margin-top:2px}
+
+/* 产物 */
+.chat .art{display:flex;align-items:center;gap:11px;width:100%;margin-top:8px;padding:11px 13px;background:var(--bg);border:1px solid var(--line);border-radius:12px;text-align:left;cursor:pointer;transition:box-shadow .15s,border-color .15s}
+.chat .art:hover{box-shadow:0 3px 12px rgba(0,0,0,.06);border-color:color-mix(in srgb,var(--ink) 18%,var(--line))}
+.chat .art-i{flex:none;width:36px;height:36px;border-radius:9px;background:var(--accent-soft);color:var(--accent);display:inline-flex;align-items:center;justify-content:center}
+.chat .art-i svg{width:19px;height:19px}
+.chat .art-i.sm{width:30px;height:30px;border-radius:8px}
+.chat .art-i.sm svg{width:16px;height:16px}
+.chat .art-m{flex:1;min-width:0;display:flex;flex-direction:column}
+.chat .art-m b{font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat .art-m b em{font-style:normal;font-weight:400;font-size:12px;color:var(--faint);margin-left:7px;font-family:var(--mono)}
+.chat .art-m small{font-size:12.5px;color:var(--muted)}
+.chat .art-rest{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:6px}
+.chat .art-mini{display:inline-flex;align-items:center;gap:5px;border:0;background:none;border-radius:7px;padding:4px 8px;font-size:13px;color:var(--muted);cursor:pointer}
+.chat .art-mini:hover{background:var(--hover);color:var(--ink)}
+.chat .art-mini svg{width:15px;height:15px}
+
+/* 底部：托盘 + 输入框 */
+.chat .chat-dock{flex:none;padding-bottom:14px;background:var(--bg)}
+.chat .chat-tray{position:relative;display:flex;align-items:center;gap:7px;padding:5px 6px 7px;font-size:13px;color:var(--muted)}
+.chat .chat-tray[hidden]{display:none}
+.chat .tr-x{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+.chat .tr-q{flex:none;font-size:12px;color:var(--accent)}
+.chat .tr-m{flex:none;font-family:var(--mono);font-size:12px;color:var(--faint)}
+.chat .tr-pop{position:absolute;left:0;bottom:100%;z-index:12;min-width:280px;max-width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.12);padding:6px 10px;display:none}
+.chat .chat-tray:hover .tr-pop{display:block}
+.chat .tr-pop>div{display:flex;align-items:center;gap:7px;padding:3px 0;color:var(--ink)}
+.chat .tr-pop em{margin-left:auto;font-style:normal;font-size:12px;color:var(--faint)}
+.chat .chat-bottom{position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);z-index:6;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:var(--bg);box-shadow:0 3px 12px rgba(0,0,0,.08);color:var(--muted);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.chat .chat-bottom[hidden]{display:none}
+.chat .chat-bottom:hover{color:var(--ink)}
+.chat .chat-bottom svg{width:16px;height:16px}
+.chat .chat-dock{position:relative}
+.chat .chat-dock .composer{background:none;border:0}
+.chat .chat-dock .cmp-box{margin:0}
+.chat .chat-dock #ta{min-height:44px;max-height:180px;padding:11px 16px 2px}
+.chat .chat-dock .cmp-foot,.chat .chat-dock .intent{display:none}
+.chat .chat-dock .menu{top:auto;bottom:calc(100% + 6px)}
+.chat .chat-dock .slash{top:auto;bottom:calc(100% + 8px)}
+.chat .send.is-stop .mi{display:none}
+.chat .send.is-stop::before{content:"";width:12px;height:12px;border-radius:2.5px;background:currentColor}
+
+/* 产物面板：推挤式 */
+.chat .chat-panel{display:flex;flex-direction:column;min-width:0;min-height:0;border-left:1px solid var(--line);background:var(--bg)}
+.chat .chat-panel[hidden]{display:none}
+.chat .chat-panel{background:var(--side)}
+.chat .cp-b{flex:1;min-height:0;overflow:auto;padding:12px 12px 30px;font-size:13px;line-height:1.65}
+.chat .cp-b.is-art{padding:0;overflow:hidden;display:flex;flex-direction:column;background:var(--bg)}
+.chat .cp-art{display:flex;flex-direction:column;min-height:0;flex:1}
+.chat .cp-sub{flex:none;display:flex;align-items:center;gap:3px;padding:4px 10px 6px 20px;border-bottom:1px solid var(--line)}
+.chat .cp-sub small{font-size:12px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat .cp-sub button:not(.ct-i){border:0;background:none;border-radius:6px;padding:2px 8px;font-size:12.5px;color:var(--muted);cursor:pointer}
+.chat .cp-sub button.on{background:var(--hover);color:var(--ink)}
+.chat .cp-doc{flex:1;min-height:0;overflow:auto;padding:18px 24px 40px;font-size:14px;line-height:1.8}
+.chat .cp-doc h1{font-family:var(--serif);font-size:20px;font-weight:700;line-height:1.4;margin:0 0 4px}
+.chat .cp-doc h2{font-family:var(--serif);font-size:15.5px;font-weight:600;margin:18px 0 5px}
+.chat .cp-doc p{margin:0 0 8px}
+.chat .doc-sub,.chat .doc-cap{font-size:12.5px;color:var(--faint);line-height:1.6}
+.chat svg.doc-fig{stroke:none;fill:none}
+.chat .doc-fig{display:block;width:100%;max-width:420px;height:auto;margin:6px 0}
+.chat .src-r{display:flex;align-items:center;gap:7px;width:100%;border:0;background:none;padding:6px 8px;border-radius:8px;font-size:13px;text-align:left;cursor:pointer}
+.chat .src-r:hover{background:var(--hover)}
+
+@media (max-width:1100px){
+  .main.chat.has-panel:not([hidden]),.main.chat.has-panel.art-panel:not([hidden]){grid-template-columns:minmax(0,1fr)}
+  .main.chat.has-panel .chat-top{grid-column:1/-1}
+  /* 窄屏时抽屉浮在对话上方，不占网格列 */
+  .main.chat.has-panel .chat-panel{grid-column:auto;grid-row:auto}
+  .chat .chat-panel{position:absolute;inset:0 0 0 auto;width:min(var(--ws-px,520px),100%);z-index:20;box-shadow:-10px 0 30px rgba(0,0,0,.10)}
+}
+@media (max-width:760px){
+  .chat .chat-top{padding:8px 12px;gap:6px;min-height:46px;flex-wrap:wrap}
+  .chat .ver{display:none}
+  .chat .chat-panel{top:0;z-index:30}
+  .chat .chat-top .tg:nth-of-type(2){display:none}
+  .chat .ct-b{padding:4px 7px;font-size:12.5px}
+  .chat .chat-inner,.chat .chat-dock-in{padding:0 14px}
+  .chat .ub{max-width:92%}
+  .chat .ln-tl,.chat .ln-sum,.chat .ln-st{flex-wrap:wrap}
+  .chat .ln-sum>span:nth-child(2){flex:1 1 calc(100% - 30px)}
+  .chat .ln-sum .tg:first-of-type{margin-left:22px}
+  .chat .ln-st .st-n{max-width:calc(100% - 100px)}
+  .chat .tl-n{max-width:100%}
+  .chat .tl-p{display:none}
+  .chat .tl-tags{max-width:100%;order:3;margin-left:22px;flex-basis:100%}
+  .chat .tl-t{margin-left:auto}
+  .chat .tl-d{margin-left:8px}
+  .chat .st-b{margin-left:6px;padding-left:5px}
+}
+@media (prefers-reduced-motion: reduce){.chat .spin,.chat .ans-c{animation:none}.chat .tl.flash{animation:none}.chat .cv{transition:none}}
+
+/* 侧栏「最近」：当前对话高亮；只有运行中和等你确认才有标记 */
+.side .list a.on{background:var(--hover);font-weight:500}
+.side .list a span{min-width:0;flex:1}
+.chat .rc-mark{flex:none;width:7px;height:7px;border-radius:50%}
+.chat .rc-mark.run{background:var(--accent);animation:rcPulse 1.6s ease-in-out infinite}
+.chat .rc-mark.wait{background:var(--warn)}
+@keyframes rcPulse{50%{opacity:.35}}
+@media (prefers-reduced-motion: reduce){.chat .rc-mark.run{animation:none}}
+
+/* ---------- 评审与修订（交互沿用 agentloop/demos/revision-flow.html，修订色用 --bad 以适配明暗主题） ---------- */
+.chat .chat-links{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:8}
+.chat .seg{flex:none;display:inline-flex;gap:1px;padding:2px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.chat .seg button{border:0;background:none;border-radius:6px;padding:2px 11px;font-size:13px;color:var(--muted);cursor:pointer}
+.chat .seg button:hover{color:var(--ink)}
+.chat .seg button.on{background:var(--primary);color:var(--on-primary)}
+.chat .ver{flex:none;font-family:var(--mono);font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 9px;white-space:nowrap}
+.chat .ver.v2{color:var(--pos);background:var(--pos-soft);border-color:color-mix(in srgb,var(--pos) 35%,transparent)}
+.chat .tg.pos{background:var(--pos-soft);color:var(--pos)}
+
+/* 评审专家检查行 */
+.chat .gt{margin:6px 0}
+.chat .gt-r{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:12.5px;text-align:left;cursor:pointer;color:var(--muted)}
+.chat .gt-r:hover{background:var(--hover)}
+.chat .gt-w{display:inline-flex;align-items:center;gap:5px;font-weight:500;color:var(--muted)}
+.chat .gt.has-find .gt-w,.chat .gt.has-find .gt-res{color:var(--bad)}
+.chat .gt-res{margin-left:auto;font-weight:500}
+.chat .gc{display:inline-flex;align-items:center;gap:4px;padding:0 7px;border-radius:6px;background:var(--soft);color:var(--faint);font-size:12px;line-height:1.7}
+.chat .gc.run{color:var(--ink)}
+.chat .gc.ok{color:var(--pos);background:var(--pos-soft)}
+.chat .gc .si{width:12px;height:12px}
+.chat .gc .spin{width:10px;height:10px}
+.chat .gt-b{margin:4px 0 2px 12px;padding:2px 0 2px 10px;border-left:1px solid var(--line);font-size:13px}
+.chat .gf{padding:5px 0}
+.chat .gf-h{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.chat .gf-h b{font-weight:500}
+.chat .gf p{margin:3px 0 0;color:var(--muted)}
+.chat .gf-fix{display:flex;gap:6px}
+.chat p.gf-fix{color:var(--ink)}
+.chat p.gf-fix.muted{color:var(--faint)}
+.chat .scope{display:grid;grid-template-columns:2.4em minmax(0,1fr);gap:1px 8px;margin:4px 0;font-size:12.5px;color:var(--muted)}
+.chat .scope dt{color:var(--faint)}
+.chat .scope dd{margin:0}
+
+/* 行内修订：删除线为原文，下划线为修改；左侧竖线提示该段有待处理修订 */
+.chat .ans p{position:relative}
+.chat .ans p:has(.rev.is-pending)::before{content:"";position:absolute;left:-13px;top:5px;bottom:5px;width:2px;border-radius:1px;background:var(--muted)}
+.chat .is-draft p::before{display:none}
+.chat .rev{border-radius:3px}
+.chat .rev del{text-decoration:none}
+.chat .rev ins{text-decoration:none}
+.chat .is-draft .rev ins{display:none}
+.chat .view-orig .rev ins{display:none}
+.chat .view-markup .rev.is-pending{cursor:pointer}
+.chat .view-markup .rev.is-pending del{color:var(--bad);text-decoration:line-through;text-decoration-thickness:1.5px}
+.chat .view-markup .rev.is-pending ins{color:var(--bad);text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:3px}
+.chat .view-markup .rev.is-accepted del,.chat .view-final .rev.is-accepted del,.chat .view-final .rev.is-pending del{display:none}
+.chat .rev.is-rejected ins{display:none}
+.chat .rev.is-rejected::after{content:"待复核";margin-left:3px;padding:0 5px;border-radius:4px;font-size:11px;font-weight:600;background:var(--warn-soft);color:var(--warn);white-space:nowrap;vertical-align:1px}
+.chat .rev.hot{background:var(--bad-soft);box-shadow:0 0 0 2px var(--bad-soft)}
+
+/* 答案下方状态标签 */
+
+/* 拒绝后的跟进 */
+.chat .follow{margin:10px 0 4px;font-size:14px;line-height:1.75}
+.chat .follow p{margin:0 0 7px}
+.chat .fw-c{display:flex;flex-wrap:wrap;gap:6px}
+.chat .fw-b{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:2px 11px;font-size:12.5px;color:var(--ink);cursor:pointer}
+.chat .fw-b:hover{background:var(--hover)}
+
+/* 批注卡 */
+.chat .fd{margin-bottom:10px;border:1px solid var(--bad);border-radius:10px;background:var(--bg);transition:box-shadow .15s,border-color .2s}
+.chat .fd.hot{box-shadow:0 0 0 3px var(--bad-soft)}
+.chat .fd.flash{animation:chatFlash 1.5s ease-out}
+.chat .fd header{display:flex;align-items:center;gap:6px;padding:7px 8px 4px 11px;font-size:12px}
+.chat .fd .who{display:inline-flex;align-items:center;gap:4px;font-weight:600;color:var(--bad)}
+.chat .fd time{margin-left:auto;font-family:var(--mono);font-size:11.5px;color:var(--faint)}
+.chat .acts{display:inline-flex;gap:2px;padding-left:6px;border-left:1px solid var(--line)}
+.chat .acts button{width:26px;height:26px;border:0;background:none;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.chat .acts button svg{width:16px;height:16px;stroke-width:2}
+.chat .acts .ok{color:var(--pos)}.chat .acts .ok:hover{background:var(--pos-soft)}
+.chat .acts .no{color:var(--bad)}.chat .acts .no:hover{background:var(--bad-soft)}
+.chat .fd-b{padding:0 11px 9px}
+.chat .fd .op{font-weight:500;color:var(--ink)}
+.chat .fd .op del{color:var(--bad)}
+.chat .fd .op ins{color:var(--bad);text-underline-offset:2px}
+.chat .fd p{margin:3px 0 5px;color:var(--muted)}
+.chat .fd-ev{display:inline-flex;align-items:center;gap:4px;border:0;background:none;padding:0;color:var(--accent);font-size:12.5px;cursor:pointer}
+.chat .fd-ev:hover{text-decoration:underline}
+.chat .fd-ev svg{width:13px;height:13px}
+.chat .fd.is-accepted,.chat .fd.is-rejected{border-color:var(--line)}
+.chat .fd.is-accepted .who,.chat .fd.is-rejected .who{color:var(--muted)}
+.chat .fd.is-accepted time,.chat .fd.is-rejected time{margin-left:auto}
+.chat .fd-done{padding:5px 11px;border-radius:0 0 9px 9px;font-size:12.5px}
+.chat .fd.is-accepted .fd-done{background:var(--pos-soft);color:var(--pos)}
+.chat .fd.is-rejected .fd-done{background:var(--warn-soft);color:var(--warn)}
+.chat .fd-done .lk{color:inherit}
+.chat .rail-rule{display:flex;gap:6px;margin:4px 2px 7px;font-size:12px;line-height:1.6;color:var(--muted)}
+.chat .rail-batch{padding:2px 10px;font-size:12.5px;color:var(--muted)}
+.chat .rp-empty{margin:0 2px 8px;color:var(--muted)}
+.chat .rp-rec{margin-top:12px;padding:9px 2px 0;border-top:1px solid var(--line)}
+.chat .rp-sign{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;margin-top:10px;padding-top:9px;border-top:1px solid var(--line);font-size:12.5px;color:var(--faint)}
+.chat .rp-sign .lk{color:var(--muted)}
+
+/* 来源 */
+.chat .ev-r{display:flex;flex-direction:column;gap:1px;width:100%;margin-bottom:8px;padding:8px 11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);text-align:left;cursor:pointer;font-size:12.5px}
+.chat .ev-r:hover{border-color:color-mix(in srgb,var(--ink) 18%,var(--line))}
+.chat .ev-t{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+.chat .ev-t b{font-weight:600;font-size:13px;color:var(--ink);margin-right:auto}
+.chat .ev-m{color:var(--muted)}
+.chat .ev-h{font-family:var(--mono);font-size:11.5px;color:var(--faint)}
+@media (prefers-reduced-motion: reduce){.chat .fd.flash{animation:none}}
+
+/* 顶栏在中等宽度下给标题留位置：次要信息收起，证据链版本在产物和修订里仍可见 */
+.chat .ct-t{flex:0 1 auto}
+.chat .ct-mode{flex:none;font-size:12.5px;color:var(--faint)}
+@media (max-width:1240px){
+  .chat .ct-mode,.chat .chat-top .ver{display:none}
+}
+
+/* ---------- 过程呈现：说明 → 步骤卡 → 说明。顶层只有说明、步骤和评审 ---------- */
+/* 过程说明是旁白，退到正文之后：字重不变（细体在 Windows 上缺字形），只把颜色降一级 */
+.chat .say{margin:10px 2px 8px;font-size:14.5px;line-height:1.75;color:var(--muted)}
+.chat .st{margin:6px 0;background:var(--soft);border-radius:10px}
+.chat .ln-st{min-height:36px;padding:6px 11px;border-radius:10px}
+.chat .ln-st .st-n{flex:none;max-width:45%}
+.chat .st-now{flex:1 1 0;min-width:0;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat .st-c{flex:none}
+.chat .ln-st .tl-t{margin-left:0}
+.chat .st-b{margin:0;padding:0 6px 7px 13px;border-left:0}
+.chat .st .ln-tl:hover,.chat .st .ln-th:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.chat .st .th.live{background:var(--bg)}
+.chat .st .th-b.full{background:var(--bg);margin-left:22px}
+.chat .st .tl-d{background:var(--bg);margin-left:22px}
+.chat .st .cf{margin:4px 0}
+
+/* 托盘与输入框连成一体：托盘像输入框上方的一页标签 */
+.chat .chat-tray{margin:0 12px -10px;padding:6px 12px 16px;background:var(--soft);border:1px solid var(--line);border-bottom:0;border-radius:12px 12px 0 0}
+.chat .chat-dock .composer{position:relative;z-index:1}
+.chat .tr-r{flex:none;display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:var(--muted)}
+.chat .tr-r.on{color:var(--ink)}
+.chat .tr-r .si{width:14px;height:14px}
+.chat .tr-sh{color:var(--muted)}
+.chat .tr-r .spin{width:11px;height:11px}
+.chat .tr-pop{left:-1px}
+@media (max-width:760px){
+  .chat .ln-st{flex-wrap:wrap}
+  .chat .ln-st .st-n{max-width:calc(100% - 100px)}
+  .chat .st-now{order:9;flex-basis:100%;margin-left:22px}
+  .chat .st-b{padding:0 3px 6px 6px}
+  .chat .st .tl-d{margin-left:4px}
+  .chat .chat-tray{margin-left:4px;margin-right:4px;flex-wrap:wrap}
+  .chat .tr-r{display:none}
+}
+
+/* ---------- 颜色规则：默认灰色；红色只用于修订和失败图标，黄色只用于需要你处理或留意的事；不使用绿色表示状态 ---------- */
+.chat .iss{flex:none;display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:var(--muted)}
+.chat .iss i{width:6px;height:6px;border-radius:50%;background:var(--warn)}
+.chat .spin{border-color:color-mix(in srgb,var(--muted) 25%,transparent);border-top-color:var(--muted)}
+.chat .si.pos{color:var(--faint)}
+.chat .si.vio{color:var(--muted)}
+/* 工具行：标签去底色，只留文字 */
+.chat .tl-tags .tg{background:none;padding:0}
+/* 评审行：不加框，通过时只有一行灰字；只有待决修订用红色 */
+.chat .gt{margin:2px 0}
+.chat .gt-r{min-height:30px;padding:4px 11px;border:0;border-radius:8px;background:none;font-size:13px;color:var(--faint)}
+.chat .gt-w{font-weight:400;color:var(--muted)}
+.chat .gt-res{font-weight:400;color:var(--faint)}
+/* 有待处理修订：浅紫底（评审专家的身份色）提醒，文字保持中性，红色只留在「打开修订」的数字上；处理完后恢复为普通检查行 */
+.chat .gt.has-rev .gt-r{background:var(--reviewer-soft)}
+.chat .gt.has-rev .gt-r:hover{background:color-mix(in srgb,var(--reviewer) 8%,var(--reviewer-soft))}
+.chat .gt.has-rev .gt-w{color:var(--muted)}
+.chat .gt.has-rev .gt-res{color:var(--ink)}
+.chat .gc,.chat .gc.ok,.chat .gc.run{padding:0;background:none;color:var(--faint)}
+.chat .gc.run{color:var(--ink)}
+.chat .gt-c{color:var(--faint);font-size:12.5px;margin-bottom:2px}
+.chat .gt-b{margin:0 0 4px 21px;padding:0 0 0 10px}
+/* 版本、产物、状态标签 */
+.chat .ver{border:0;padding:0;color:var(--faint)}
+.chat .art-i{background:var(--soft);color:var(--muted)}
+.chat .tg.pos,.chat .tg.acc,.chat .tg.vio{background:var(--soft);color:var(--muted)}
+/* 答案下方：灰字一行，待处理和待复核才有颜色 */
+/* 批注卡：已接受不再用绿色 */
+.chat .fd.is-accepted .fd-done{background:var(--soft);color:var(--muted)}
+
+/* 改道说明不是告警，保持灰色；技术详情默认折叠 */
+.chat .ln-static.rr{color:var(--muted)}
+.chat .ln-static.rr .si{color:var(--faint)}
+.chat .tl-x{display:inline-block;margin-top:4px;font-size:12.5px;color:var(--faint)}
+.chat .tl-d .meta{margin-top:5px}
+
+/* ---------- 参考来源：角标统一为 [序号]，悬停显示资料卡 ---------- */
+.chat .cite{display:inline;margin:0 0 0 1px;padding:0 1px;border-radius:3px;font-family:var(--sans);font-size:.72em;font-weight:500;line-height:0;vertical-align:super;color:var(--accent);cursor:pointer;white-space:nowrap}
+.chat .cite:hover,.chat .cite:focus-visible{background:var(--accent-soft);outline:0}
+.chat .cite-pop{display:flex;flex-direction:column;gap:3px;width:320px;max-width:calc(100vw - 16px);padding:10px 12px;font-size:12.5px;line-height:1.6;pointer-events:auto;color:var(--muted)}
+.chat .cite-pop b{font-size:13.5px;line-height:1.45}
+.chat .cite-pop[hidden]{display:none}
+.chat .rc-h{display:flex;align-items:center;gap:6px}
+.chat .rc-n{flex:none;font-size:12.5px;font-weight:600;color:var(--accent)}
+.chat .rc-m{color:var(--muted)}
+.chat .rc-d{color:var(--muted)}
+.chat .cite-pop q,.chat .ev-r q{display:block;margin:2px 0;padding-left:8px;border-left:2px solid var(--line);color:var(--ink);quotes:none}
+.chat .rc-f,.chat .ev-f{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;margin-top:3px;font-size:12px}
+.chat .rc-doi{font-family:var(--mono);font-size:11.5px;color:var(--faint);overflow-wrap:anywhere}
+.chat .rc-f .lk,.chat .ev-f .lk{margin-left:auto;color:var(--muted)}
+.chat .fd-ev{text-align:left}
+
+/* 来源栏 */
+.chat .ev-r{gap:2px;cursor:default;padding:9px 11px;font-size:12.5px;line-height:1.6;color:var(--muted)}
+.chat .ev-r:hover{border-color:var(--line)}
+.chat .ev-r.flash{animation:chatFlash 1.5s ease-out}
+.chat .ev-t{align-items:flex-start;flex-wrap:nowrap;gap:6px}
+.chat .ev-t b{flex:1;min-width:0;margin:0;line-height:1.45}
+.chat .ev-t .rc-n{line-height:1.6}
+.chat .ev-d{color:var(--muted)}
+.chat .ev-sec{margin:14px 2px 7px;font-size:12.5px;font-weight:500;color:var(--faint)}
+
+/* 报告末尾的参考列表 */
+.chat .doc-refs{list-style:none;margin:4px 0 0;padding:0;font-size:12.5px;line-height:1.7;color:var(--muted)}
+.chat .doc-refs li{position:relative;padding-left:2.4em;margin-bottom:3px}
+.chat .doc-refs li::before{content:attr(data-n);position:absolute;left:0;color:var(--accent)}
+.chat .doc-ref{color:var(--ink);cursor:pointer}
+.chat .doc-ref:hover{text-decoration:underline;text-underline-offset:2px}
+@media (prefers-reduced-motion: reduce){.chat .ev-r.flash{animation:none}}
+
+/* ---------- 工具分类与类型化结果 ---------- */
+.chat .kd{flex:none;font-size:11.5px;color:var(--faint);min-width:3em}
+.chat .tl-kids{margin:4px 0 6px;padding-left:8px;border-left:1px solid var(--line)}
+.chat .tl-res{margin-top:6px}
+.chat .tl-res>b{display:block;margin-bottom:3px;font-weight:400;font-size:12.5px;color:var(--faint)}
+.chat .tl-res>p{margin:0}
+.chat .st-outs{display:flex;flex-wrap:wrap;gap:2px 4px;padding:0 8px 6px 26px}
+.chat .st-outs .art-mini{padding:2px 6px;font-size:12.5px}
+.chat .cf-plan{margin:6px 0 8px;padding-left:1.4em;font-size:13.5px;color:var(--muted);line-height:1.7}
+.chat svg.fig{display:block;width:100%;height:auto;stroke:none;fill:none}
+.chat .fg{margin:10px 0}
+.chat .fg figcaption,.chat .tbf figcaption{font-size:12.5px;line-height:1.6;color:var(--muted)}
+.chat .fg figcaption{margin-top:6px}
+.chat .tbf{margin:10px 0}
+.chat .tbf figcaption{margin-bottom:5px}
+.chat .fg figcaption b,.chat .tbf figcaption b{font-weight:600;color:var(--ink);margin-right:.6em}
+.chat .embed{margin:12px 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;cursor:zoom-in}
+.chat .embed:hover{border-color:color-mix(in srgb,var(--ink) 18%,var(--line))}
+.chat .embed .fg,.chat .embed .tbf{margin:0}
+/* 三线表：顶底粗线、表头下细线、无竖线 */
+.chat .tb3-s{overflow-x:auto}
+.chat .tb3{width:100%;border-collapse:collapse;font-size:12.5px;line-height:1.5;border-top:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink)}
+.chat .tb3 th{font-weight:600;text-align:left;padding:5px 8px;border-bottom:1px solid var(--ink);white-space:nowrap}
+.chat .tb3 td{padding:4px 8px;white-space:nowrap}
+.chat .tb3 .r{text-align:right;font-variant-numeric:tabular-nums}
+.chat .tnote{margin:4px 0 0;font-size:12px;color:var(--faint);line-height:1.6}
+/* 代码块 */
+.chat .cb-code{margin:2px 0;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.chat .cb-h{display:flex;justify-content:space-between;padding:3px 10px;background:var(--soft);font-size:12px;color:var(--muted);font-family:var(--mono)}
+.chat .cb-h em{font-style:normal;color:var(--faint)}
+.chat .cb-code pre{margin:0;padding:8px 10px;overflow-x:auto;font-family:var(--mono);font-size:12px;line-height:1.6;color:var(--ink)}
+.chat .cb-code pre b{font-weight:600;color:var(--accent)}
+.chat .cb-code pre i{font-style:normal;color:var(--faint)}
+.chat .res-list i{font-style:italic}
+
+/* ---------- 论文式引用：上标数字，只有数字可点 ---------- */
+.chat .cites{font-size:.72em;line-height:0;vertical-align:super;color:var(--accent);white-space:nowrap}
+.chat .cites .cite{display:inline;margin:0;padding:0 1px;font-size:1em;vertical-align:baseline;line-height:inherit;font-weight:400}
+.chat .xref{color:var(--accent);cursor:pointer}
+.chat .xref:hover{text-decoration:underline;text-underline-offset:2px}
+.chat .art-mini.xref,.chat .src-r.xref,.chat .fd-ev.xref{color:var(--muted)}
+.chat .art-mini.xref:hover,.chat .src-r.xref:hover{color:var(--ink);text-decoration:none}
+.chat .fd-ev.xref{color:var(--accent)}
+.chat .cite-pop{width:340px}
+.chat .cite-pop.is-art{width:420px}
+.chat .cite-pop .rc-t{font-family:"Songti SC","STSong","Noto Serif SC",serif;font-size:14px;font-weight:600;color:var(--ink);line-height:1.45}
+.chat .cite-pop .rc-m i,.chat .ref-list i,.chat .doc-refs i{font-style:italic}
+.chat .rc-prev{max-height:300px;overflow:hidden}
+.chat .rc-prev .fg,.chat .rc-prev .tbf{margin:0}
+.chat .ref-list{list-style:none;margin:0;padding:0}
+.chat li.ev-r{display:grid;grid-template-columns:2.2em minmax(0,1fr);gap:2px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;margin:0;padding:8px 2px;font-size:12.5px;line-height:1.65;color:var(--ink);font-family:"Songti SC","STSong","Noto Serif SC",serif}
+.chat li.ev-r .ev-f{font-family:var(--sans);margin-top:3px}
+.chat .ev-sec.first{margin-top:0}
+.chat .cp-sub small{flex:0 1 auto;min-width:0;margin-left:6px}
+
+/* ---------- 论文体报告：宋体正文首行缩进，黑体标题，图注在下、表题在上 ---------- */
+.chat .paper{font-family:"Songti SC","STSong","SimSun","Noto Serif SC",serif;font-size:14.5px;line-height:1.85;color:var(--ink)}
+.chat .paper h1{font-family:var(--sans);font-size:20px;font-weight:700;line-height:1.4;text-align:center;margin:4px 0 8px}
+.chat .paper h2{font-family:var(--sans);font-size:15.5px;font-weight:700;margin:20px 0 6px}
+.chat .paper h3{font-family:var(--sans);font-size:14px;font-weight:600;margin:14px 0 4px}
+.chat .paper>p{margin:0 0 6px;text-indent:2em;text-align:justify}
+.chat .paper .p-au{text-indent:0;text-align:center;font-family:var(--sans);font-size:13px;color:var(--muted);margin:0}
+.chat .paper .p-note{text-indent:0;text-align:center;font-family:var(--sans);font-size:12px;color:var(--faint);margin:2px 0 12px}
+.chat .p-abs{padding:10px 14px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:13.5px;line-height:1.75}
+.chat .p-abs p{margin:0 0 4px;text-align:justify}
+.chat .p-abs b{font-family:var(--sans)}
+.chat .paper .embed{border:0;padding:0;margin:12px 0;font-family:var(--sans);cursor:default}
+.chat .paper figcaption{text-align:center}
+.chat .doc-refs li{padding-left:2.6em;line-height:1.65;margin-bottom:5px}
+.chat .doc-ref{color:var(--ink)}
+
+/* 右栏列表行：图标固定尺寸，名称不换行 */
+.chat .src-r>svg{flex:none;width:15px;height:15px;color:var(--faint)}
+.chat .src-r .tl-n{flex:0 1 auto;max-width:70%}
+.chat .src-r .tl-p{text-align:right}
+
+/* 回答身份行：品牌 Logo + 所用模型 */
+.chat .as-h{display:flex;align-items:center;gap:10px;margin:2px 0 6px;padding:0 2px;min-height:26px}
+.chat .as-logo{display:inline-flex;flex:none;color:var(--ink)}
+.chat .as-logo svg{display:block;height:22px;width:auto;fill:currentColor;stroke:none}
+.chat .as-model{display:inline-flex;align-items:center;flex:none;font-size:12px;line-height:1.6;color:var(--faint)}
+.chat .as-model::before{content:"";width:1px;height:11px;margin-right:10px;background:var(--disabled)}
+
+/* 身份行合并过程摘要：左身份，右摘要，箭头在行尾；放不下时换行 */
+.chat #chat-list{container-type:inline-size}
+.chat .as-h{flex-wrap:wrap;gap:4px 10px}
+.chat .as-h .ln-sum{width:auto;margin-left:auto;min-height:26px;padding:2px 4px 2px 8px;gap:6px}
+.chat .sum-t{white-space:nowrap}
+@media (max-width:760px){
+  .chat .as-h .ln-sum{flex-wrap:nowrap;width:100%;margin-left:0;padding-left:2px}
+  .chat .as-h .ln-sum>span:nth-child(2){flex:none}
+  .chat .as-h .ln-sum .cv{margin-left:auto}
+}
+
+/* 回复末尾的操作：灰色细线图标，选中时变深色 */
+.chat .act-bar{display:flex;align-items:center;gap:2px;margin:8px 0 2px -4px}
+.chat .act-bar i{width:1px;height:14px;margin:0 6px;background:var(--line)}
+.chat .act-b{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border:0;border-radius:7px;background:none;color:var(--faint);cursor:pointer;transition:background .12s,color .12s}
+.chat .act-b:hover{background:var(--hover);color:var(--ink)}
+.chat .act-b:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.chat .act-b svg{width:16px;height:16px;stroke-width:1.5}
+.chat .act-b.on{color:var(--ink)}
+.chat .act-b.on svg{fill:color-mix(in srgb,var(--ink) 14%,transparent)}
+.chat .act-at{margin-left:auto;font-size:12px;color:var(--faint);font-variant-numeric:tabular-nums;white-space:nowrap;opacity:0;transition:opacity .12s}
+.chat .act-bar:hover .act-at,.chat .act-bar:has(:focus-visible) .act-at{opacity:1}
+@media (hover:none){.chat .act-at{opacity:1}}
+@media (prefers-reduced-motion: reduce){.chat .act-b,.chat .act-at{transition:none}}
+
+/* 回答中并排的图：宽度按两张图的比例分配，让高度接近；窄栏改为上下排列 */
+.chat .embed-row{display:grid;grid-template-columns:minmax(0,1.26fr) minmax(0,2.19fr);gap:10px;margin:12px 0}
+.chat .embed-row .embed{margin:0;padding:10px 10px 8px}
+.chat .embed-row figcaption{font-size:12px;line-height:1.55}
+@container (max-width:620px){.chat .embed-row{grid-template-columns:minmax(0,1fr)}}
+
+/* 答案下方只保留待办和验收，去掉虚线 */
+
+/* 产物卡：主产物和汇总行在同一张卡片里 */
+.chat .art-box{margin-top:10px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg)}
+.chat .art-box .art{margin:0;border:0;border-radius:0;background:none}
+.chat .art-box .art:hover{box-shadow:none;background:var(--soft)}
+.chat .art-more{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:7px 13px;border:0;border-top:1px solid var(--line);background:none;font-size:12.5px;color:var(--muted);cursor:pointer;text-align:left}
+.chat .art-more:hover{background:var(--soft);color:var(--ink)}
+.chat .art-more:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.chat .art-all{flex:none;display:inline-flex;align-items:center;gap:2px;color:var(--faint)}
+.chat .art-more:hover .art-all{color:var(--ink)}
+
+/* 长回答的正文排版：标题、列表、公式、引述、表格、代码和提示框 */
+.chat .ans h3{margin:22px 0 6px;font-size:15.5px;font-weight:600;line-height:1.5;color:var(--ink)}
+.chat .ans ul,.chat .ans ol{margin:0 0 10px;padding-left:1.45em}
+.chat .ans li{margin:3px 0}
+.chat .ans li::marker{color:var(--faint)}
+.chat .ans b{font-weight:600}
+.chat .ans-lead{margin:2px 0 14px;padding:10px 14px 6px;background:var(--soft);border-radius:10px}
+.chat .ans-lead h3{margin:0 0 4px}
+.chat .ans-lead ul{margin-bottom:4px}
+.chat .ans .eq{margin:6px 0 12px;text-align:center;font-family:"Songti SC","STSong","Noto Serif SC",serif;font-style:italic;font-size:15.5px}
+.chat .ans sub{font-size:.72em;line-height:0}
+.chat .ans blockquote{margin:10px 0;padding:2px 0 2px 12px;border-left:2px solid var(--line);color:var(--muted);font-size:14px;line-height:1.75}
+.chat .ans blockquote p{margin:0 0 2px}
+.chat .ans blockquote footer{font-size:12.5px;color:var(--faint)}
+.chat .ans .tb3-s{margin:8px 0 12px}
+.chat .ans .tb3{font-size:13px}
+.chat .ans .tb3 td{white-space:normal}
+.chat .ans .cb-code{margin:8px 0 12px}
+.chat .ans .embed{margin:12px 0}
+.chat .ans .callout{margin:12px 0;padding:9px 13px;background:color-mix(in srgb,var(--warn-soft) 40%,var(--bg));border-radius:10px;font-size:14px;line-height:1.75;color:var(--ink)}
+.chat .ans .callout>b{display:block;color:var(--warn);font-size:13px}
+.chat .ans .callout p{margin:2px 0 0}
+
+/* 参考文献行：悬停高亮，整行可点 */
+.chat li.ev-r{padding:8px 8px;margin:0 -6px;border-radius:8px;border-bottom:0;cursor:pointer;transition:background .12s}
+.chat li.ev-r+li.ev-r{margin-top:2px}
+.chat li.ev-r:hover{background:var(--hover)}
+.chat li.ev-r:hover .lk{color:var(--ink)}
+.chat li.ev-r:hover .tg{background:var(--bg)}
+@media (prefers-reduced-motion: reduce){.chat li.ev-r{transition:none}}
+
+/* 代码块复制：悬停或键盘聚焦时出现；触屏设备始终显示 */
+.chat .cb-h{align-items:center}
+.chat .cb-r{display:inline-flex;align-items:center;gap:4px}
+.chat .cb-copy{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;margin:-2px -5px -2px 0;border:0;border-radius:5px;background:none;color:var(--muted);cursor:pointer;opacity:0;transition:opacity .12s,background .12s}
+.chat .cb-code:hover .cb-copy,.chat .cb-copy:focus-visible,.chat .cb-copy.done{opacity:1}
+.chat .cb-copy:hover{background:var(--hover);color:var(--ink)}
+.chat .cb-copy:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.chat .cb-copy{padding:0}
+.chat .cb-copy svg{flex:none;width:14px;height:14px}
+.chat .cb-copy.done{color:var(--pos)}
+@media (hover:none){.chat .cb-copy{opacity:1}}
+@media (prefers-reduced-motion: reduce){.chat .cb-copy{transition:none}}
+
+/* ---------- 工作空间：右栏「文件」页（开始页 / 目录树 / 文件预览） ---------- */
+/* 标题栏最右侧的分栏开关 */
+.chat .ct-i.on{background:var(--hover);color:var(--ink)}
+.chat .ct-i:disabled{opacity:.35;cursor:default;background:none}
+/* 路径行：目录和文件预览共用 */
+.chat .ws-crumb{flex:0 1 auto;min-width:0;display:inline-flex;align-items:center;gap:6px}
+.chat .ws-crumb i{font-style:normal;opacity:.6}
+.chat .ws-crumb b{font-weight:500;color:var(--ink);overflow:hidden;text-overflow:ellipsis}
+.chat .cp-sub .tg{flex:none;margin-left:6px}
+.chat .cp-sub small{flex:0 1 auto}
+.chat .ws-path{padding-top:6px}
+.chat .pv-none{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px 24px 56px}
+.chat .pv-none .b2{margin-top:14px}
+/* 目录树 */
+.chat .ws-tree{padding:8px 10px 30px}
+.chat .ws-row{display:flex;align-items:center;gap:7px;width:100%;height:32px;padding:0 10px 0 8px;border:0;border-radius:8px;background:none;font-size:13px;text-align:left;cursor:pointer}
+.chat .ws-row:hover{background:var(--hover)}
+.chat .ws-row>svg{flex:none;width:16px;height:16px;color:var(--faint)}
+.chat .ws-file{padding-left:30px}
+.chat .ws-dir .ws-n{font-weight:500}
+.chat .ws-n{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat .ws-m{flex:1 0 auto;text-align:right;font-size:12px;color:var(--faint);white-space:nowrap;font-variant-numeric:tabular-nums}
+/* 已在标签里打开的文件：文件名后一个小圆点 */
+.chat .ws-file.is-open .ws-n::after{content:"";display:inline-block;width:5px;height:5px;margin-left:7px;border-radius:50%;background:var(--accent);vertical-align:middle}
+/* 预览 · 图：浅色画布，可缩放；图注在下 */
+.chat .pv-fig{padding:16px 16px 40px}
+.chat .pv-stage{overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:18px}
+.chat .pv-canvas{margin:0 auto;min-width:0}
+.chat .pv-cap{margin:12px 2px 0;font-size:12.5px;line-height:1.65;color:var(--muted)}
+.chat .pv-cap b{font-weight:600;color:var(--ink);margin-right:.6em}
+.chat .pv-zoom{display:inline-flex;align-items:center;margin-right:6px}
+.chat .pv-zoom .ct-i{width:24px;height:24px}
+.chat .pv-zoom .ct-i svg{width:14px;height:14px}
+.chat .cp-sub .pv-z{min-width:44px;padding:2px 4px;font-size:12px;font-variant-numeric:tabular-nums;text-align:center}
+.chat .cp-sub .pv-z:hover{background:var(--hover)}
+/* 预览 · 表：与回答里的三线表同一套语言（上下粗线、表头细线、黑体表头、数字右对齐），
+   保留数据文件需要的功能：弱化的行号、极淡的行分隔、表头固定、整行悬停高亮 */
+.chat .pv-sheet{padding:14px 16px 40px}
+.chat .pv-sheet .pv-cap{margin:0 0 8px}
+.chat .pv-sheet .tb3-s{max-height:none}
+.chat .pv-sheet .tb3{font-size:13px;line-height:1.5;counter-reset:row}
+.chat .pv-sheet .tb3 th{position:sticky;top:0;z-index:1;background:var(--ws-paper);padding:6px 10px;border-bottom:1px solid var(--ink)}
+.chat .pv-sheet .tb3 td{padding:6px 10px;border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.chat .pv-sheet .tb3 tbody tr:first-child td,.chat .pv-sheet .tb3 tbody tr:first-child::before{border-top:0}
+.chat .pv-sheet .tb3 tbody tr:hover td,.chat .pv-sheet .tb3 tbody tr:hover::before{background:var(--soft)}
+.chat .pv-sheet .tb3 thead tr::before{content:"";display:table-cell;width:28px;position:sticky;top:0;background:var(--ws-paper);border-bottom:1px solid var(--ink)}
+.chat .pv-sheet .tb3 tbody tr::before{counter-increment:row;content:counter(row);display:table-cell;width:28px;padding:6px 8px 6px 0;text-align:right;font-size:11px;color:var(--faint);font-variant-numeric:tabular-nums;border-right:1px solid color-mix(in srgb,var(--line) 70%,transparent);border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.chat .pv-note{display:flex;align-items:baseline;gap:16px;margin-top:6px}
+.chat .pv-note .tnote{flex:1;margin:0}
+.chat .pv-foot{margin:8px 0 0;font-size:12px;color:var(--faint);font-variant-numeric:tabular-nums}
+.chat .pv-note .pv-foot{margin:0 0 0 auto;white-space:nowrap}
+/* 预览 · 代码：铺满，带行号 */
+.chat .pv-code{padding:0;display:flex;flex-direction:column}
+.chat .pv-code .cb-code{flex:1;margin:0;border:0;border-radius:0;display:flex;flex-direction:column;min-height:0}
+.chat .pv-code .cb-h{flex:none;align-items:center;justify-content:flex-start;padding:5px 8px 5px 16px;border-bottom:1px solid var(--line)}
+/* 文件名已在路径行里，这里只留语言和复制 */
+.chat .pv-code .cb-h>span:first-child{display:none}
+.chat .pv-code .cb-copy{opacity:1}
+.chat .pv-code pre{flex:1;padding:10px 0 30px;font-size:12.5px;line-height:1.7;counter-reset:ln}
+.chat .pv-code pre .l{display:block;padding:0 16px 0 0;white-space:pre}
+.chat .pv-code pre .l::before{counter-increment:ln;content:counter(ln);display:inline-block;width:38px;margin-right:14px;text-align:right;color:var(--faint);opacity:.75;user-select:none}
+.chat .pv-code pre .l:hover{background:var(--soft)}
+
+/* ---------- 工作空间抽屉：一排标签 + 收起按钮，高度与左侧标题栏对齐 ---------- */
+.chat .chat-panel.enter{animation:ws-in .22s cubic-bezier(.2,.7,.2,1)}
+@keyframes ws-in{from{transform:translateX(28px);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion: reduce){.chat .chat-panel.enter{animation:none}}
+/* 修订、来源和文件同在一块白底上，标签与内容连成一体 */
+.chat .chat-panel .cp-b{background:var(--bg)}
+/* 抽屉打开后左列变窄：任务类型标签收起，「产物」入口由抽屉里的「文件」代替 */
+.main.chat.has-panel .ct-mode{display:none}
+
+/* ---------- 抽屉标签栏：与左侧标题栏同高同底；标签、按钮与标题栏的按钮同一套尺寸、线宽和颜色 ---------- */
+.chat .ws-bar{flex:none;display:flex;align-items:center;gap:4px;min-height:52px;padding:0 20px 0 12px;background:var(--bg);border-bottom:1px solid var(--line)}
+.chat .ws-tabs{flex:0 1 auto;min-width:0;display:flex;align-items:center;gap:2px;overflow-x:auto;scrollbar-width:none}
+.chat .ws-tabs::-webkit-scrollbar{display:none}
+.chat .ws-tab{flex:none;display:inline-flex;align-items:center;max-width:220px;border-radius:8px;color:var(--muted)}
+.chat .ws-tab>button{border:0;background:none;cursor:pointer;color:inherit}
+.chat .ws-tab>button:first-child{display:inline-flex;align-items:center;gap:5px;min-width:0;height:30px;padding:0 4px 0 10px;font-size:13px}
+.chat .ws-tab>button:first-child span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat .ws-tab>button:first-child em{font-style:normal;font-size:11.5px;color:var(--faint)}
+.chat .ws-tab svg{flex:none;width:15px;height:15px}
+.chat .ws-tab:hover{background:var(--hover);color:var(--ink)}
+.chat .ws-tab.on{background:var(--hover);color:var(--ink)}
+.chat .ws-x{flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;margin-right:5px;padding:0;border-radius:5px;opacity:0}
+.chat .ws-tab:hover .ws-x,.chat .ws-tab.on .ws-x,.chat .ws-x:focus-visible{opacity:.6}
+.chat .ws-x:hover{opacity:1;background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.chat .ws-x svg{width:12px;height:12px}
+.chat .ws-add{flex:none}
+/* 书生标识：实心图形，用浅灰，不抢标签文字 */
+.chat svg.logo-i{fill:currentColor;stroke:none}
+.chat .ws-tab .logo-i{color:var(--faint)}
+/* 开始页与空状态 */
+.chat .ws-start,.chat .pv-none{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px 24px 56px}
+.chat .ws-mark{display:inline-flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:50%;background:var(--soft);color:var(--disabled)}
+.chat .ws-mark svg{width:26px;height:26px}
+.chat .ws-start h3,.chat .pv-none h3{font-family:var(--serif);font-size:16px;font-weight:600;margin:14px 0 4px}
+.chat .ws-start p,.chat .pv-none p{max-width:340px;margin:0;font-size:13px;line-height:1.7;color:var(--faint)}
+.chat .ws-cards{display:flex;flex-direction:column;gap:8px;width:100%;max-width:380px;margin-top:22px}
+.chat .ws-card{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);text-align:left;cursor:pointer;transition:border-color .12s,background .12s}
+.chat .ws-card:hover{background:var(--soft);border-color:color-mix(in srgb,var(--ink) 16%,var(--line))}
+.chat .ws-ci{flex:none;display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:8px;background:var(--soft);color:var(--muted)}
+.chat .ws-ci svg{width:17px;height:17px}
+.chat .ws-ct{flex:1;min-width:0;display:flex;flex-direction:column}
+.chat .ws-ct b{font-size:13.5px;font-weight:500}
+.chat .ws-ct small{font-size:12px;color:var(--faint);line-height:1.5}
+.chat .ws-go{flex:none;display:inline-flex;color:var(--faint)}
+.chat .ws-go svg{width:14px;height:14px}
+/* 终端：沿用代码预览的等宽字体与配色 */
+.chat .ws-term{display:flex;flex-direction:column;padding:12px 16px 30px;font-family:var(--mono);font-size:12.5px;line-height:1.7}
+.chat .ws-term pre{margin:0;white-space:pre-wrap;font:inherit;color:var(--ink)}
+.chat .ws-term b{font-weight:600;color:var(--accent)}
+.chat .ws-term i{font-style:normal;color:var(--faint)}
+.chat .term-in{display:flex;align-items:center;gap:7px}
+.chat .term-in input{flex:1;min-width:0;border:0;outline:0;background:none;padding:0;font:inherit;color:var(--ink)}
+
+/* ---------- 抽屉宽度拖动：左边缘 8px 的拖动区，悬停或拖动时显示一条细线 ---------- */
+.chat .chat-panel{position:relative}
+.chat .ws-grip{position:absolute;top:0;bottom:0;left:-4px;width:8px;z-index:6;cursor:col-resize;touch-action:none;outline:0}
+.chat .ws-grip::after{content:"";position:absolute;top:0;bottom:0;left:3px;width:2px;background:transparent;transition:background .12s .08s}
+.chat .ws-grip:hover::after,.chat .ws-grip:focus-visible::after,.ws-resizing .chat .ws-grip::after{background:var(--accent)}
+.ws-resizing,.ws-resizing *{cursor:col-resize !important;user-select:none !important}
+.ws-resizing .chat .chat-panel{transition:none}
+/* 抽屉开关与侧栏收起按钮同尺寸（18px），看起来是同一套图标 */
+.chat .ct-ws svg{width:18px;height:18px}
+
+/* ---------- 工作空间抽屉 v2：对话与抽屉共用一张白色画布，抽屉是浮在画布上的浅砚蓝卡片 ----------
+   明暗规则：画布（白）> 抽屉底（浅砚蓝，用来找东西）；抽屉里正在读的文件是一张白纸。
+   抽屉底色与侧栏同为暖灰表面色，不另起色系；不和链接（蓝字）、修订（红）、待确认（黄）的语义色冲突。 */
+.chat .chat-panel{border:1px solid var(--ws-edge);border-radius:14px;margin:8px 8px 8px 4px;background:var(--ws-tint)}
+.chat .chat-panel .cp-b,.chat .cp-b.is-art{background:transparent}
+.chat .ws-grip{left:-8px}
+/* 标签栏：去掉底线，高度让标签中心与左侧标题栏对齐（26px），收起按钮与标题栏里的开关在同一位置 */
+.chat .ws-bar{min-height:36px;margin-top:-1px;padding:0 11px 0 8px;background:transparent;border-bottom:0}
+/* 胶囊导航：一条浅色轨道，当前标签是一块白色胶囊，与下面的白纸同色 */
+.chat .ws-tabs{padding:3px;gap:2px;border-radius:999px;background:var(--ws-track)}
+.chat .ws-tab{border-radius:999px}
+.chat .ws-tab>button:first-child{height:26px;padding:0 4px 0 10px;font-size:12.5px}
+.chat .ws-tab:hover{background:color-mix(in srgb,var(--ws-paper) 55%,transparent)}
+.chat .ws-tab.on{background:var(--ws-paper);color:var(--ink);box-shadow:0 1px 2px rgba(16,24,40,.08)}
+.chat .ws-x{width:18px;height:18px;margin-right:4px;border-radius:50%}
+/* 路径行在浅底上，不再画分隔线 */
+.chat .chat-panel .cp-sub{border-bottom:0;padding:8px 12px 6px 16px}
+/* 白纸：打开的文件、终端都放在一张白纸上；目录、开始页、来源、修订留在浅底 */
+.chat .cp-art>.cp-doc:not(.ws-tree):not(.ws-start){margin:0 8px 8px;background:var(--ws-paper);border:1px solid var(--ws-edge);border-radius:10px}
+.chat .pv-fig .pv-stage{border:0;padding:0}
+.chat .ws-row:hover,.chat .chat-panel .src-r:hover{background:var(--ws-paper)}
+.chat .ws-mark{background:var(--ws-paper)}
+.chat .ws-card{border-color:var(--ws-edge);background:var(--ws-paper)}
+.chat .ws-card:hover{background:var(--ws-paper);border-color:color-mix(in srgb,var(--ink) 18%,var(--ws-edge));box-shadow:0 2px 8px rgba(16,24,40,.06)}
+.chat .ws-ci{background:var(--ws-tint)}
+@media (max-width:1100px){
+  /* 窄屏时抽屉浮在对话上方（拖动手柄的 position:relative 不能覆盖这里） */
+  .chat .chat-panel{position:absolute;margin:0;inset:8px 8px 8px auto;width:min(var(--ws-px,520px),calc(100% - 16px))}
+}
+
+/* ---------- 文件工具条：图标切换 + 下载 + 更多 ---------- */
+.chat .cp-sub .pv-seg{display:inline-flex;align-items:center;gap:1px;padding:2px;border-radius:999px;background:var(--ws-track)}
+.chat .cp-sub button.pv-sb{position:relative;display:inline-flex;align-items:center;justify-content:center;width:28px;height:24px;padding:0;border:0;border-radius:999px;background:none;color:var(--faint);cursor:pointer}
+.chat .cp-sub button.pv-sb svg{width:15px;height:15px}
+.chat .cp-sub button.pv-sb:hover{color:var(--ink)}
+.chat .cp-sub button.pv-sb.on{background:var(--ws-paper);color:var(--ink);box-shadow:0 1px 2px rgba(16,24,40,.08)}
+.chat .pv-div{width:1px;height:16px;margin:0 4px;background:var(--line)}
+.chat .cp-sub .pv-i{position:relative;width:28px;height:28px}
+.chat .cp-sub .pv-i svg{width:16px;height:16px}
+/* 文字提示：深色小气泡，出现在图标下方 */
+.chat .cp-sub [data-tip]:hover::after,.chat .cp-sub [data-tip]:focus-visible::after{content:attr(data-tip);position:absolute;top:calc(100% + 6px);right:0;z-index:40;padding:4px 8px;border-radius:6px;background:var(--ink);color:var(--bg);font-size:12px;line-height:1.4;white-space:nowrap;pointer-events:none}
+/* 更多：悬停或键盘聚焦时展开；外层留出 6px 空隙作为鼠标通道，移向菜单时不会收起 */
+.chat .pv-more{position:relative;display:inline-flex}
+.chat .pv-menu{position:absolute;top:100%;right:0;z-index:40;display:none;padding-top:6px}
+.chat .pv-more:hover .pv-menu,.chat .pv-more:focus-within .pv-menu{display:block}
+.chat .pv-more:hover>.ct-i,.chat .pv-more:focus-within>.ct-i{background:var(--hover);color:var(--ink)}
+.chat .pv-menu-in{display:flex;flex-direction:column;min-width:236px;padding:4px;border:1px solid var(--line);border-radius:10px;background:var(--bg);box-shadow:0 8px 24px rgba(16,24,40,.12)}
+.chat .cp-sub .pv-menu button{display:flex;align-items:flex-start;gap:9px;width:100%;padding:7px 10px;border:0;border-radius:7px;background:none;text-align:left;cursor:pointer;color:var(--ink)}
+.chat .cp-sub .pv-menu button:hover,.chat .cp-sub .pv-menu button:focus-visible{background:var(--hover);outline:0}
+.chat .pv-menu svg{flex:none;width:16px;height:16px;margin-top:2px;color:var(--muted)}
+.chat .pv-menu button>span{display:flex;flex-direction:column;min-width:0}
+.chat .pv-menu b{font-size:13px;font-weight:500}
+.chat .cp-sub .pv-menu small{flex:none;margin:0;overflow:visible;font-size:11.5px;color:var(--faint);white-space:normal}
+/* 输入框和提问气泡里的文件引用 */
+.tag.file{background:var(--accent-soft);color:var(--accent)}
+
+/* ---------- 标题前的项目图标：与侧栏「项目」同一个文件夹图标，悬停显示项目名 ---------- */
+.chat .ct-proj{position:relative;flex:none;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;margin-right:-2px;border-radius:6px;color:var(--muted);cursor:default;outline:0}
+.chat .ct-proj svg{width:17px;height:17px}
+.chat .ct-proj.is-none{color:var(--faint)}
+.chat .ct-proj:hover,.chat .ct-proj:focus-visible{background:var(--hover);color:var(--ink)}
+.chat .ct-proj:hover::after,.chat .ct-proj:focus-visible::after{content:attr(data-tip);position:absolute;top:calc(100% + 6px);left:0;z-index:40;padding:4px 8px;border-radius:6px;background:var(--ink);color:var(--bg);font-size:12px;line-height:1.4;white-space:nowrap;pointer-events:none}
+
+/* 代码预览头部：左侧语言，右侧复制 */
+.chat .pv-code .cb-r{flex:1;display:flex;align-items:center;gap:6px}
+/* 语言标签不抢眼：浅灰、常规字重，前面是和文件标签一样的代码图标 */
+.chat .pv-code .cb-meta{margin-right:auto;display:inline-flex;align-items:center;gap:5px;font-style:normal;color:var(--faint)}
+.chat .pv-code .cb-meta svg{width:14px;height:14px;flex:none}
+.chat .pv-code .cb-lang{font-weight:400;color:var(--faint)}
+
+/* 导航收起后，对话页标题栏给左上角的小工具条让出位置 */
+html.side-collapsed .chat .chat-top{padding-left:112px}
+@media (max-width:760px){.chat .chat-top,html.side-collapsed .chat .chat-top{padding-left:80px}}
+
+/* ---------- 评审行：左侧展开评审详情，右侧是修订的查看方式和「打开修订」 ---------- */
+.chat .gt-r{gap:8px;cursor:default}
+.chat .gt-t{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;flex:1;min-width:0;padding:0;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.chat .gt-r:hover{background:var(--hover)}
+.chat .gt-tools{flex:none;display:inline-flex;align-items:center;gap:6px}
+/* 与抽屉工具条同一套胶囊：浅色轨道 + 白色选中 */
+.chat .gt-seg{display:inline-flex;align-items:center;gap:1px;padding:2px;border-radius:999px;background:var(--ws-track)}
+.chat .gt-seg button{height:22px;padding:0 9px;border:0;border-radius:999px;background:none;font-size:12px;color:var(--faint);cursor:pointer}
+.chat .gt-seg button:hover{color:var(--ink)}
+.chat .gt-seg button.on{background:var(--ws-paper);color:var(--ink);box-shadow:0 1px 2px rgba(16,24,40,.08)}
+.chat .gt-open{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 9px;border:1px solid var(--line);border-radius:999px;background:var(--bg);font-size:12px;color:var(--muted);cursor:pointer}
+.chat .gt-open svg{width:14px;height:14px}
+.chat .gt-open em{font-style:normal;min-width:16px;padding:0 4px;border-radius:8px;background:var(--bad-soft);color:var(--bad);font-size:11px;text-align:center}
+.chat .gt-open:hover,.chat .gt-open.on{background:var(--hover);color:var(--ink)}
+@media (max-width:760px){.chat .gt-r{flex-wrap:wrap}.chat .gt-tools{margin-left:21px}}
+
+/* 查看方式改为图标：与抽屉工具条的「预览 / 溯源」同尺寸，悬停显示文字 */
+.chat .gt-seg button{position:relative;display:inline-flex;align-items:center;justify-content:center;width:28px;padding:0}
+.chat .gt-seg svg{width:15px;height:15px}
+.chat .gt-seg [data-tip]:hover::after,.chat .gt-seg [data-tip]:focus-visible::after{content:attr(data-tip);position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);z-index:40;padding:4px 8px;border-radius:6px;background:var(--ink);color:var(--bg);font-size:12px;line-height:1.4;white-space:nowrap;pointer-events:none}
+
+/* ---------- 评审专家身份色：凡是评审专家出现的地方，盾牌图标和署名都用浅紫系 ---------- */
+.chat .gt-w .si,.chat .tr-r .si,.chat .tr-sh{color:var(--reviewer)}
+.chat .fd .who{color:var(--reviewer)}
+
+/* 评审专家图标（书生 + 盾牌角标）：实心图形，颜色跟随评审专家的浅紫；角标里的对勾用底色描边 */
+.chat svg.rv-i{fill:currentColor;stroke:none}
+.chat svg.rv-i .rv-ck{fill:none;stroke:var(--bg);stroke-width:1.1;stroke-linecap:round;stroke-linejoin:round}
+.chat .si>svg.rv-i{width:16px;height:16px}
+
+/* ---------- 评审展开：和代码块一样做成整张卡片。头部保留原底色（待处理修订时为浅紫，否则浅灰），展开内容为白底 ---------- */
+.chat .gt.is-open{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg)}
+.chat .gt.is-open .gt-r{border-radius:0;background:var(--soft);border-bottom:1px solid var(--line)}
+.chat .gt.is-open.has-rev .gt-r{background:var(--reviewer-soft);border-bottom-color:color-mix(in srgb,var(--reviewer) 14%,var(--line))}
+.chat .gt.is-open.has-rev{border-color:color-mix(in srgb,var(--reviewer) 14%,var(--line))}
+.chat .gt.is-open .gt-b{margin:0;padding:10px 14px 12px 32px;border-left:0;background:var(--bg)}
+
+/* ---------- 开始页底纹：书生 logo 放在左下角，280px，向左、向下各移出 52px（约 2/3 面积留在区域内），颜色只比底色深一点点 ---------- */
+.chat .cp-b.is-art{position:relative}
+.chat .ws-wm{position:absolute;left:-52px;bottom:-52px;width:280px;height:280px;pointer-events:none;color:color-mix(in srgb,var(--ink) 7%,transparent)}
+:root[data-theme="dark"] .chat .ws-wm{color:color-mix(in srgb,var(--ink) 5%,transparent)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .chat .ws-wm{color:color-mix(in srgb,var(--ink) 5%,transparent)}}
+.chat .ws-wm svg{width:100%;height:100%;display:block}
+.chat .ws-wm+.ws-start{position:relative;z-index:1}
+
+/* ---------- 开始页右下角底纹：装满科研产物的文件夹，与左下角书生平衡；线条极淡，位置向右、向下伸出一部分 ---------- */
+.chat .ws-wm2{position:absolute;right:-10px;bottom:-12px;width:206px;height:155px;pointer-events:none;color:color-mix(in srgb,var(--ink) 9%,transparent)}
+.chat .ws-wm2>svg{width:100%;height:100%;display:block;overflow:visible;transform:rotate(-7deg);transform-origin:60% 70%;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+/* 面：实心（插图、柱子、分子环）、半实（后壁）、前盖；纸张与前盖底层用抽屉底色，遮住后面的线 */
+.chat .ws-wm2 .pp{fill:var(--ws-tint)}
+.chat .ws-wm2 .f{fill:currentColor;stroke:none}
+.chat .ws-wm2 .f2{fill:currentColor;fill-opacity:.55;stroke:none}
+.chat .ws-wm2 .ff{fill:currentColor;fill-opacity:.85;stroke:none}
+:root[data-theme="dark"] .chat .ws-wm2{color:color-mix(in srgb,var(--ink) 7%,transparent)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .chat .ws-wm2{color:color-mix(in srgb,var(--ink) 7%,transparent)}}
+.chat .ws-wm2~.ws-start{position:relative;z-index:1}
+
+
+/* ---------- 产物卡：白卡片，左侧是带浅色底的文档缩略图（标题、正文行、小柱状图），比通用图标更像"交付的报告" ----------
+   悬停：卡片边框加深并轻微抬起，缩略图里的纸页向上抬、轻微偏转，右侧滑入箭头 */
+.chat .art-box{transition:transform .18s cubic-bezier(.2,.7,.2,1),box-shadow .18s,border-color .18s}
+.chat .art-box .art{padding:12px 14px}
+.chat .art-th{flex:none;position:relative;width:52px;height:56px;border-radius:10px;background:var(--soft);overflow:hidden}
+.chat .art-th svg{position:absolute;left:11px;top:9px;width:30px;height:40px;stroke:none;transform:rotate(-4deg);transform-origin:50% 100%;transition:transform .22s cubic-bezier(.2,.7,.2,1);filter:drop-shadow(0 1px 2px rgba(16,24,40,.10))}
+.chat .art-th .pg{fill:var(--ws-paper);stroke:color-mix(in srgb,var(--ink) 10%,transparent);stroke-width:.8}
+.chat .art-th .ln{fill:color-mix(in srgb,var(--ink) 16%,transparent)}
+.chat .art-th .hd{fill:color-mix(in srgb,var(--ink) 40%,transparent)}
+.chat .art-th .br{fill:color-mix(in srgb,var(--accent) 55%,transparent)}
+.chat .art-go{flex:none;display:inline-flex;width:16px;height:16px;margin-left:-4px;color:var(--muted);opacity:0;transform:translateX(-4px);transition:opacity .18s,transform .18s,margin .18s}
+.chat .art-go svg{width:16px;height:16px}
+.chat .art-box:has(.art:hover){transform:translateY(-1px);box-shadow:0 6px 18px rgba(16,24,40,.07);border-color:color-mix(in srgb,var(--ink) 16%,var(--line))}
+.chat .art-box .art:hover{background:none}
+.chat .art:hover .art-th svg{transform:translateY(-3px) rotate(-8deg)}
+.chat .art:hover .art-go{opacity:1;transform:none;margin-left:2px}
+.chat .art-more .art-all svg{transition:transform .18s}
+.chat .art-more:hover .art-all svg{transform:translateX(2px)}
+/* 产物卡和下面的评审行拉开一点距离，不再像两条叠在一起的色带 */
+.chat .art-box+.gt,.chat .cb:has(.art-box)+.cb .gt{margin-top:8px}
+@media (prefers-reduced-motion: reduce){
+  .chat .art-box,.chat .art-th svg,.chat .art-go,.chat .art-more .art-all svg{transition:none}
+  .chat .art-box:has(.art:hover),.chat .art:hover .art-th svg,.chat .art-more:hover .art-all svg{transform:none}
+}
+
+/* ---------- 结构预览（3Dmol.js）：白纸上的 3D 视窗，右上角是视图操作，下方是样式 / 配色切换和 pLDDT 图例 ---------- */
+.chat .pv-mol{display:flex;flex-direction:column;gap:10px;padding:12px 12px 20px}
+.chat .mol-stage{position:relative;flex:1;min-height:340px;border-radius:10px;background:radial-gradient(circle at 50% 45%,var(--ws-paper),var(--soft));overflow:hidden}
+.chat .mol-stage canvas{border-radius:10px}
+.chat .mol-load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:8px;font-size:12.5px;color:var(--faint)}
+.chat .mol-tools{position:absolute;top:8px;right:8px;z-index:3;display:flex;gap:2px;padding:2px;border:1px solid var(--line);border-radius:9px;background:color-mix(in srgb,var(--ws-paper) 88%,transparent);backdrop-filter:blur(4px)}
+.chat .mol-tools .ct-i{position:relative;width:28px;height:28px}
+.chat .mol-tools .ct-i svg{width:16px;height:16px}
+.chat .mol-tools [data-tip]:hover::after{content:attr(data-tip);position:absolute;top:calc(100% + 6px);right:0;z-index:40;padding:4px 8px;border-radius:6px;background:var(--ink);color:var(--bg);font-size:12px;line-height:1.4;white-space:nowrap;pointer-events:none}
+.chat .mol-hover{position:absolute;left:10px;bottom:10px;z-index:3;padding:4px 9px;border-radius:7px;background:color-mix(in srgb,var(--ink) 82%,transparent);color:var(--bg);font-size:12px;font-family:var(--mono);pointer-events:none}
+.chat .mol-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.chat .mol-seg{display:inline-flex;gap:1px;padding:2px;border-radius:999px;background:var(--ws-track)}
+.chat .mol-seg button{height:24px;padding:0 11px;border:0;border-radius:999px;background:none;font-size:12px;color:var(--faint);cursor:pointer}
+.chat .mol-seg button:hover{color:var(--ink)}
+.chat .mol-seg button.on{background:var(--ws-paper);color:var(--ink);box-shadow:0 1px 2px rgba(16,24,40,.08)}
+.chat .mol-legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:11.5px;color:var(--faint)}
+.chat .mol-legend[hidden]{display:none}
+.chat .mol-legend span{display:inline-flex;align-items:center;gap:5px}
+.chat .mol-legend i{width:10px;height:10px;border-radius:3px}
+.chat .mol-legend .hl i{background:#E07030;border-radius:50%}
+.chat .pv-mol .pv-cap{margin:0 2px}
+/* 产物卡里的结构缩略图 */
+.chat .art-th.is-mol .rb{fill:none;stroke:color-mix(in srgb,var(--accent) 60%,transparent);stroke-width:2.2;stroke-linecap:round}
+.chat .art-th.is-mol .hl{fill:#E07030}
+/* 分子图例：元素色块带细边框，白色的氢也看得见 */
+.chat .mol-legend i.el{border-radius:50%;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 18%,transparent)}
+.chat .mol-legend .lg-pl[hidden]{display:none}
+
+/* ---------- 结构悬停信息卡：跟随光标，白底细边框；标题是位点 / 元素，下面是键值对和一句说明 ---------- */
+.chat .mol-card{position:absolute;z-index:4;width:236px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);box-shadow:0 8px 24px rgba(16,24,40,.12);font-size:12px;line-height:1.5;color:var(--ink);pointer-events:none}
+.chat .mol-card[hidden]{display:none}
+.chat .mc-h{display:flex;align-items:baseline;gap:6px;margin-bottom:6px}
+.chat .mc-h b{font-size:14px;font-weight:600;font-family:var(--mono)}
+.chat .mc-h span{color:var(--muted)}
+.chat .mc-h .mc-n{margin-left:auto;color:var(--faint);font-size:11.5px}
+.chat .mc-h em{margin-left:auto;padding:0 6px;border-radius:5px;background:color-mix(in srgb,#E07030 14%,var(--bg));color:#B4541F;font-style:normal;font-size:11px}
+.chat .mol-card dl{display:grid;grid-template-columns:56px minmax(0,1fr);gap:3px 8px;margin:0}
+.chat .mol-card dt{color:var(--faint)}
+.chat .mol-card dd{margin:0;display:flex;align-items:center;gap:5px;min-width:0}
+.chat .mol-card dd i{flex:none;width:9px;height:9px;border-radius:2px}
+.chat .mc-xyz{font-family:var(--mono);font-size:11.5px}
+.chat .mc-note{margin:7px 0 0;padding-top:6px;border-top:1px solid var(--line);color:var(--muted)}
+
+
+
+.chat .ql{display:flex;align-items:center;gap:7px;margin:8px 2px 4px;font-size:13px}
+.chat .ql-t{font-weight:500;letter-spacing:.04em;color:var(--faint);background:linear-gradient(100deg,var(--faint) 0%,var(--faint) 38%,var(--ink) 50%,var(--faint) 62%,var(--faint) 100%);background-size:260% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:qlSilk 2.4s cubic-bezier(.45,.05,.35,1) infinite}
+@keyframes qlSilk{0%{background-position:120% 0}100%{background-position:-20% 0}}
+
+@media (prefers-reduced-motion: reduce){.chat .ql-t{animation:none;-webkit-text-fill-color:var(--muted)}}
+
+/* ---------- 快速问答 loading：16px 书生，以下巴为轴左右轻摆（1.6 秒），落点带轻微回弹 ---------- */
+.chat .ql-mark{flex:none;width:16px;height:16px}
+.chat .ql-mark svg{width:100%;height:100%;display:block;overflow:visible}
+.chat .ql-head{fill:var(--muted);stroke:none;transform-box:fill-box;transform-origin:50% 88%;animation:qlNod 1.6s cubic-bezier(.45,0,.25,1) infinite}
+@keyframes qlNod{0%,100%{transform:rotate(-8deg)}45%{transform:rotate(8deg)}55%{transform:rotate(6.5deg)}}
+@media (prefers-reduced-motion: reduce){.chat .ql-head{animation:none}}
+
+/* ---------- 提问气泡：悬停显示时间与复制；超过 6 行折起，底部模糊渐隐，右下角展开 ---------- */
+.chat .ub-col{display:flex;flex-direction:column;align-items:flex-end;max-width:82%;min-width:0}
+.chat .ub-col .ub{max-width:100%;position:relative}
+.chat .ub-x{max-height:calc(1.7em * 6);overflow:hidden}
+.chat .ub.is-open .ub-x{max-height:none}
+/* 折起时：底部一段渐隐 + 轻微模糊，悬停时模糊过渡更明显 */
+.chat .ub.has-more:not(.is-open)::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3.2em;border-radius:0 0 14px 14px;background:linear-gradient(to bottom,color-mix(in srgb,var(--soft) 0%,transparent),var(--soft) 82%);-webkit-backdrop-filter:blur(.5px);backdrop-filter:blur(.5px);-webkit-mask:linear-gradient(to bottom,transparent,#000 55%);mask:linear-gradient(to bottom,transparent,#000 55%);pointer-events:none;transition:backdrop-filter .25s,-webkit-backdrop-filter .25s,height .25s}
+.chat .cb-u:hover .ub.has-more:not(.is-open)::after{height:4em;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+.chat .ub-more{position:absolute;right:8px;bottom:6px;z-index:2;display:none;align-items:center;justify-content:center;width:26px;height:26px;padding:0;border:0;border-radius:8px;background:none;color:var(--muted);cursor:pointer;opacity:0;transition:opacity .15s,background .15s}
+.chat .ub-more svg{width:16px;height:16px;transition:transform .2s}
+.chat .ub.has-more .ub-more{display:inline-flex}
+.chat .ub.is-open{padding-bottom:30px}
+.chat .ub.is-open .ub-more svg{transform:rotate(180deg)}
+.chat .cb-u:hover .ub-more,.chat .ub-more:focus-visible{opacity:1}
+.chat .ub-more:hover{background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink)}
+/* 时间与复制：默认隐藏，悬停整条提问时淡入 */
+.chat .ub-meta{display:flex;align-items:center;gap:6px;margin-top:5px;min-height:24px;font-size:12px;color:var(--faint);opacity:0;transition:opacity .15s}
+.chat .cb-u:hover .ub-meta,.chat .cb-u:focus-within .ub-meta{opacity:1}
+.chat .ub-copy{position:relative;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;border:0;border-radius:6px;background:none;color:var(--faint);cursor:pointer}
+.chat .ub-copy svg{width:14px;height:14px}
+.chat .ub-copy:hover{background:var(--hover);color:var(--ink)}
+.chat .ub-more[data-tip]:hover::after,.chat .ub-copy[data-tip]:hover::after{content:attr(data-tip);position:absolute;right:0;bottom:calc(100% + 6px);padding:4px 8px;border-radius:6px;background:var(--ink);color:var(--bg);font-size:12px;line-height:1.4;white-space:nowrap;pointer-events:none}
+@media (hover: none){.chat .ub-meta,.chat .ub-more{opacity:1}}
+
+/* ---------- 溯源视图：白纸内顶部是运行信息 + 小号下划线页签 + 定位到过程；下面是各页签内容 ---------- */
+.chat .pv-prov{display:flex;flex-direction:column;padding:0}
+.chat .pr-h{flex:none;padding:12px 16px 0;border-bottom:1px solid var(--line)}
+.chat .pr-meta{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--faint)}
+.chat .pr-meta i{font-style:normal}
+.chat .pr-run{font-family:var(--mono)}
+.chat .pr-tabs{display:flex;align-items:flex-end;gap:16px;margin-top:6px}
+.chat .pr-tabs button[role=tab]{padding:6px 0 8px;border:0;border-bottom:2px solid transparent;background:none;font-size:13px;color:var(--muted);cursor:pointer;margin-bottom:-1px}
+.chat .pr-tabs button[role=tab]:hover{color:var(--ink)}
+.chat .pr-tabs button[role=tab].on{color:var(--ink);font-weight:500;border-bottom-color:var(--ink)}
+.chat .pr-loc{margin-left:auto;align-self:center;display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 9px;border:1px solid var(--line);border-radius:999px;background:var(--bg);font-size:12px;color:var(--muted);cursor:pointer}
+.chat .pr-loc svg{width:13px;height:13px}
+.chat .pr-loc:hover{background:var(--hover);color:var(--ink)}
+.chat .pr-b{flex:1;min-height:0;overflow:auto;padding:14px 16px 24px;font-size:13px;line-height:1.65}
+.chat .pr-note{margin:0 0 10px;font-size:12.5px;color:var(--faint)}
+.chat .pr-note.warn{padding:8px 12px;border-left:3px solid var(--warn);border-radius:0 6px 6px 0;background:var(--warn-soft);color:var(--muted)}
+.chat .pr-code{border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.chat .pr-code pre b{font-weight:400;color:var(--accent)}
+.chat .pr-code pre i{color:var(--bad)}
+.chat .pr-log{margin:0;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--soft);font-family:var(--mono);font-size:12px;line-height:1.85;white-space:pre-wrap;color:var(--ink)}
+.chat .pr-log .lg-t{color:var(--faint)}
+.chat .pr-log .lg-s{color:var(--accent)}
+.chat .pr-log .lg-ok{color:var(--pos)}
+.chat .pr-log .lg-d{color:var(--faint)}
+.chat .pr-card{margin-bottom:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px}
+.chat .pr-card-h{display:flex;align-items:center;gap:7px;margin-bottom:6px}
+.chat .pr-card-h b{font-weight:500}
+.chat .pr-card-h span:last-child{margin-left:auto;font-size:12px;color:var(--faint)}
+.chat .pr-card-h .si svg,.chat .pr-card-h>svg{width:15px;height:15px}
+.chat .pr-kv{display:grid;grid-template-columns:64px minmax(0,1fr);gap:4px 10px;margin:0;font-size:12.5px}
+.chat .pr-kv dt{color:var(--faint)}
+.chat .pr-kv dd{margin:0;overflow-wrap:anywhere}
+.chat .pr-kv dd.pr-mono{font-family:var(--mono);font-size:12px}
+.chat .pr-step{display:flex;align-items:center;gap:9px;width:100%;padding:9px 10px;border:0;border-radius:8px;background:none;text-align:left;cursor:pointer}
+.chat .pr-step:hover{background:var(--hover)}
+.chat .pr-step>svg,.chat .pr-step>.si{flex:none}
+.chat .pr-step-m{flex:1;min-width:0;display:flex;flex-direction:column}
+.chat .pr-step-m b{font-weight:500;font-size:13px}
+.chat .pr-step-m b em{font-style:normal;font-weight:400;color:var(--faint);margin-left:6px;font-family:var(--mono);font-size:12px}
+.chat .pr-step-m small{color:var(--faint);font-size:12px}
+.chat .pr-step-r{flex:none;display:inline-flex;align-items:center;gap:2px;font-size:12px;color:var(--muted)}
+.chat .pr-step-r svg{width:14px;height:14px;color:var(--faint)}
+.chat .pr-checks{display:flex;flex-wrap:wrap;gap:6px 12px;margin:2px 0 8px;font-size:12.5px;color:var(--muted)}
+.chat .pr-checks span{display:inline-flex;align-items:center;gap:3px}
+.chat .pr-checks svg{width:13px;height:13px;color:var(--pos)}
+.chat .pr-find{margin:8px 0;padding:8px 10px;border-radius:8px;background:var(--soft)}
+.chat .pr-find b{margin-left:6px;font-weight:500}
+.chat .pr-find p{margin:4px 0;color:var(--muted)}
+.chat .pr-find small{color:var(--faint)}
+.chat .pr-empty{display:flex;flex-direction:column;align-items:center;gap:8px;padding:40px 0;color:var(--faint)}
+.chat .pr-empty svg.rv-i{width:28px;height:28px;color:var(--reviewer)}
+/* 放大查看：抽屉临时撑到接近全宽，对话保留 360px；再点恢复 */
+.main.chat.has-panel.ws-wide:not([hidden]){grid-template-columns:minmax(360px,1fr) calc(100% - 380px)}
+.main.chat .chat-panel{transition:none}
+
+/* ---------- 提问里的技能 / 连接器 / 智能体：悬停简介卡（复用引用浮层） ---------- */
+.chat .ub-att .tag[data-cap]{cursor:default;transition:box-shadow .15s}
+.chat .ub-att .tag[data-cap]:hover,.chat .ub-att .tag[data-cap]:focus-visible{outline:0;box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 30%,transparent)}
+.chat .cite-pop.is-cap{width:300px;padding:12px 14px 10px;gap:0;color:var(--muted)}
+.chat .cc-h{display:flex;align-items:center;gap:10px}
+.chat .cc-h>div{min-width:0;display:flex;flex-direction:column}
+.chat .cc-h b{font-size:13.5px;font-weight:600;color:var(--ink);line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat .cc-h small{font-size:11.5px;color:var(--faint);line-height:1.4;margin:0;font-family:var(--sans)}
+.chat .cc-h .ico{width:30px;height:30px;border-radius:8px}
+.chat .cc-h .ico svg{width:16px;height:16px}
+.chat .cc-h .mono.sm{width:30px;height:30px;border-radius:8px;font-size:12px}
+.chat .cc-h .avatar2{width:30px;height:30px}
+.chat .cc-h .avatar2 svg{width:15px;height:15px}
+.chat .cc-p{margin:9px 0 0;font-size:12.5px;line-height:1.65;color:var(--muted);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.chat .cc-f{display:flex;justify-content:flex-end;margin-top:6px}
+.chat .cc-f .lk{display:inline-flex;align-items:center;gap:3px;text-decoration:none;border:0;background:none;padding:2px 4px;margin-right:-4px;font:inherit;font-size:12px;color:var(--muted);cursor:pointer;border-radius:5px}
+.chat .cc-f .lk:hover{color:var(--ink);background:var(--soft)}
+.chat .cc-f .lk svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:1.8;transition:transform .15s}
+.chat .cc-f .lk:hover svg{transform:translateX(2px)}
+
+/* ---------- 曲面类产物（ECharts GL）：舞台背景、工具条与蛋白 / 分子一致，曲面配色保留原图 ---------- */
+.chat .surf-stage{min-height:380px}
+.chat .surf-host{position:absolute;inset:0}
+.chat .surf-keys{justify-content:flex-start;gap:6px}
+.chat .surf-keys span{font-family:var(--mono);font-size:11px;color:var(--muted);padding:2px 8px;border:1px solid var(--line);border-radius:6px;background:var(--ws-paper)}
+
+/* 引用产物悬停卡：三维类产物的预览截图，底色与预览舞台一致 */
+.chat .rc-shot{display:block;aspect-ratio:16/9;border-radius:8px;background:radial-gradient(circle at 50% 45%,var(--ws-paper),var(--soft));overflow:hidden}
+.chat .rc-shot img{display:block;width:100%;height:100%;object-fit:contain}
+.chat .rc-name{display:flex;align-items:baseline;gap:8px;min-width:0;flex:1}
+.chat .rc-shot+.rc-f,.chat .rc-prev:has(.rc-shot)+.rc-f{margin-top:8px}
+.chat .rc-name b{font-size:12.5px;font-weight:500;color:var(--ink);font-family:var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat .rc-name em{font-style:normal;font-size:12px;color:var(--faint);white-space:nowrap}
+
+/* 项目空间排序：下载右侧的排序图标，悬停展开；按生成时间时文件平铺、不缩进 */
+.chat .ws-sort .pv-menu-in{min-width:220px}
+.chat .cp-sub .ws-sort .pv-menu button{align-items:center}
+.chat .cp-sub .ws-sort .pv-menu button>span{flex:1}
+.chat .ws-sort .pv-menu button>svg{margin:0 0 0 8px;color:var(--accent)}
+.chat .ws-sort>.ct-i.on{color:var(--accent)}
+.chat .ws-file.is-flat{padding-left:8px}
+
+/* 提问里引用的产物文件：可点击打开、悬停预览 */
+.chat .ub-att .tag.is-art{cursor:pointer;transition:background .15s,box-shadow .15s}
+.chat .ub-att .tag.is-art:hover,.chat .ub-att .tag.is-art:focus-visible{outline:0;background:color-mix(in srgb,var(--accent) 12%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 30%,transparent)}
+
+/* 引用产物悬停卡：沿用对话里产物卡的视觉——纸张缩略图（悬停时微微翘起）、文件名加版本、格式与规模；
+   底部一行是生成时间和「打开 →」，与上方用细线隔开 */
+.chat .cite-pop.is-file{width:340px}
+.chat .cite-pop .rc-file{display:flex;align-items:center;gap:12px;padding:2px 0 10px}
+.chat .cite-pop .rc-file .art-m b{font-size:13.5px;color:var(--ink)}
+.chat .cite-pop .rc-file .art-m small{font-size:12px;color:var(--muted);margin:0;font-family:var(--sans)}
+.chat .cite-pop:hover .art-th svg{transform:translateY(-3px) rotate(-8deg)}
+.chat .art-th.is-code .kw{fill:color-mix(in srgb,var(--accent) 55%,transparent)}
+.chat .art-th.is-code .ln{fill:color-mix(in srgb,var(--ink) 16%,transparent)}
+.chat .cite-pop.is-art .rc-f{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+.chat .cite-pop.is-art .rc-f.rc-f-name{margin-top:8px;padding-top:0;border-top:0}
+.chat .cite-pop .rc-at{font-size:12px;color:var(--faint);font-variant-numeric:tabular-nums}
+.chat .cite-pop .rc-f .lk{display:inline-flex;align-items:center;gap:3px;text-decoration:none;border:0;background:none;padding:2px 4px;margin-right:-4px;border-radius:5px;font:inherit;font-size:12px;color:var(--muted);cursor:pointer}
+.chat .cite-pop .rc-f .lk:hover{color:var(--ink);background:var(--soft)}
+.chat .cite-pop .rc-f .lk svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:1.8;transition:transform .15s}
+.chat .cite-pop .rc-f .lk:hover svg{transform:translateX(2px)}
+@media (prefers-reduced-motion: reduce){.chat .cite-pop:hover .art-th svg{transform:none}}
+
+/* 工作空间全屏：隐藏侧栏、对话标题和对话流，抽屉铺满窗口；文件工具条里的「放大查看」此时无意义，隐藏 */
+html.ws-fullscreen .shell{grid-template-columns:minmax(0,1fr)}
+html.ws-fullscreen .side,html.ws-fullscreen .side-mini{display:none}
+html.ws-fullscreen .main.chat.has-panel:not([hidden]){grid-template-columns:minmax(0,1fr)}
+html.ws-fullscreen .main.chat.has-panel .chat-top,html.ws-fullscreen .main.chat.has-panel .chat-col,html.ws-fullscreen .chat-links{display:none}
+html.ws-fullscreen .main.chat.has-panel .chat-panel{grid-column:1;grid-row:1/-1}
+html.ws-fullscreen .ws-grip,html.ws-fullscreen [data-a="ws-wide"]{display:none}
+.chat .ws-fs.ct-i[aria-pressed="true"]{color:var(--accent)}
+/* 窄屏时抽屉是浮层：全屏时撑满整个视图 */
+@media (max-width:1100px){
+  html.ws-fullscreen .chat .chat-panel{left:8px;width:auto;box-shadow:none}
+}
+
+/* ---------- 网页类产物：顶部细栏（预览 / 源码切换、文件名、新标签页打开），下方是网页或源码 ---------- */
+.chat .pv-web{display:flex;flex-direction:column;padding:0;min-height:0}
+.chat .web-bar{flex:none;display:flex;align-items:center;gap:10px;padding:8px 10px 8px 12px;border-bottom:1px solid var(--line)}
+.chat .web-url{flex:1;min-width:0;display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;background:var(--ws-track);font-size:12px;color:var(--faint);font-family:var(--mono)}
+.chat .web-url svg{flex:none;width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.6}
+.chat .web-url span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat .web-bar a.ct-i{display:inline-flex;align-items:center;justify-content:center;color:var(--muted)}
+.chat .web-stage{flex:1;min-height:420px;display:flex;background:var(--soft)}
+.chat .web-frame{flex:1;width:100%;border:0;background:#fff;color-scheme:normal}
+.chat .pv-web .mol-load{position:static;flex:1;min-height:200px}
+.chat .pv-web.is-src .pv-code{flex:1;min-height:0;display:flex;flex-direction:column}
+.chat .pv-web .cb-code pre u{text-decoration:none;color:var(--muted)}
+.chat .art-th.is-web .bar{fill:color-mix(in srgb,var(--ink) 7%,transparent)}
+.chat .art-th.is-web .dot{fill:color-mix(in srgb,var(--ink) 28%,transparent)}
+.chat .art-th.is-web .blk{fill:color-mix(in srgb,var(--accent) 30%,transparent)}
+
+/* ---------- 推荐工具：跟在回答操作栏下面，一行 1–3 张卡；只在最新一轮显示 ---------- */
+.chat .rec{margin:6px 0 4px;animation:rec-in .32s cubic-bezier(.2,.7,.2,1) both}
+@keyframes rec-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.chat .rec-h{display:flex;align-items:center;margin-bottom:8px;font-size:12.5px;color:var(--faint)}
+.chat .rec-h span{display:inline-flex;align-items:center;gap:6px}
+.chat .rec-h svg{width:14px;height:14px;color:var(--accent);stroke:currentColor;fill:none;stroke-width:1.6}
+.chat .rec-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.chat .rec-c{display:flex;flex-direction:column;gap:6px;min-width:0;padding:10px 12px 10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);transition:border-color .15s,box-shadow .15s}
+.chat .rec-c:hover{border-color:color-mix(in srgb,var(--ink) 16%,var(--line));box-shadow:0 2px 8px rgba(16,24,40,.05)}
+.chat .rec-main{display:flex;align-items:center;gap:9px;min-width:0;padding:0;border:0;background:none;text-align:left;cursor:pointer;color:inherit}
+.chat .rec-main .ico,.chat .rec-main .mono.sm{flex:none;width:28px;height:28px;border-radius:8px;font-size:11.5px}
+.chat .rec-main .ico svg{width:15px;height:15px}
+.chat .rec-main .avatar2{flex:none;width:28px;height:28px}
+.chat .rec-main .avatar2 svg{width:14px;height:14px}
+.chat .rec-t{display:flex;flex-direction:column;min-width:0}
+.chat .rec-t b{font-size:13px;font-weight:600;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat .rec-main:hover .rec-t b{text-decoration:underline;text-underline-offset:2px;text-decoration-color:color-mix(in srgb,var(--ink) 30%,transparent)}
+.chat .rec-t small{font-size:11.5px;color:var(--faint);line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat .rec-c p{flex:1;margin:0;font-size:12px;line-height:1.55;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.chat .rec-add{align-self:flex-start;display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 11px 0 9px;border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line));border-radius:999px;background:none;font-size:12px;color:var(--accent);cursor:pointer;transition:background .15s}
+.chat .rec-add:hover{background:var(--accent-soft)}
+.chat .rec-add svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.8}
+.chat .rec-c.is-on .rec-add{border-color:transparent;background:var(--soft);color:var(--muted)}
+.chat .rec-f{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12.5px;color:var(--muted)}
+.chat .rec-f svg{width:14px;height:14px;stroke:var(--pos,#2C6B4E);fill:none;stroke-width:1.8}
+.chat .rec-f .lk{border:0;background:none;padding:0;font:inherit;color:var(--accent);cursor:pointer}
+.chat .rec-f .lk:hover{text-decoration:underline;text-underline-offset:2px}
+@media (max-width:720px){.chat .rec-row{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){.chat .rec{animation:none}}
+
+/* 标题栏「更多」菜单：悬停或聚焦展开，外观与账户菜单一致 */
+.chat .ct-more{position:relative;display:inline-flex}
+.chat .ct-menu{position:absolute;right:0;top:100%;z-index:40;padding-top:6px;opacity:0;visibility:hidden;transform:translateY(-4px);transition:opacity .12s,transform .12s,visibility .12s}
+.chat .ct-more:hover .ct-menu,.chat .ct-more:focus-within .ct-menu{opacity:1;visibility:visible;transform:none}
+.chat .ct-more:hover>.ct-i,.chat .ct-more:focus-within>.ct-i{background:var(--hover);color:var(--ink)}
+.chat .ct-menu-in{display:flex;flex-direction:column;width:184px;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--bg);box-shadow:0 10px 30px rgba(0,0,0,.14)}
+.chat .ct-menu .me-i svg{stroke-width:1.6}
+.chat .ct-menu .me-i.is-out.is-confirm{background:var(--bad-soft)}
+.chat .ct-rename{min-width:12em;height:28px;padding:0 8px;border:1px solid color-mix(in srgb,var(--accent) 50%,var(--line));border-radius:7px;background:var(--bg);font:inherit;font-size:15px;font-weight:600;color:var(--ink);box-shadow:0 0 0 3px var(--accent-soft);outline:0}
+@media (prefers-reduced-motion:reduce){.chat .ct-menu{transition:none;transform:none}}
+
+/* —— Markdown 渲染：回答区已有样式之外的补充（规范与示例见 markdown.html，渲染参考实现见 md.js） —— */
+.chat .ans>:first-child{margin-top:0}
+.chat .ans h1{margin:6px 0 12px;font-family:var(--serif);font-size:22px;font-weight:600;line-height:1.4;color:var(--ink)}
+.chat .ans h2{margin:28px 0 8px;font-size:17.5px;font-weight:600;line-height:1.45;color:var(--ink)}
+.chat .ans h4{margin:16px 0 4px;font-size:14.5px;font-weight:600;line-height:1.5;color:var(--muted)}
+.chat .ans del{color:var(--faint);text-decoration-thickness:1px}
+.chat .ans mark{padding:1px 2px;border-radius:3px;background:color-mix(in srgb,var(--warn) 18%,transparent);color:inherit}
+.chat .ans kbd{display:inline-block;min-width:1.5em;padding:0 5px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;background:var(--bg);font-family:var(--mono);font-size:.8em;line-height:1.5;text-align:center;color:var(--muted);vertical-align:.08em}
+.chat .ans sup:not(.cite){font-size:.72em;line-height:0}
+.chat .ans .md-c{padding:1px 5px;border-radius:5px;background:var(--soft);font-family:var(--mono);font-size:.86em;color:var(--ink);overflow-wrap:anywhere}
+.chat .ans .md-a{color:var(--accent);text-decoration:none}
+.chat .ans .md-a:hover{text-decoration:underline;text-underline-offset:2px}
+.chat .ans .md-a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:3px}
+.chat .ans .eq-i{font-family:"Songti SC","STSong","Noto Serif SC",serif;font-style:italic;white-space:nowrap}
+.chat .ans hr{height:1px;margin:22px 0;border:0;background:var(--line)}
+/* 列表：嵌套收紧间距，二级用空心圆；任务列表用方框代替圆点 */
+.chat .ans li>ul,.chat .ans li>ol{margin:3px 0 2px}
+.chat .ans ul ul{list-style:circle}
+.chat .ans ol ol{list-style:lower-alpha}
+.chat .ans .md-tasks{padding-left:0;list-style:none}
+.chat .ans .md-task{position:relative;padding-left:25px}
+.chat .ans .md-box{position:absolute;left:1px;top:.5em;width:15px;height:15px;border:1.5px solid color-mix(in srgb,var(--faint) 70%,transparent);border-radius:4px}
+.chat .ans .md-task.is-done .md-box{border-color:var(--accent);background:var(--accent)}
+.chat .ans .md-task.is-done .md-box::after{content:"";position:absolute;left:4px;top:1px;width:4px;height:7.5px;border:solid var(--bg);border-width:0 1.6px 1.6px 0;transform:rotate(42deg)}
+.chat .ans .md-task.is-done>.md-box+span{color:var(--faint)}
+/* 提示块四种语气：说明 / 建议 / 留意 / 风险 */
+.chat .ans .callout p{margin:0 0 2px}
+.chat .ans .callout.is-note{background:var(--soft)}
+.chat .ans .callout.is-note>b{color:var(--muted)}
+.chat .ans .callout.is-tip{background:var(--accent-soft)}
+.chat .ans .callout.is-tip>b{color:var(--accent)}
+.chat .ans .callout.is-risk{background:color-mix(in srgb,var(--bad-soft) 55%,var(--bg))}
+.chat .ans .callout.is-risk>b{color:var(--bad)}
+.chat .ans blockquote blockquote{margin:6px 0}
+.chat .tb3 .c{text-align:center}
+/* 图片与图表 */
+.chat .ans .md-img{max-width:100%;height:auto;border-radius:6px;vertical-align:middle}
+.chat .ans .md-fig,.chat .ans .md-chart,.chat .ans .md-tbf{margin:12px 0}
+.chat .ans .md-fig img{display:block;max-width:100%;height:auto;border:1px solid var(--line);border-radius:10px;background:var(--soft)}
+.chat .ans .md-chart{padding:10px 12px;border:1px solid var(--line);border-radius:10px}
+/* 脚注列表：接在回答末尾，角标与正文里的引用同色 */
+.chat .ans .md-fns{margin:20px 0 4px;padding:10px 0 0;border-top:1px solid var(--line);list-style:none;font-size:12.5px;line-height:1.7;color:var(--muted)}
+.chat .ans .md-fns li{position:relative;margin:2px 0;padding-left:2.3em}
+.chat .ans .md-fns li::before{content:attr(data-n);position:absolute;left:0;color:var(--accent);font-size:.92em}
+/* 图片居中，图片和图表的图注居中 */
+.chat .ans .md-fig img{margin:0 auto}
+/* 回答区里所有图、表的标题统一居中（研究任务示例里的图表与 Markdown 渲染的图片、图表一致） */
+.chat .ans .fg figcaption,.chat .ans .tbf figcaption{text-align:center}
+.chat .ans .tbf figcaption b,.chat .ans .fg figcaption b{margin-right:.6em}
+.chat .ans .embed-row .md-fig{margin:0}
+.chat .ans .embed-row .md-fig img{width:100%}
+/* 图表悬停：当前类目高亮、其余变淡；柱状图整列浅底，折线图竖向参考线并放大数据点；数值卡片与三维曲面图的提示一致 */
+.chat .ans .md-chart{transition:border-color .12s}
+.chat .ans .md-chart:hover{border-color:color-mix(in srgb,var(--ink) 18%,var(--line))}
+.chat .md-chart .md-band,.chat .md-chart .md-guide{opacity:0;transition:opacity .12s}
+.chat .md-chart .md-band.on,.chat .md-chart .md-guide.on{opacity:1}
+.chat .md-chart .md-m{transition:opacity .12s,r .12s}
+.chat .md-chart:not(.is-line).is-hov .md-m:not(.on){opacity:.4}
+.chat .md-chart .md-pt.on{r:4.6px;stroke-width:2}
+.chat .md-chart .md-hit{cursor:default}
+.chat .md-tip{position:fixed;z-index:60;display:flex;flex-direction:column;gap:1px;min-width:124px;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:var(--ws-paper);box-shadow:0 6px 20px rgba(0,0,0,.12);font-size:12px;line-height:1.65;color:var(--ink);white-space:nowrap;pointer-events:none}
+.chat .md-tip[hidden]{display:none}
+.chat .md-tip b{font-weight:600}
+.chat .md-tip span{display:flex;align-items:center;gap:6px;color:var(--muted)}
+.chat .md-tip i{flex:none;width:8px;height:8px;border-radius:2px}
+.chat .md-tip em{margin-left:auto;padding-left:14px;font-style:normal;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){.chat .md-chart,.chat .md-chart .md-band,.chat .md-chart .md-guide,.chat .md-chart .md-m{transition:none}}
+
+/* 较早一轮的回复操作栏：占位但隐藏，悬停在这一轮回答上（或键盘聚焦到按钮）时淡入；触屏设备常显 */
+.chat .act-bar.is-past{opacity:0;transition:opacity .15s}
+.chat .cb.turn-hov .act-bar.is-past,.chat .act-bar.is-past:focus-within{opacity:1}
+@media (hover:none){.chat .act-bar.is-past{opacity:1}}
+@media (prefers-reduced-motion:reduce){.chat .act-bar.is-past{transition:none}}
+
+.chat .cite-pop{max-height:calc(100vh - 16px);overflow-y:auto}
+
+/* 还没有可展开的历史时，「运行中 · 第 1 轮」只是文字，不可点 */
+.chat .ln-sum.is-static{cursor:default;pointer-events:none}
+/* 「运行中 · 第 N 轮」：底色与左侧模型名同色（--faint），一道深色光泽在文字上左右来回滑动；
+   光带较宽、对比从浅灰到正文深色，节奏匀速，扫一眼就能看出“正在跑” */
+.chat .sum-t.is-run{color:var(--faint);background:linear-gradient(90deg,var(--faint) 0%,var(--faint) 30%,var(--ink) 50%,var(--faint) 70%,var(--faint) 100%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:runSilk 1.8s ease-in-out infinite alternate}
+@keyframes runSilk{0%{background-position:100% 0}100%{background-position:0 0}}
+.chat .as-h .ln-sum:has(.is-run) .cv{color:var(--faint)}
+@media (prefers-reduced-motion:reduce){.chat .sum-t.is-run{animation:none;-webkit-text-fill-color:var(--faint)}}
+
+/* 没有主产物：整张卡片是「查看全部产物」的入口；缩略图是三张错开的小文件，右侧常显「查看全部 ›」 */
+.chat .art-box.is-all .art-th.is-all svg{left:6px;top:8px;width:40px;height:40px;transform:none}
+.chat .art-th.is-all .lk{stroke:color-mix(in srgb,var(--accent) 45%,transparent);stroke-width:.9;fill:none}
+.chat .art-box.is-all .art:hover .art-th.is-all svg{transform:translateY(-2px)}
+.chat .art-all-t{flex:none;margin-left:auto;font-size:12.5px;color:var(--muted)}
+.chat .art-box.is-all .art .art-go.is-on{opacity:1;transform:none;margin-left:-6px}
+.chat .art-box.is-all .art:hover .art-all-t{color:var(--ink)}
+
+/* 墨点余额不足：跟在最后一轮的操作栏后面，和回答同宽；本轮任务已跑完才出现 */
+.chat .quota{display:flex;align-items:center;gap:8px;min-height:44px;margin:10px 0 4px;padding:8px 10px 8px 14px;border:1px solid var(--line);border-radius:12px;background:var(--side);font-size:13px;color:var(--ink)}
+.chat .quota>svg{flex:none;width:16px;height:16px;stroke:none;fill:var(--ink)}
+.chat .quota>svg path+path{fill:none;stroke:var(--side);stroke-width:1.6;stroke-linecap:round}
+.chat .quota .q-t{flex:1;min-width:0}
+.chat .quota .q-m{flex:none;font-size:12.5px;color:var(--muted)}
+.chat .quota .q-btn{flex:none;height:26px;padding:0 10px;border:0;border-radius:7px;background:var(--primary);font:inherit;font-size:12.5px;color:var(--on-primary);cursor:pointer}
+.chat .quota .q-btn:hover{opacity:.9}
+.chat .quota .q-link{flex:none;height:26px;padding:0 8px;border:0;border-radius:7px;background:none;font:inherit;font-size:12.5px;color:var(--muted);cursor:pointer}
+.chat .quota .q-link:hover{background:var(--hover);color:var(--ink)}
+.chat .quota.is-ok>svg{fill:none;stroke:var(--pos);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.chat .quota :is(.q-btn,.q-link):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
