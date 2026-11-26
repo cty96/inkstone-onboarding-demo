@@ -265,6 +265,6 @@
 
   g.ONBOARD = { start: start, reset: function () { try { localStorage.removeItem(KEY); } catch (e) {} } };
   $('ob-demo').addEventListener('click', function () { start(true); });
-  /* 第一次进入：等首页标题动画和侧栏都就位后再出现 */
-  if (!seen()) setTimeout(function () { if (!seen()) start(); }, 900);
+  /* 公开演示站：每次打开都展示可切换 A/B/C 的方案对比引导。 */
+  setTimeout(function () { start(true); }, 900);
 })(window);
