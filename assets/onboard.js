@@ -76,36 +76,44 @@
     try: '<div class="ob-ui-example"><span class="ob-ui-sample ob-ui-focus">' + EXAMPLES[1] + '</span>'
       + '<div class="ob-ui-filled">' + closeupComposer(EXAMPLES[1]) + '</div></div>'
   };
-  var SKETCHES = {
-    welcome: '<path class="ob-sketch-paper" d="M73 23C90 22 105 37 105 54c1 18-14 34-33 35-18 0-33-15-33-33 0-19 15-32 34-33Z"/>'
-      + '<path d="M72 29v5m0 45v4M45 56h5m45 0h5"/>'
-      + '<g class="ob-sketch-move"><path class="ob-sketch-fill" d="m88 38-9 25-24 11 9-26 24-10Z"/><path d="m64 48 15 15"/></g>'
-      + '<path class="ob-sketch-draw" pathLength="1" d="m110 33 6-5m-3 16 8-1M31 69l-7 4"/>',
-    task: '<path class="ob-sketch-paper" d="M39 20h39l13 13-1 54c0 3-2 5-5 5l-46-1c-3 0-5-2-5-5l1-61c0-3 1-5 4-5Z"/>'
-      + '<path d="m78 20-1 14 14-1m-45 12 31-1"/>'
-      + '<path class="ob-sketch-draw" pathLength="1" d="M46 55h27m-27 9 19-1m-19 11 13-1"/>'
-      + '<g class="ob-sketch-move"><path class="ob-sketch-fill" d="m68 80 4-12 29-29c2-2 4-2 6 0l4 4c2 2 2 4 0 6L81 78l-13 2Z"/><path d="m96 44 10 10M72 68l9 10"/></g>',
-    plugins: '<path class="ob-sketch-paper" d="m27 37 17 1c-2-7 2-12 7-12 6 0 9 5 7 12l15 1v13c7-2 12 1 12 7 0 5-5 9-12 7l-1 14-45-1Z"/>'
-      + '<g class="ob-sketch-move"><path class="ob-sketch-fill" d="m73 39 43-1v16c7-2 11 2 11 7s-5 8-11 6l-1 14-43-1 1-14c7 2 12-2 12-7 0-6-5-9-12-7Z"/></g>'
-      + '<path class="ob-sketch-draw" pathLength="1" d="m102 24 1-6m8 10 6-4m-81 65-5 5"/>',
-    trace: '<path d="M30 58h20c12 0 13-17 26-17h19M50 58c11 0 14 17 28 17h17"/>'
-      + '<path class="ob-sketch-paper" d="M24 53c3 0 5 2 5 5s-2 6-5 6-5-3-5-6 2-5 5-5Zm77-17c3 0 5 2 5 5s-2 5-5 5-5-2-5-5 2-5 5-5Zm0 34c3 0 5 2 5 5s-2 5-5 5-5-2-5-5 2-5 5-5Z"/>'
-      + '<g class="ob-sketch-move"><path class="ob-sketch-fill" fill-opacity=".57" d="M71 32c12 0 20 9 20 20 0 12-9 20-20 20s-20-8-20-20 8-20 20-20Z"/><path d="m85 67 21 20m-46-38c1-4 4-7 8-8"/></g>',
-    review: '<path class="ob-sketch-paper" d="M48 27h45c4 0 7 2 7 6l-1 51c0 4-2 6-6 6H49c-4 0-6-2-6-6l1-50c0-4 1-7 4-7Z"/>'
-      + '<path class="ob-sketch-fill" d="M60 27c0-3 3-5 6-5h2c0-4 2-6 6-6 3 0 6 2 6 6h2c4 0 6 2 6 5l-1 8H60Z"/>'
-      + '<path d="M56 46h31M56 54l22-1"/>'
-      + '<path class="ob-sketch-draw ob-sketch-check" pathLength="1" d="m58 69 8 8 19-17"/>'
-      + '<path class="ob-sketch-draw" pathLength="1" d="m108 30 6-4m-5 14 8-1"/>',
-    try: '<path class="ob-sketch-draw" pathLength="1" d="M24 84c14 2 27-4 36-11M21 75c11 0 20-4 25-8"/>'
-      + '<g class="ob-sketch-move"><path class="ob-sketch-fill" d="m43 47 72-20-23 56-15-19-17 11 3-19-20-9Z"/><path d="m63 56 52-29-38 37"/></g>'
-      + '<path class="ob-sketch-draw" pathLength="1" d="m111 54 8 2m-12 7 6 5"/>'
+  // Plan C: orthogonal scientific schematics, fixed geometry and purposeful sequencing.
+  // Existing brand tokens own the palette; no simulated scientific measurements.
+  var SCIENCE_ART = {
+    task: '<rect class="ob-sci-surface" x="12" y="16" width="48" height="64" rx="3"/>'
+      + '<path class="ob-sci-muted" d="M24 32h24M24 44h24M24 56h24M36 28v36"/>'
+      + '<path class="ob-sci-link ob-sci-draw" pathLength="1" d="M60 48h16v12h10"/>'
+      + '<rect class="ob-sci-surface" x="80" y="42" width="52" height="52" rx="3"/>'
+      + '<path class="ob-sci-muted" d="M90 52v32h32M90 68h32"/>'
+      + '<path class="ob-sci-accent ob-sci-draw" pathLength="1" d="m94 77 8-10 9 3 10-14"/>'
+      + '<g class="ob-sci-result"><circle class="ob-sci-dot" cx="102" cy="67" r="2.5"/><circle class="ob-sci-dot" cx="121" cy="56" r="2.5"/></g>',
+    plugins: '<path class="ob-sci-muted" d="M34 28h38v56h38M34 84h38V28h38"/>'
+      + '<path class="ob-sci-link ob-sci-draw" pathLength="1" d="M34 28h38v28h38M34 84h38V56"/>'
+      + '<rect class="ob-sci-surface" x="14" y="16" width="32" height="24" rx="3"/><path d="M24 24h12M24 31h8"/>'
+      + '<rect class="ob-sci-surface" x="14" y="72" width="32" height="24" rx="3"/><path d="m24 85 4-5 5 7 4-4"/>'
+      + '<rect class="ob-sci-module" x="58" y="42" width="28" height="28" rx="3"/><path class="ob-sci-accent" d="M66 52h12M66 59h12"/>'
+      + '<g class="ob-sci-result"><rect class="ob-sci-surface" x="102" y="16" width="28" height="24" rx="3"/><path d="M110 24h12M110 31h8"/>'
+      + '<rect class="ob-sci-surface" x="102" y="72" width="28" height="24" rx="3"/><path d="M111 80h10v9h-10z"/></g>',
+    trace: '<path class="ob-sci-muted" d="M30 28h34v28h38M30 84h34V56"/>'
+      + '<path class="ob-sci-link ob-sci-draw" pathLength="1" d="M30 28h34v28h44M30 84h34V56"/>'
+      + '<rect class="ob-sci-surface" x="12" y="16" width="32" height="24" rx="3"/><path d="M22 24h12M22 31h8"/>'
+      + '<rect class="ob-sci-surface" x="12" y="72" width="32" height="24" rx="3"/><path d="m22 84 4-4m-4 4 4 4m8-8 4 4-4 4"/>'
+      + '<circle class="ob-sci-module" cx="64" cy="56" r="9"/><circle class="ob-sci-dot" cx="64" cy="56" r="2"/>'
+      + '<g class="ob-sci-result"><rect class="ob-sci-surface" x="102" y="34" width="30" height="44" rx="3"/><path d="M111 44h12M111 51h12M111 58h8"/>'
+      + '<path class="ob-sci-accent" d="m112 66 4 4 8-8"/></g>',
+    review: '<rect class="ob-sci-surface" x="26" y="12" width="76" height="88" rx="4"/>'
+      + '<path d="M40 27h40"/><path class="ob-sci-muted" d="M40 34h28M40 48h30M40 64h30M40 80h30"/>'
+      + '<path class="ob-sci-accent ob-sci-draw" pathLength="1" d="m80 46 4 4 8-8m-12 20 4 4 8-8m-12 20 4 4 8-8"/>'
+      + '<g class="ob-sci-result"><circle class="ob-sci-module" cx="108" cy="83" r="16"/><path class="ob-sci-accent" d="m100 83 5 5 11-11"/></g>',
+    try: '<rect class="ob-sci-surface" x="10" y="20" width="48" height="36" rx="3"/>'
+      + '<path class="ob-sci-muted" d="M20 31h28M20 39h19M20 47h23"/>'
+      + '<path class="ob-sci-link ob-sci-draw" pathLength="1" d="M58 38h16v38h14"/>'
+      + '<rect class="ob-sci-module" x="64" y="28" width="20" height="20" rx="3"/><path class="ob-sci-accent" d="m72 34 6 4-6 4z"/>'
+      + '<g class="ob-sci-result"><rect class="ob-sci-surface" x="86" y="54" width="48" height="40" rx="3"/><path class="ob-sci-muted" d="M96 64v20h28"/>'
+      + '<path class="ob-sci-accent" d="M102 80V74m8 6V68m8 12V63"/></g>'
   };
   function sketchArt(name) {
-    // C and D share the same illustrations and motion; their card layouts differ.
     if (name === 'welcome') return welcomeArt();
-    var art = SKETCHES[name];
-    if (name === 'try') art = art.replace('M24 84c14 2 27-4 36-11M21 75c11 0 20-4 25-8', 'M18 88Q31 91 43 85M15 79Q26 81 35 77');
-    return '<svg class="ob-sketch ob-sketch-' + name + '" viewBox="0 0 144 112" aria-hidden="true">' + art + '</svg>';
+    return '<svg class="ob-science ob-science-' + name + '" viewBox="0 0 144 112" aria-hidden="true">' + SCIENCE_ART[name] + '</svg>';
   }
   function motionPanel(name, sketch) {
     var closeup = CLOSEUPS[name];

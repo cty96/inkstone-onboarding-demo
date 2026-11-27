@@ -307,3 +307,18 @@
 .ob-banner-switch{position:absolute;top:10px;right:10px;margin:0;padding:3px;gap:2px;background:rgba(255,255,255,.9);border:1px solid rgba(255,255,255,.6);border-radius:8px;box-shadow:0 2px 8px rgba(16,24,40,.12)}
 .ob-banner-switch button{padding:4px 9px;color:#3a4556}
 .ob-banner-switch button[aria-pressed="true"]{background:#fff;color:#1554a8}
+
+/* Plan C: precise research schematics. Colour signals the active process only. */
+.ob.is-plan-c .ob-anchored-sketch{grid-template-columns:100px minmax(0,1fr);gap:16px}
+.ob-science{display:block;width:100%;height:auto;overflow:visible;fill:none;stroke:var(--brand-ink);stroke-width:1.8;stroke-linecap:butt;stroke-linejoin:miter}
+.ob-science .ob-sci-surface{fill:var(--bg)}
+.ob-science .ob-sci-muted{stroke:color-mix(in srgb,var(--brand-ink) 30%,var(--bg));stroke-width:1.4}
+.ob-science .ob-sci-link,.ob-science .ob-sci-accent{stroke:var(--accent);stroke-width:2}
+.ob-science .ob-sci-module{fill:var(--accent-soft);stroke:var(--accent)}
+.ob-science .ob-sci-dot{fill:var(--accent);stroke:none}
+.ob-sci-draw{stroke-dasharray:1;animation:obScienceDraw .7s ease-out .12s both}
+.ob-sci-result{animation:obScienceResult .24s ease-out .65s both}
+@keyframes obScienceDraw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes obScienceResult{from{opacity:0}to{opacity:1}}
+@media(max-width:480px){.ob.is-plan-c .ob-anchored-sketch{grid-template-columns:76px minmax(0,1fr);gap:12px}}
+@media(prefers-reduced-motion:reduce){.ob-science *{animation:none!important;stroke-dashoffset:0}}
