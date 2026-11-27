@@ -76,44 +76,89 @@
     try: '<div class="ob-ui-example"><span class="ob-ui-sample ob-ui-focus">' + EXAMPLES[1] + '</span>'
       + '<div class="ob-ui-filled">' + closeupComposer(EXAMPLES[1]) + '</div></div>'
   };
-  // Plan C: orthogonal scientific schematics, fixed geometry and purposeful sequencing.
-  // Existing brand tokens own the palette; no simulated scientific measurements.
-  var SCIENCE_ART = {
-    task: '<rect class="ob-sci-surface" x="12" y="16" width="48" height="64" rx="3"/>'
-      + '<path class="ob-sci-muted" d="M24 32h24M24 44h24M24 56h24M36 28v36"/>'
-      + '<path class="ob-sci-link ob-sci-draw" pathLength="1" d="M60 48h16v12h10"/>'
-      + '<rect class="ob-sci-surface" x="80" y="42" width="52" height="52" rx="3"/>'
-      + '<path class="ob-sci-muted" d="M90 52v32h32M90 68h32"/>'
-      + '<path class="ob-sci-accent ob-sci-draw" pathLength="1" d="m94 77 8-10 9 3 10-14"/>'
-      + '<g class="ob-sci-result"><circle class="ob-sci-dot" cx="102" cy="67" r="2.5"/><circle class="ob-sci-dot" cx="121" cy="56" r="2.5"/></g>',
-    plugins: '<path class="ob-sci-muted" d="M34 28h38v56h38M34 84h38V28h38"/>'
-      + '<path class="ob-sci-link ob-sci-draw" pathLength="1" d="M34 28h38v28h38M34 84h38V56"/>'
-      + '<rect class="ob-sci-surface" x="14" y="16" width="32" height="24" rx="3"/><path d="M24 24h12M24 31h8"/>'
-      + '<rect class="ob-sci-surface" x="14" y="72" width="32" height="24" rx="3"/><path d="m24 85 4-5 5 7 4-4"/>'
-      + '<rect class="ob-sci-module" x="58" y="42" width="28" height="28" rx="3"/><path class="ob-sci-accent" d="M66 52h12M66 59h12"/>'
-      + '<g class="ob-sci-result"><rect class="ob-sci-surface" x="102" y="16" width="28" height="24" rx="3"/><path d="M110 24h12M110 31h8"/>'
-      + '<rect class="ob-sci-surface" x="102" y="72" width="28" height="24" rx="3"/><path d="M111 80h10v9h-10z"/></g>',
-    trace: '<path class="ob-sci-muted" d="M30 28h34v28h38M30 84h34V56"/>'
-      + '<path class="ob-sci-link ob-sci-draw" pathLength="1" d="M30 28h34v28h44M30 84h34V56"/>'
-      + '<rect class="ob-sci-surface" x="12" y="16" width="32" height="24" rx="3"/><path d="M22 24h12M22 31h8"/>'
-      + '<rect class="ob-sci-surface" x="12" y="72" width="32" height="24" rx="3"/><path d="m22 84 4-4m-4 4 4 4m8-8 4 4-4 4"/>'
-      + '<circle class="ob-sci-module" cx="64" cy="56" r="9"/><circle class="ob-sci-dot" cx="64" cy="56" r="2"/>'
-      + '<g class="ob-sci-result"><rect class="ob-sci-surface" x="102" y="34" width="30" height="44" rx="3"/><path d="M111 44h12M111 51h12M111 58h8"/>'
-      + '<path class="ob-sci-accent" d="m112 66 4 4 8-8"/></g>',
-    review: '<rect class="ob-sci-surface" x="26" y="12" width="76" height="88" rx="4"/>'
-      + '<path d="M40 27h40"/><path class="ob-sci-muted" d="M40 34h28M40 48h30M40 64h30M40 80h30"/>'
-      + '<path class="ob-sci-accent ob-sci-draw" pathLength="1" d="m80 46 4 4 8-8m-12 20 4 4 8-8m-12 20 4 4 8-8"/>'
-      + '<g class="ob-sci-result"><circle class="ob-sci-module" cx="108" cy="83" r="16"/><path class="ob-sci-accent" d="m100 83 5 5 11-11"/></g>',
-    try: '<rect class="ob-sci-surface" x="10" y="20" width="48" height="36" rx="3"/>'
-      + '<path class="ob-sci-muted" d="M20 31h28M20 39h19M20 47h23"/>'
-      + '<path class="ob-sci-link ob-sci-draw" pathLength="1" d="M58 38h16v38h14"/>'
-      + '<rect class="ob-sci-module" x="64" y="28" width="20" height="20" rx="3"/><path class="ob-sci-accent" d="m72 34 6 4-6 4z"/>'
-      + '<g class="ob-sci-result"><rect class="ob-sci-surface" x="86" y="54" width="48" height="40" rx="3"/><path class="ob-sci-muted" d="M96 64v20h28"/>'
-      + '<path class="ob-sci-accent" d="M102 80V74m8 6V68m8 12V63"/></g>'
-  };
+  // Plan C reference lock: fine monochrome wireframes, exact projected geometry,
+  // a black focal node and a white annotation chip. The mesh is schematic, not measured data.
+  function wireProject(x, y, z) {
+    var yaw = .55, tilt = .48;
+    var u = x * Math.cos(yaw) + z * Math.sin(yaw);
+    var depth = -x * Math.sin(yaw) + z * Math.cos(yaw);
+    return [86 + u * 43, 82 + (y * Math.cos(tilt) - depth * Math.sin(tilt)) * 43];
+  }
+  function wirePath(points, cls) {
+    return '<path class="' + (cls || 'ob-wire-grid') + '" d="' + points.map(function (p, i) {
+      return (i ? 'L' : 'M') + p[0].toFixed(2) + ' ' + p[1].toFixed(2);
+    }).join('') + '"' + (cls === 'ob-wire-active' ? ' pathLength="1"' : '') + '/>';
+  }
+  function wireNode(p, label) {
+    return wirePath([p, [132, 28], [140, 28]], 'ob-wire-leader')
+      + '<circle class="ob-wire-pulse" cx="' + p[0] + '" cy="' + p[1] + '" r="6"/>'
+      + '<circle class="ob-wire-node" cx="' + p[0] + '" cy="' + p[1] + '" r="3.4"/>'
+      + '<g class="ob-wire-label"><rect x="124" y="16" width="48" height="24" rx="7"/>'
+      + '<text x="148" y="32" text-anchor="middle">' + label + '</text></g>';
+  }
+  function wireSurface(kind) {
+    var result = '', steps = 9;
+    function point(u, v) {
+      var h = kind === 'task' ? -.55 * Math.exp(-2 * (u * u + v * v)) : -.34 * Math.cos(u * 2.3) + .23 * Math.sin(v * 2);
+      return wireProject(u, h, v);
+    }
+    for (var axis = 0; axis < 2; axis++) {
+      for (var k = 0; k <= steps; k++) {
+        var fixed = -1 + 2 * k / steps, points = [];
+        for (var j = 0; j <= 32; j++) {
+          var t = -1 + j / 16;
+          points.push(axis ? point(t, fixed) : point(fixed, t));
+        }
+        result += wirePath(points);
+      }
+    }
+    var active = [];
+    for (var n = 0; n <= 32; n++) active.push(point(-1 + n / 16, .32));
+    return result + wirePath(active, 'ob-wire-active') + wireNode(point(.48, .32), kind === 'task' ? '数据' : '运行');
+  }
+  function wireSphere(review) {
+    var result = '';
+    function point(lat, lon) {
+      return wireProject(Math.cos(lat) * Math.cos(lon), Math.sin(lat), Math.cos(lat) * Math.sin(lon));
+    }
+    for (var lat = -3; lat <= 3; lat++) {
+      var ring = [];
+      for (var j = 0; j <= 80; j++) ring.push(point(lat * Math.PI / 8, j * Math.PI / 40));
+      result += wirePath(ring);
+    }
+    for (var lon = 0; lon < 9; lon++) {
+      var meridian = [];
+      for (var k = 0; k <= 80; k++) {
+        var t = k * Math.PI / 40;
+        meridian.push(wireProject(Math.cos(t) * Math.cos(lon * Math.PI / 9), Math.sin(t), Math.cos(t) * Math.sin(lon * Math.PI / 9)));
+      }
+      result += wirePath(meridian);
+    }
+    var active = [];
+    for (var n = 0; n <= 48; n++) active.push(point(review ? -.25 : .22, n * Math.PI / 24));
+    if (review) result += '<ellipse class="ob-wire-section" cx="86" cy="82" rx="52" ry="15" transform="rotate(-24 86 82)"/>';
+    return result + wirePath(active, 'ob-wire-active') + wireNode(point(review ? -.25 : .22, .7), review ? '评审' : '工具');
+  }
+  function wireLayers() {
+    var result = '';
+    for (var layer = 2; layer >= 0; layer--) {
+      var y = (layer - 1) * .62;
+      for (var axis = 0; axis < 2; axis++) {
+        for (var k = 0; k <= 6; k++) {
+          var t = -.9 + .3 * k;
+          result += wirePath(axis ? [wireProject(-.9, y, t), wireProject(.9, y, t)] : [wireProject(t, y, -.9), wireProject(t, y, .9)]);
+        }
+      }
+    }
+    var points = [wireProject(-.55, .62, .3), wireProject(.15, 0, .3), wireProject(.55, -.62, .3)];
+    result += wirePath(points, 'ob-wire-active');
+    points.forEach(function (p) { result += '<circle class="ob-wire-node" cx="' + p[0] + '" cy="' + p[1] + '" r="2.8"/>'; });
+    return result + wireNode(points[2], '溯源');
+  }
   function sketchArt(name) {
     if (name === 'welcome') return welcomeArt();
-    return '<svg class="ob-science ob-science-' + name + '" viewBox="0 0 144 112" aria-hidden="true">' + SCIENCE_ART[name] + '</svg>';
+    var art = name === 'trace' ? wireLayers() : name === 'plugins' || name === 'review' ? wireSphere(name === 'review') : wireSurface(name);
+    return '<svg class="ob-science ob-wireframe ob-science-' + name + '" viewBox="0 0 180 156" aria-hidden="true">' + art + '</svg>';
   }
   function motionPanel(name, sketch) {
     var closeup = CLOSEUPS[name];
