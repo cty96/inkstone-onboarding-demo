@@ -52,7 +52,7 @@
 /* 试一个问题 */
 .ob-try{display:flex;flex-direction:column;gap:6px;margin:10px 0 2px}
 .ob-try button{padding:8px 11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font:inherit;font-size:12.5px;line-height:1.5;color:var(--ink);text-align:left;cursor:pointer;transition:border-color .12s,background .12s}
-.ob-try button:hover{border-color:color-mix(in srgb,var(--glow) 55%,var(--line));background:color-mix(in srgb,var(--glow) 7%,var(--bg))}
+.ob-try button:hover{border-color:var(--line);background:var(--hover)}
 
 .ob-f{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}
 .ob-dots{display:inline-flex;gap:5px}
