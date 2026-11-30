@@ -297,8 +297,8 @@
 @media(max-width:480px){.ob-motion.is-sketch .ob-welcome-gif{width:96px}}
 
 /* B/D welcome only: rounded banner above the introduction. */
-.ob-welcome-banner-layout{display:flex;flex-direction:column;gap:20px}
-.ob-welcome-banner{display:block;width:100%;height:auto;aspect-ratio:2/1;object-fit:cover;border-radius:12px}
+.ob-welcome-banner-layout{display:flex;flex-direction:column;gap:12px}
+.ob-welcome-banner{display:block;width:100%;height:auto;aspect-ratio:1280/640;object-fit:contain;border-radius:12px}
 .ob-welcome-banner-copy p:last-child{margin-bottom:0}
 .ob.is-plan-c .ob-b:has(.ob-welcome-banner-layout){padding-top:18px}
 
@@ -321,3 +321,16 @@
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .ob-function-art{--ob-art-ink:#c5c5c5;--ob-art-dark:#f0f0f0;--ob-art-muted:#8a8a8a;--ob-art-soft:#434343}}
 @media(max-width:560px){.ob.is-plan-c .ob-anchored-sketch{grid-template-columns:124px minmax(0,1fr);gap:14px}}
 @media(max-width:480px){.ob.is-plan-c .ob-anchored-sketch{grid-template-columns:1fr;gap:14px}.ob-function-art{width:150px;justify-self:center}.ob-art-replay{right:-10px;bottom:-4px}}
+
+/* Preview v2: soft entrance supports the illustration's rhythm without moving its anchor. */
+.ob.is-plan-c .ob-card.in .ob-b{animation:obCSoftEntrance .32s cubic-bezier(.2,.7,.2,1) both}
+.ob.is-plan-c .ob-welcome-banner-frame{animation:obCSoftEntrance .46s cubic-bezier(.2,.7,.2,1) both}
+.ob.is-plan-c .ob-welcome-banner-copy{animation:obCSoftEntrance .34s ease-out .12s both}
+@keyframes obCSoftEntrance{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.ob.is-plan-c .ob-card.in .ob-b,.ob.is-plan-c .ob-welcome-banner-frame,.ob.is-plan-c .ob-welcome-banner-copy{animation:none!important}}
+
+/* Welcome preserves the supplied PNG's original 1280:640 composition. */
+.ob-welcome-banner-frame{height:auto;overflow:hidden;background:var(--soft);border-radius:12px}
+.ob-welcome-banner{position:static;display:block;width:100%;height:auto;aspect-ratio:1280/640;object-fit:contain;border-radius:0}
+.ob-b:has(.ob-welcome-banner-layout){padding-top:12px!important}
+@media(max-width:480px){.ob-welcome-banner-layout{gap:10px}}

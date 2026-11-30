@@ -112,19 +112,13 @@
     var dock = root.querySelector('.ob-plan-dock');
     root.classList.toggle('is-preview', !!demo);
     dock.hidden = !demo;
-    dock.innerHTML = demo ? ['a', 'b', 'c'].map(function (plan) {
-      return '<button type="button" data-ob-plan="' + plan + '" aria-pressed="' + (demo.plan === plan) + '">方案 ' + plan.toUpperCase() + '</button>';
+    dock.innerHTML = demo ? ['a', 'c'].map(function (plan) {
+      return '<button type="button" data-ob-plan="' + plan + '" aria-pressed="' + (demo.plan === plan) + '">方案 ' + (plan === 'c' ? 'B' : 'A') + '</button>';
     }).join('') : '';
-  }
-  function bannerSwitch() {
-    return '<div class="ob-plan ob-banner-switch" role="group" aria-label="Banner 对比">' + ['motion', 'research'].map(function (kind) {
-      return '<button type="button" data-ob-banner="' + kind + '" aria-pressed="' + (demo.banners[demo.plan] === kind) + '">' + (kind === 'motion' ? '动态' : '静态') + '</button>';
-    }).join('') + '</div>';
   }
   function card() {
     var s = STEPS[idx], last = idx === STEPS.length - 1;
-    var anchoredSketch = demo && (demo.plan === 'c' || demo.plan === 'b');
-    var ipVideo = demo && demo.plan === 'b';
+    var anchoredSketch = demo && demo.plan === 'c';
     var progress = idx > 0 && !last ? '<span class="ob-dots" aria-label="第 ' + (idx + 1) + ' 步，共 ' + STEPS.length + ' 步">' + STEPS.map(function (x, i) { return '<i' + (i === idx ? ' class="on"' : '') + '></i>'; }).join('') + '</span>' : '<span></span>';
     // Reserve the pet's intrinsic aspect ratio before its SVG loads.
     var petSize = s.pose === '04-flow' ? ' width="190" height="200"' : ' width="144" height="158"';
@@ -132,12 +126,9 @@
     var copy = s;
     var step = '<h2 id="ob-t">' + copy.title + '</h2>' + copy.body + (s.ctl ? '<div class="ob-ctl">' + s.ctl() + '</div>' : '');
     if (anchoredSketch && idx === 0) {
-      var banner = demo.banners[demo.plan] === 'motion' ? 'banner-motion.gif' : 'banner-research.png';
-      step = '<div class="ob-welcome-banner-layout"><div class="ob-welcome-banner-frame"><img class="ob-welcome-banner" src="assets/onboarding-welcome/' + banner + '?v=20261126ab" width="2048" height="1024" alt="Sage Inkstone">' + bannerSwitch() + '</div><div class="ob-welcome-banner-copy">' + step + '</div></div>';
+      step = '<div class="ob-welcome-banner-layout"><div class="ob-welcome-banner-frame"><img class="ob-welcome-banner" src="assets/onboarding-welcome/welcome-sage-animated-v4.gif?v=20261130" width="1280" height="640" alt="Sage Inkstone — For better research"></div><div class="ob-welcome-banner-copy">' + step + '</div></div>';
     } else if (anchoredSketch) {
-      var art = ipVideo
-        ? '<div class="ob-ip-media" aria-hidden="true"><img src="assets/onboarding-ip/' + s.motion + '.gif?v=20261126h" alt="" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="ob-ip-pending" hidden>IP 动画待载入</span></div>'
-        : sketchArt(s.motion);
+      var art = sketchArt(s.motion);
       step = '<div class="ob-anchored-sketch">' + art + '<div>' + step + '</div></div>';
     }
     return pet + '<div class="ob-b">' + step
@@ -150,8 +141,7 @@
     var s = STEPS[idx], c = root.querySelector('.ob-card'), hole = root.querySelector('.ob-hole');
     var el = s.target && document.querySelector(s.target);
     root.classList.toggle('is-plan-c', !!demo && demo.plan === 'c');
-    root.classList.toggle('is-plan-b', !!demo && demo.plan === 'b');
-    c.classList.toggle('is-d-examples', !!demo && (demo.plan === 'c' || demo.plan === 'b') && idx === STEPS.length - 1);
+    c.classList.toggle('is-d-examples', !!demo && demo.plan === 'c' && idx === STEPS.length - 1);
     c.classList.toggle('is-center', !el); root.classList.toggle('has-hole', !!el);
     if (!el) { c.style.left = c.style.top = ''; return; }
     var r = el.getBoundingClientRect(), pad = 6;
@@ -164,7 +154,7 @@
   function show(i, plan) {
     if (stopIllustration) { stopIllustration(); stopIllustration = null; }
     idx = i; var c = root.querySelector('.ob-card');
-    if (plan && ['a','b','c'].indexOf(plan) !== -1) demo.plan = plan;
+    if (plan && ['a','c'].indexOf(plan) !== -1) demo.plan = plan;
     c.classList.remove('in');
     c.innerHTML = card(); syncPlanDock();
     // Calculate final geometry before the overlay/card becomes visible.
@@ -178,7 +168,7 @@
     if (root && !root.hidden) return;
     if (!root) build();
     var initialPlan = new URLSearchParams(location.search).get('plan');
-    if (preview === true) demo = { plan: ['a', 'b', 'c'].indexOf(initialPlan) !== -1 ? initialPlan : 'a', banners: { b: 'motion', c: 'research' }, settings: { trace: setting('trace'), review: setting('review') } };
+    if (preview === true) demo = { plan: ['a', 'c'].indexOf(initialPlan) !== -1 ? initialPlan : (initialPlan === 'b' ? 'c' : 'a'), settings: { trace: setting('trace'), review: setting('review') } };
     var navigateHome = location.hash !== '#new' && g.onShellNav;
     back = document.activeElement;
     root.classList.add('is-opening'); root.hidden = false;
@@ -204,15 +194,6 @@
     if (e.target.closest('[data-ob-art-replay]')) { playIllustration(); return; }
     if (demo && (t = e.target.closest('[data-ob-plan]'))) {
       if (t.dataset.obPlan !== demo.plan) show(idx, t.dataset.obPlan);
-      return;
-    }
-    if (demo && idx === 0 && demo.plan !== 'a' && (t = e.target.closest('[data-ob-banner]'))) {
-      var kind = t.dataset.obBanner;
-      if (kind !== 'motion' && kind !== 'research') return;
-      demo.banners[demo.plan] = kind;
-      var image = root.querySelector('.ob-welcome-banner');
-      if (image) image.src = 'assets/onboarding-welcome/' + (kind === 'motion' ? 'banner-motion.gif' : 'banner-research.png') + '?v=20261126ab';
-      [].forEach.call(root.querySelectorAll('[data-ob-banner]'), function (b) { b.setAttribute('aria-pressed', b.dataset.obBanner === kind); });
       return;
     }
     if ((t = e.target.closest('[data-ob-replay]'))) {
@@ -249,6 +230,6 @@
 
   g.ONBOARD = { start: start, reset: function () { try { localStorage.removeItem(KEY); } catch (e) {} } };
   $('ob-demo').addEventListener('click', function () { start(true); });
-  /* 公开演示站：每次打开都展示可切换 A/B/C 的方案对比引导。 */
+  /* 公开演示站：每次打开都展示可切换 A/C 的方案对比引导。 */
   setTimeout(function () { start(true); }, 900);
 })(window);
