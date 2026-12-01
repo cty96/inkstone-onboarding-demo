@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-report-id="reviewer-logic">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>评审专家执行逻辑</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&family=Source+Serif+4:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* =====================================================================
+   report-ui.css — 调研 / 评测 / 方案类报告的统一样式
+   论文排版（宋体正文 + 黑体标题）· 三线表 · 内联 SVG 图表 · 明暗双主题
+   第 1–10 节为基础（与 eval-report.css 同源）；第 11 节起为各报告沉淀下来的扩展组件。
+   颜色身份：
+     --cmp-a / --cmp-b   两个被比较对象
+     --g0 / --g1 / --g2  三个实验组 / 消融组（由浅到深）
+     --c1 … --c5         无序类别（图表系列、分类）
+     --pos / --neg       提升 / 下降
+     --k-*-f / --k-*-s   状态与图示：填充 / 描边文字（eval run info ok fail）
+     --brand-a / -b / -ink  logo
+   ===================================================================== */
+
+/* ---------- 1. Design tokens ---------- */
+:root{
+  --brand-a:#183889; --brand-b:#1554A8; --brand-ink:#1A2332;
+  --paper:#FBFBF9; --surface:#FFFFFF; --ink:#1A1D23; --muted:#5E6470; --rule:#D5D8DD; --soft:#F0F1F3;
+  --cmp-a:#2B6C7E; --cmp-b:#743A5A;
+  --g0:#A9B1BE; --g1:#5A83AE; --g2:#213D63;
+  --pos:#2166AC; --neg:#B4412E; --bar-a:#4A4A4A; --bar-b:#B8B8B8;
+  --warn:#F6EBDD; --warn-ink:#7A4A12;
+  /* 图示用类别色：f = 填充，s = 描边/文字 */
+  --k-eval-f:#FBF1E1; --k-eval-s:#9A6412;
+  --k-run-f:#EEF0F3;  --k-run-s:#4B5261;
+  --k-info-f:#E7EFF9; --k-info-s:#2F5F8F;
+  --k-ok-f:#E6F3EC;   --k-ok-s:#2C6B4E;
+  --k-fail-f:#FBE8E5; --k-fail-s:#A8392A;
+  --serif:"Noto Serif SC","Songti SC","STSong","SimSun",serif;
+  --sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --brand-a:#8FA9E6; --brand-b:#6C9BE8; --brand-ink:#E5E8ED;
+    --paper:#14171C; --surface:#1B1F26; --ink:#E4E6EA; --muted:#9BA2AE; --rule:#323843; --soft:#20252D;
+    --cmp-a:#5DA9BC; --cmp-b:#C07FA2; --g0:#5E6775; --g1:#6F9BCB; --g2:#B8CDEA;
+    --pos:#7FB3E0; --neg:#E4745F; --bar-a:#D6D6D6; --bar-b:#6E6E6E; --warn:#3A2E1F; --warn-ink:#F0C98E;
+    --k-eval-f:#33291A; --k-eval-s:#E3B676; --k-run-f:#262B33; --k-run-s:#A9B1BE; --k-info-f:#1C2838; --k-info-s:#86AEDB;
+    --k-ok-f:#1B2D24; --k-ok-s:#7FC4A2; --k-fail-f:#3A2220; --k-fail-s:#E68270;
+  }
+}
+:root[data-theme="dark"]{
+  --brand-a:#8FA9E6; --brand-b:#6C9BE8; --brand-ink:#E5E8ED;
+  --paper:#14171C; --surface:#1B1F26; --ink:#E4E6EA; --muted:#9BA2AE; --rule:#323843; --soft:#20252D;
+  --cmp-a:#5DA9BC; --cmp-b:#C07FA2; --g0:#5E6775; --g1:#6F9BCB; --g2:#B8CDEA;
+  --pos:#7FB3E0; --neg:#E4745F; --bar-a:#D6D6D6; --bar-b:#6E6E6E; --warn:#3A2E1F; --warn-ink:#F0C98E;
+  --k-eval-f:#33291A; --k-eval-s:#E3B676; --k-run-f:#262B33; --k-run-s:#A9B1BE; --k-info-f:#1C2838; --k-info-s:#86AEDB;
+  --k-ok-f:#1B2D24; --k-ok-s:#7FC4A2; --k-fail-f:#3A2220; --k-fail-s:#E68270;
+}
+
+/* ---------- 2. Base & page ---------- */
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--serif);font-size:16px;line-height:1.85;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;transition:background .2s,color .2s}
+.wrap{max-width:800px;margin:0 auto;padding:36px 24px 80px}
+a{color:var(--cmp-a);text-decoration-thickness:1px;text-underline-offset:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--cmp-a);outline-offset:2px}
+
+/* 页眉（running head）：左 logo / 右报告名，底部一条墨线 */
+.runhead{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:0 150px 10px 0;border-bottom:1px solid var(--ink);font-family:var(--sans);font-size:12px;color:var(--muted)}
+.brand-logo{height:24px;width:auto;flex:none;display:block}
+
+/* 标题块 */
+.titleblock{text-align:center;margin:44px 0 30px}
+.titleblock h1{font-family:var(--serif);font-weight:700;font-size:clamp(24px,4vw,32px);line-height:1.4;margin:0}
+.titleblock .subtitle{font-size:clamp(15px,2.2vw,18px);color:var(--muted);margin:10px 0 0}
+.titleblock .author{font-family:var(--sans);font-size:16px;font-weight:600;margin:26px 0 2px;line-height:1.7}
+.titleblock .affil{font-family:var(--sans);font-size:14px;color:var(--muted);margin:2px 0 4px}
+.titleblock .date{font-family:var(--sans);font-size:13px;color:var(--muted)}
+
+/* 摘要 */
+.abstract{margin:0 0 10px;padding:18px 26px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);font-size:15px;line-height:1.8}
+.abstract p{margin:0 0 8px;text-align:justify}
+.abstract .lab{font-family:var(--sans);font-weight:700;margin-right:6px}
+
+/* ---------- 3. Headings & body text ---------- */
+h2,h3{font-family:var(--sans);font-weight:700;line-height:1.4;scroll-margin-top:18px}
+h2{font-size:20px;margin:48px 0 14px}
+h3{font-size:16.5px;margin:30px 0 10px}
+h4{font-family:var(--sans);font-size:15px;font-weight:600;margin:22px 0 6px}
+.num{margin-right:.6em}
+section p{margin:0 0 12px;text-align:justify;text-indent:2em}
+p.noind,.note,.tnote,figcaption{text-indent:0}
+.rq{margin:6px 0 14px;padding-left:2em}
+.rq p{text-indent:0;margin:0 0 4px}
+section p code,.refs code,table.wrapt td code{font-family:var(--mono);font-size:.86em;background:var(--soft);padding:0 4px;border-radius:3px}
+
+/* ---------- 4. Tables: three-line style（三线表） ---------- */
+figure{margin:22px 0 26px}
+figcaption{font-family:var(--sans);font-size:13.5px;text-align:center;color:var(--ink);margin:0 0 8px;line-height:1.6}
+figure.fig figcaption{margin:10px 0 0}           /* 图：标题在下；表：标题在上 */
+figcaption b{font-weight:700;margin-right:.6em}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;font-family:var(--sans);font-size:13.5px;min-width:600px;border-top:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink)}
+th,td{padding:7px 10px;text-align:right;white-space:nowrap;vertical-align:top}
+thead th{font-weight:600;border-bottom:1px solid var(--ink)}
+td.l,th.l{text-align:left}
+tr.grp td{border-top:1px solid var(--rule)}      /* 分组细线 */
+tfoot td{border-top:1px solid var(--ink)}
+td.nowrap{white-space:nowrap!important}
+/* 文字型表（可换行） */
+table.wrapt{min-width:540px}
+table.wrapt td,table.wrapt th{white-space:normal;line-height:1.6}
+table.wrapt td.code{white-space:nowrap;color:var(--muted);width:4.2em}
+table.wrapt td.code:has(.tid){width:15em;white-space:normal}
+table.wrapt td.skl{font-size:12px;line-height:1.9}
+td.skl code{font-family:var(--mono);font-size:11.5px;background:var(--soft);border-radius:3px;padding:1px 5px;margin:0 2px 2px 0;display:inline-block;white-space:nowrap}
+.tid{font-family:var(--mono);font-size:11.5px;word-break:break-all;white-space:normal}
+/* 小字号目录型表（附录） */
+table.catx{font-size:12px;min-width:640px}
+table.catx td,table.catx th{white-space:normal;vertical-align:top;text-align:left;line-height:1.55}
+table.catx td{overflow-wrap:break-word}
+table.catx td code{overflow-wrap:anywhere}
+/* 数值单元格：主值 + 下方小字差值 */
+.v{display:block}
+.dl{display:block;font-size:11.5px;line-height:1.35;margin-top:1px}
+.muted,.dl.muted{color:var(--muted)}
+.pos{color:var(--pos)} .neg{color:var(--neg)}
+.tnote{font-family:var(--sans);font-size:12.5px;color:var(--muted);margin:6px 0 0;line-height:1.6}
+.note{font-family:var(--sans);font-size:13px;color:var(--muted)}
+.todo{background:var(--warn);color:var(--warn-ink);font-weight:600;padding:0 5px;border-radius:3px;font-family:var(--sans)}
+
+/* ---------- 5. Figures ---------- */
+.figbody{padding:4px 0 0}
+.panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.panel h5{margin:0 0 4px;font-family:var(--sans);font-size:13px;font-weight:600}
+.legend{display:flex;flex-wrap:wrap;justify-content:center;gap:16px;font-family:var(--sans);font-size:12.5px;color:var(--muted);margin:2px 0 8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.legend i.sq{border-radius:2px}
+svg{display:block;max-width:100%;height:auto}
+svg text{font-family:var(--sans);fill:var(--muted)}
+
+/* ---------- 6. Lists, recommendations, references ---------- */
+ol.steps{margin:4px 0 14px;padding-left:2em}
+ol.steps li{margin:0 0 6px;text-align:justify}
+ol.recs{margin:6px 0 14px;padding-left:2em}
+ol.recs li{margin:0 0 10px;text-align:justify}
+.refs{font-size:14px;padding-left:0;list-style:none;margin:0}
+.refs li{padding-left:2.4em;text-indent:-2.4em;margin:0 0 6px}
+.appendix h3{margin-top:24px}
+.catalog-full{font-family:var(--sans);font-size:13px;line-height:1.65}
+.catalog-full p,.catalog-full li{text-indent:0;text-align:left;margin:0 0 8px}
+.catalog-full h4{font-size:14.5px;margin:22px 0 8px;padding-top:10px;border-top:1px solid var(--rule)}
+.catalog-full h5{font-family:var(--sans);font-size:13.5px;font-weight:700;margin:16px 0 6px}
+.catalog-full ul,.catalog-full ol{padding-left:1.4em;margin:4px 0 10px}
+.catalog-full code{font-family:var(--mono);font-size:.86em;background:var(--soft);padding:0 3px;border-radius:3px;word-break:break-word}
+
+/* ---------- 7. Inline widgets ---------- */
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+/* 要点卡片 */
+.highlights{margin:18px 0 6px;border:1px solid var(--rule);background:var(--surface);padding:14px 16px 16px}
+.hl-head{font-family:var(--sans);font-weight:700;font-size:14px;margin:0 0 10px;letter-spacing:.04em}
+.hl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.hl-card{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-left:3px solid var(--g1);background:var(--soft);font-family:var(--sans)}
+.hl-card.neg{border-left-color:var(--neg)}
+.hl-card .ic{color:var(--g1);margin-top:3px}
+.hl-card.neg .ic{color:var(--neg)}
+.hl-num{font-weight:700;font-size:16px;line-height:1.35}
+.hl-card.neg .hl-num{color:var(--neg)}
+.hl-txt{font-size:12.5px;color:var(--muted);line-height:1.5;margin-top:2px}
+/* 实验设计公式：A × B × C = N */
+.design{display:flex;align-items:stretch;gap:8px;font-family:var(--sans);overflow-x:auto;padding-bottom:4px}
+.dz-col{flex:1 1 0;min-width:122px;display:flex;flex-direction:column;gap:6px}
+.dz-title{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--ink);margin-bottom:2px}
+.dz-title .ic{width:17px;height:17px;color:var(--muted)}
+.dz-chip{font-size:12px;line-height:1.45;padding:6px 9px;border:1px solid var(--rule);border-radius:5px;background:var(--paper)}
+.dz-chip.c-a{border-left:4px solid var(--cmp-a)} .dz-chip.c-b{border-left:4px solid var(--cmp-b)}
+.dz-chip.c-g0{border-left:4px solid var(--g0)} .dz-chip.c-g1{border-left:4px solid var(--g1)} .dz-chip.c-g2{border-left:4px solid var(--g2)}
+.dz-op{align-self:center;font-size:20px;color:var(--muted);flex:none}
+.dz-res{justify-content:center;align-items:center;text-align:center;background:var(--soft);border-radius:6px;padding:10px 8px}
+.dz-big{font-size:26px;font-weight:700;line-height:1.1}
+.dz-sub{font-size:11.5px;color:var(--muted);line-height:1.5;margin-top:4px}
+/* 流程管线 */
+.pipe{display:flex;align-items:stretch;gap:6px;font-family:var(--sans)}
+.pipe-step{flex:1 1 0;border:1px solid var(--rule);border-radius:6px;background:var(--paper);padding:10px 11px}
+.pipe-top{display:flex;align-items:center;gap:8px;margin-bottom:6px;color:var(--g1)}
+.pipe-n{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--g2);color:var(--paper);font-size:12px;font-weight:700}
+.pipe-t{font-weight:700;font-size:13.5px;margin-bottom:4px}
+.pipe-d{font-size:12px;line-height:1.6;color:var(--muted);text-align:left}
+.pipe-arrow{align-self:center;color:var(--muted);font-size:16px;flex:none}
+@media (max-width:720px){ .pipe{flex-direction:column} .pipe-arrow{transform:rotate(90deg)} .design{flex-wrap:wrap} .dz-col{flex:1 1 45%} .dz-op{display:none} }
+/* 优先级徽章 & 强度点 */
+.pbadge{display:inline-block;font-family:var(--sans);font-size:11.5px;font-weight:700;padding:0 7px;border-radius:10px;margin-right:6px;vertical-align:1px;color:var(--paper)}
+.pbadge.p0{background:var(--neg)} .pbadge.p1{background:var(--g1)} .pbadge.p2{background:var(--muted)}
+.meter{display:inline-flex;gap:3px;margin-right:6px;vertical-align:1px}
+.meter i{width:8px;height:8px;border-radius:50%;border:1px solid var(--g2);display:inline-block}
+.meter.m1 i:nth-child(-n+1),.meter.m2 i:nth-child(-n+2),.meter.m3 i{background:var(--g2)}
+
+/* ---------- 8. Floating controls: TOC / language / theme ---------- */
+.fab{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));z-index:11;width:38px;height:38px;border-radius:50%;border:1px solid var(--rule);background:var(--surface);color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.fab:hover{border-color:var(--muted)}
+.fab svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.theme-toggle{right:14px}
+.lang-toggle{right:58px;width:auto;min-width:38px;padding:0 10px;border-radius:19px;font-family:var(--sans);font-size:13px;font-weight:600}
+.present-toggle{right:102px}
+.toc-toggle{left:14px}
+.toc-toggle[aria-expanded="true"]{background:var(--soft)}
+.theme-toggle .i-sun{display:none}
+:root[data-theme="dark"] .theme-toggle .i-sun{display:block}
+:root[data-theme="dark"] .theme-toggle .i-moon{display:none}
+
+.toc{position:fixed;top:calc(64px + env(safe-area-inset-top,0px));left:18px;bottom:24px;width:236px;z-index:10;display:none;flex-direction:column;font-family:var(--sans);background:var(--paper);border-right:1px solid var(--rule)}
+.toc.open{display:flex}
+.toc-head{display:flex;align-items:center;justify-content:space-between;padding:2px 10px 8px 14px;border-bottom:1px solid var(--rule)}
+.toc-title{font-size:11.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.toc-close{border:none;background:none;color:var(--muted);font-size:18px;line-height:1;cursor:pointer;padding:2px 6px;border-radius:4px}
+.toc-close:hover{color:var(--ink);background:var(--soft)}
+.toc nav{overflow-y:auto;padding:8px 0 12px;flex:1}
+.toc ol{list-style:none;margin:0;padding:0}
+.toc a{display:flex;gap:6px;padding:3px 8px 3px 14px;font-size:12.5px;line-height:1.45;color:var(--muted);text-decoration:none;border-left:2px solid transparent;margin-left:-1px}
+.toc a .tn{flex:none;min-width:1.9em;font-variant-numeric:tabular-nums;color:var(--muted)}
+.toc li.l2>a{color:var(--ink);font-weight:600;margin-top:6px}
+.toc li.l3>a{padding-left:26px;font-size:12px}
+.toc a:hover{color:var(--ink);background:var(--soft)}
+.toc a.active{color:var(--ink);border-left-color:var(--ink)}
+.toc a.active .tn{color:var(--ink)}
+@media (max-width:1339px){
+  .toc{left:12px;right:auto;top:calc(62px + env(safe-area-inset-top,0px));bottom:auto;max-height:calc(100vh - 90px);width:min(300px,calc(100vw - 24px));border:1px solid var(--rule);border-radius:8px;background:var(--surface);box-shadow:0 8px 28px rgba(0,0,0,.14)}
+  .runhead{padding-left:48px}
+}
+
+/* ---------- 9. Bilingual（可选：中英双语） ---------- */
+:root[data-lang="en"] .lang-zh{display:none!important}
+:root:not([data-lang="en"]) .lang-en{display:none!important}
+.lang-en{font-family:"Source Serif 4",Georgia,"Times New Roman",var(--serif);hyphens:auto;-webkit-hyphens:auto}
+.lang-en section p{text-indent:0}
+.lang-en h2,.lang-en h3,.lang-en h4,.lang-en figcaption,.lang-en table,.lang-en .tnote,.lang-en .titleblock .author,.lang-en .titleblock .date,.lang-en .abstract .lab{font-family:"Helvetica Neue",Arial,var(--sans)}
+.lang-en .abstract .lab{margin-right:10px}
+
+/* ---------- 10. Responsive & print ---------- */
+@media (max-width:620px){ .abstract{padding:14px 4px} .runhead span.rh{display:none} }
+@media print{
+  .fab,.toc{display:none!important}
+  body{background:#fff}
+  .figbody{border:none}
+}
+
+/* =====================================================================
+   11–18. 扩展组件
+   ===================================================================== */
+
+/* ---------- 11. 类别色（无序系列，明暗两套） ---------- */
+:root{--c1:#2F6DB5;--c2:#B8791A;--c3:#00897A;--c4:#8660B8;--c5:#C4513B}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--c1:#4F8FDB;--c2:#BB8319;--c3:#009E8C;--c4:#9773CC;--c5:#D9654C}}
+:root[data-theme="dark"]{--c1:#4F8FDB;--c2:#BB8319;--c3:#009E8C;--c4:#9773CC;--c5:#D9654C}
+
+/* ---------- 12. 图表容器、图例、悬浮提示 ---------- */
+.chart{overflow-x:auto}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart text{font-family:var(--sans);fill:var(--muted)}
+.chart text.ink{fill:var(--ink)}
+.chart text.b{font-weight:600}
+.chart text.on{fill:#fff;font-weight:600}          /* 压在深色条上的文字 */
+.legend span{display:inline-flex;align-items:center}
+.legend i.ln{width:16px;height:2px;border-radius:0}  /* 折线图例 */
+[data-tip]{cursor:default}
+#tip{position:fixed;z-index:60;pointer-events:none;background:var(--ink);color:var(--paper);font:12px/1.5 var(--sans);padding:5px 9px;border-radius:4px;max-width:280px;opacity:0;transition:opacity .08s}
+#tip.on{opacity:1}
+/* ECharts 容器（数据量大、需要交互时才用） */
+.ec{width:100%;height:340px}
+.ec.short{height:260px} .ec.tall{height:440px} .ec.xtall{height:560px}
+
+/* ---------- 13. 文本强调：关键句、代码块、等级标签 ---------- */
+.keyline{border-left:3px solid var(--c1);padding:2px 0 2px 14px;margin:14px 0;font-family:var(--sans);font-size:14.5px;line-height:1.75}
+pre.code{font:12.5px/1.65 var(--mono);background:var(--soft);padding:12px 14px;border-radius:4px;overflow-x:auto;white-space:pre;margin:10px 0 16px}
+pre.code code{background:none;padding:0;font:inherit}
+.lv{display:inline-block;padding:0 7px;border-radius:3px;font:500 12px/20px var(--sans);white-space:nowrap}
+.lv.good,.lv.done{background:var(--k-ok-f);color:var(--k-ok-s)}
+.lv.mid,.lv.part{background:var(--k-eval-f);color:var(--k-eval-s)}
+.lv.bad{background:var(--k-fail-f);color:var(--k-fail-s)}
+.lv.info{background:var(--k-info-f);color:var(--k-info-s)}
+.lv.none,.lv.todo2{background:var(--k-run-f);color:var(--k-run-s)}
+.pipe .lv{margin-top:6px}
+.pipe-step{min-width:0}
+/* 描边徽章与等宽小标签 */
+.bdg{display:inline-flex;align-items:center;gap:4px;font-family:var(--sans);font-size:11.5px;line-height:1.5;padding:0 7px;border-radius:9px;border:1px solid currentColor;white-space:nowrap;font-weight:600}
+.bdg i{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block}
+.chip{display:inline-block;font-family:var(--mono);font-size:11.5px;padding:0 6px;margin:2px 4px 2px 0;border-radius:3px;background:var(--soft);color:var(--ink);white-space:nowrap}
+
+/* ---------- 14. 数字条：KPI 与要点条 ---------- */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0 6px;font-family:var(--sans)}
+.kpi{border-top:2px solid var(--ink);padding:8px 2px}
+.kpi b{display:block;font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.2}
+.kpi span{font-size:12.5px;color:var(--muted)}
+.kpi em{font-style:normal;font-size:12px;color:var(--muted)}
+/* 要点条：.highlights.strip —— 大号宋体数字 + 细分隔线 + 点阵底纹 */
+.highlights.strip{position:relative;margin:22px 0 8px;padding:16px 4px 18px;border:0;border-top:1.5px solid var(--ink);border-bottom:1px solid var(--rule);
+  background-color:var(--paper);background-image:radial-gradient(color-mix(in srgb,var(--muted) 22%,transparent) .8px,transparent 1px);background-size:9px 9px}
+.highlights.strip .hl-head{font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.18em;margin:0 12px 12px}
+.highlights.strip .hl-grid{gap:0;grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+.highlights.strip .hl-card{display:block;border:0;background:none;padding:2px 16px 0;border-left:1px solid var(--rule)}
+.highlights.strip .hl-card:first-child{border-left:0}
+.highlights.strip .hl-card .ic{display:none}
+.hl-lab{font-family:var(--sans);font-size:12px;color:var(--muted);margin-bottom:4px}
+.highlights.strip .hl-num{font-family:var(--serif);font-weight:700;font-size:28px;line-height:1.15;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.highlights.strip .hl-num small{font-family:var(--sans);font-size:14px;font-weight:600;color:var(--muted);margin:0 2px 0 3px}
+.highlights.strip .hl-card.neg .hl-num{color:var(--neg)}
+.highlights.strip .hl-txt{font-size:12.5px;margin-top:6px}
+
+/* ---------- 15. 并列对比栏与分类矩阵 ---------- */
+.compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;font-family:var(--sans);margin:4px 0}
+.compare>div{border-top:2px solid var(--ink);padding-top:8px;min-width:0}
+.compare h5{margin:0 0 8px;font-size:14px;font-weight:700}
+.compare ul{margin:0;padding:0;list-style:none}
+.compare li{font-size:13px;line-height:1.65;padding:7px 0;border-bottom:1px solid var(--rule)}
+.compare li b{display:block;font-size:13.5px}
+.compare li span{color:var(--muted)}
+/* 矩阵：行 × 列的分类格，列数用 style="--cols:3" 指定 */
+.matrix{display:grid;grid-template-columns:auto repeat(var(--cols,3),1fr);gap:6px;font-family:var(--sans);font-size:12.5px}
+.matrix .hd{font-weight:600;text-align:center;padding:4px 6px;color:var(--muted)}
+.matrix .rh{font-weight:600;display:flex;align-items:center;justify-content:flex-end;text-align:right;padding:4px 8px 4px 0;color:var(--muted);line-height:1.4}
+.matrix .cell{border:1px solid var(--rule);background:var(--surface);padding:8px 8px 6px;min-height:74px}
+.matrix .cell.diag{background:var(--soft)}
+.matrix .cell .ct{font-weight:600;margin-bottom:5px;line-height:1.35}
+.matrix .cell .ct small{font-weight:400;color:var(--muted);margin-left:4px}
+.matrix .cell.good .ct{color:var(--pos)} .matrix .cell.bad .ct{color:var(--neg)}
+.matrix .chip{font-family:var(--sans);border:1px solid var(--rule);background:var(--paper);margin:0 4px 4px 0;line-height:1.7}
+
+/* ---------- 16. 表格补充 ---------- */
+td.cid{font-family:var(--sans);white-space:nowrap}          /* 编号列 */
+td.cname{white-space:normal;min-width:7.5em;line-height:1.5}  /* 名称列，可换行 */
+th.sp,td.sp{border-left:1px solid var(--rule)}                /* 列组之间的细竖线（宽表分块时用，慎用） */
+td.adv{min-width:15em}                                        /* 长文字建议列 */
+
+/* ---------- 17. 多页报告：页眉导航与入口卡片 ---------- */
+.sitenav{display:flex;gap:4px;flex-wrap:wrap;font-family:var(--sans);font-size:13px;margin-left:auto}
+.sitenav a{color:var(--muted);text-decoration:none;padding:3px 9px;border-radius:4px}
+.sitenav a:hover{color:var(--ink);background:var(--soft)}
+.sitenav a.on{color:var(--ink);font-weight:600;background:var(--soft)}
+.cta{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 18px;font-family:var(--sans)}
+.cta a{flex:1 1 220px;display:block;padding:12px 14px;border:1px solid var(--rule);border-radius:4px;text-decoration:none;color:var(--ink);background-color:var(--surface);
+  background-image:linear-gradient(135deg,color-mix(in srgb,var(--soft) 70%,transparent) 25%,transparent 25%,transparent 50%,color-mix(in srgb,var(--soft) 70%,transparent) 50%,color-mix(in srgb,var(--soft) 70%,transparent) 75%,transparent 75%);background-size:10px 10px}
+.cta a:hover{border-color:var(--muted)}
+.cta a b{display:block;font-size:14px}
+.cta a span{display:block;font-size:12.5px;color:var(--muted);line-height:1.6;margin-top:3px}
+
+/* ---------- 19. 状态色与分类色（综合评估类报告） ----------
+   --s-*  状态：好 / 注意 / 差 / 不适用 / 待人工 / 待定。用于“是否达标”的分类着色（健康度、效果判定、决策）。
+          注意与 --pos / --neg 的分工：数字本身的正负用蓝红；对象被判成哪一档用状态色。
+   --d1…--d6  分类：对象所属的领域或大类（六类以内，第 6 类留给“其他”）。               */
+:root{
+  --s-ok:#2C7A4B; --s-warn:#C98A1E; --s-bad:#B4412E; --s-na:#97A2B1; --s-man:#9A68AE; --s-pend:#D5D8DD; --s-info:#5A83AE; --s-ban:#3F4248;
+  --d1:#2F6DB5; --d2:#2E8B6E; --d3:#7D62B5; --d4:#B98322; --d5:#B4553E; --d6:#8A8F98;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --s-ok:#5FBF86; --s-warn:#E5AE4B; --s-bad:#E4745F; --s-na:#7F8896; --s-man:#C097D4; --s-pend:#3A404B; --s-info:#7FA8D4; --s-ban:#B8BCC4;
+  --d1:#6FA3E6; --d2:#5CC09C; --d3:#A890E0; --d4:#E0B055; --d5:#E68A72; --d6:#9BA2AE;
+}}
+:root[data-theme="dark"]{
+  --s-ok:#5FBF86; --s-warn:#E5AE4B; --s-bad:#E4745F; --s-na:#7F8896; --s-man:#C097D4; --s-pend:#3A404B; --s-info:#7FA8D4; --s-ban:#B8BCC4;
+  --d1:#6FA3E6; --d2:#5CC09C; --d3:#A890E0; --d4:#E0B055; --d5:#E68A72; --d6:#9BA2AE;
+}
+.bdg.solid{color:#fff!important;border-color:transparent}
+.legend-row{display:flex;flex-wrap:wrap;gap:4px 12px;font-family:var(--sans);font-size:12px;color:var(--muted)}
+.legend-row span{display:inline-flex;align-items:center;gap:5px}
+.legend-row i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.legend-row i.dia{border-radius:0;transform:rotate(45deg);width:8px;height:8px}
+
+/* ---------- 20. 对象卡片：指标格、键值表、判定条、清单卡片 ---------- */
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0;font-family:var(--sans)}
+.metrics div{background:var(--soft);border-radius:4px;padding:6px 8px}
+.metrics b{display:block;font-size:17px;font-variant-numeric:tabular-nums}
+.metrics span{font-size:11px;color:var(--muted)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-family:var(--sans);font-size:13px;margin:4px 0 8px}
+.kv dt{color:var(--muted)} .kv dd{margin:0}
+.decision{border-left:4px solid var(--s-na);padding:6px 10px;background:var(--soft);margin:4px 0 8px;border-radius:0 4px 4px 0;font-family:var(--sans)}
+.decision b{font-size:14px}
+.hint{font-family:var(--sans);font-size:12px;color:var(--muted);line-height:1.6}
+/* 清单卡片 .opc：一个推荐对象一张卡（标题 + 右上角三个指标 + 理由 + 依赖 + 风险 + 可复制示例） */
+.ops{display:grid;grid-template-columns:1fr;gap:14px;font-family:var(--sans);font-size:13.5px;line-height:1.65}
+.opc{border:1px solid var(--rule);border-top:2px solid var(--ink);background:var(--surface);padding:12px 16px 14px;border-radius:0 0 4px 4px}
+.opc p{text-indent:0;margin:0 0 6px;text-align:left}
+.opc header{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;margin-bottom:6px}
+.opc-t{font-size:16px;font-weight:700;color:var(--ink)}
+.opc-s{font-family:var(--mono);font-size:11.5px;color:var(--muted);margin-top:1px}
+.opc-m{display:flex;gap:14px;flex:none;text-align:right}
+.opc-m span{font-size:11px;color:var(--muted);display:flex;flex-direction:column;line-height:1.2}
+.opc-m b{font-size:17px;color:var(--ink);font-variant-numeric:tabular-nums}
+.opc-m .g b{color:var(--pos)}
+.opc-d{color:var(--muted);font-size:12.5px}
+.opc-k{font-size:12px;font-weight:700;color:var(--ink);margin:10px 0 4px;letter-spacing:.04em}
+.opc-src{font-weight:400;color:var(--muted);letter-spacing:0;margin-left:6px}
+.opc-diff{margin:0 0 4px;padding-left:18px;font-size:12.5px;color:var(--ink)}
+.opc-diff li{margin:2px 0}
+.opc-diff li::marker{content:'✓  ';color:var(--pos)}
+.opc-dep{display:flex;flex-wrap:wrap;gap:4px}
+.opc-dep span{font-size:12px;padding:1px 8px;background:var(--soft);border-radius:3px}
+.opc-risk{margin-top:6px;font-size:12px;color:var(--warn-ink);background:var(--warn);padding:5px 9px;border-radius:3px}
+.opc-p{position:relative}
+.opc-p pre{margin:0;white-space:pre-wrap;word-break:break-word;font-family:var(--sans);font-size:12.5px;line-height:1.65;background:var(--paper);border:1px dashed var(--rule);padding:10px 12px;border-radius:4px;max-height:260px;overflow:auto}
+.cp{position:absolute;top:6px;right:8px;font:inherit;font-family:var(--sans);font-size:11.5px;padding:2px 9px;border:1px solid var(--rule);border-radius:3px;background:var(--surface);color:var(--ink);cursor:pointer;z-index:1}
+.cp:hover{border-color:var(--ink)}
+
+/* ---------- 21. 筛选按钮（卡片列表、图表切换） ---------- */
+.ops-filter,.seg{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px;font-family:var(--sans)}
+.pill,.seg button{font:inherit;font-family:var(--sans);font-size:12px;padding:3px 10px;border:1px solid var(--rule);border-radius:12px;background:var(--surface);color:var(--ink);cursor:pointer}
+.pill.on,.seg button.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+
+/* ---------- 22. 扩展部分的响应式与打印 ---------- */
+@media (max-width:720px){ .runhead{flex-wrap:wrap} .runhead .sitenav{margin-left:0;width:100%} }
+@media (max-width:620px){
+  .pipe{gap:4px}
+  .chart svg{min-width:640px} .panel .chart svg{min-width:0}
+  .matrix{grid-template-columns:1fr} .matrix .hd,.matrix .rh{display:none}
+  .metrics{grid-template-columns:repeat(2,1fr)} .opc header{flex-direction:column} .opc-m{text-align:left}
+  .highlights.strip .hl-grid{grid-template-columns:1fr 1fr;row-gap:16px} .highlights.strip .hl-card:nth-child(odd){border-left:0}
+}
+@media print{ #tip,.cp,.ops-filter{display:none!important} .ec{break-inside:avoid} }
+
+</style>
+<style>
+  /* 本页专用：流程图节点文字、分档标签、公式块 */
+  #fig-gate,#fig-fsm{overflow-x:auto}
+  svg.lg{display:block;width:100%;min-width:620px;height:auto;max-width:760px;margin:0 auto;font-family:var(--sans)}
+  svg.lg text{fill:var(--ink)}
+  svg.lg .sub{font-size:11px;fill:var(--muted)}
+  svg.lg .lb{font-size:11px;fill:var(--muted)}
+  svg.lg .lb.f{fill:var(--k-fail-s)}
+  .tier{display:inline-block;min-width:1.6em;text-align:center;font-family:var(--sans);font-size:12px;font-weight:700;padding:0 6px;border-radius:3px;border:1px solid}
+  .tier.a{color:var(--k-fail-s);background:var(--k-fail-f);border-color:var(--k-fail-s)}
+  .tier.b{color:var(--k-eval-s);background:var(--k-eval-f);border-color:var(--k-eval-s)}
+  .tier.c{color:var(--k-run-s);background:var(--k-run-f);border-color:var(--k-run-s)}
+  .formula{font-family:var(--mono);font-size:14px;background:var(--soft);border-left:3px solid var(--rule);padding:12px 16px;margin:14px 0;line-height:1.9;overflow-x:auto;white-space:pre}
+  .src{font-family:var(--sans);font-size:11.5px;color:var(--muted);white-space:nowrap}
+  .lgd{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;font-family:var(--sans);font-size:12px;color:var(--muted);margin-top:8px}
+  .lgd i{display:inline-block;width:12px;height:12px;border-radius:2px;border:1px solid;vertical-align:-2px;margin-right:4px}
+</style>
+</head>
+<body>
+
+<button class="fab toc-toggle" id="toc-toggle" type="button" aria-controls="toc" aria-expanded="false" title="目录"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
+<aside class="toc" id="toc" aria-label="目录"><div class="toc-head"><span class="toc-title" id="toc-title">目录</span><button class="toc-close" id="toc-close" type="button" aria-label="关闭目录">×</button></div><nav id="toc-nav"></nav></aside>
+<button class="fab theme-toggle" id="theme-toggle" type="button" title="切换深色／明亮模式">
+  <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+  <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.2M12 19.8V22M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2 12h2.2M19.8 12H22M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg>
+</button>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5-9-5z"/><path d="m3 13 9 5 9-5"/></symbol>
+</defs></svg>
+
+<main class="wrap">
+<div class="runhead"><svg class="brand-logo" viewBox="0 0 115 32" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="书生·端砚">
+<path d="M12.7199 17.9559C13.3597 17.956 13.8782 18.4747 13.8782 19.1145V20.6391C13.8782 21.2788 13.3597 21.7975 12.7199 21.7976C12.0801 21.7976 11.5614 21.2789 11.5614 20.6391V19.1145C11.5614 18.4747 12.0801 17.9559 12.7199 17.9559Z" style="fill:var(--brand-a)"/>
+<path d="M20.1665 17.9559C20.8062 17.956 21.325 18.4747 21.325 19.1145V20.6391C21.325 21.2788 20.8062 21.7975 20.1665 21.7976C19.5267 21.7976 19.0079 21.2789 19.0079 20.6391V19.1145C19.0079 18.4747 19.5267 17.9559 20.1665 17.9559Z" style="fill:var(--brand-a)"/>
+<path fill-rule="evenodd" clip-rule="evenodd" d="M11.6809 8.47266C11.779 8.4339 11.8789 8.39638 11.9804 8.36016C12.0854 8.32276 12.1921 8.28672 12.3008 8.25211C12.5183 8.18286 12.7434 8.11935 12.9763 8.0618C13.0928 8.03302 13.2112 8.00572 13.3316 7.98C13.3918 7.96714 13.4525 7.95481 13.5137 7.94273C13.6973 7.9065 13.8854 7.87378 14.0781 7.84477C14.2066 7.82542 14.3371 7.80759 14.4697 7.79156C14.8676 7.74348 15.2841 7.71069 15.7201 7.69406C15.9381 7.68575 16.161 7.68141 16.3888 7.68141C16.5617 7.68141 16.7318 7.6841 16.899 7.68891C17.0243 7.69251 17.148 7.6972 17.2701 7.70344C17.4562 7.71294 17.6388 7.72571 17.8178 7.74117C17.9136 7.74945 18.0083 7.75819 18.1021 7.76812C18.2062 7.77917 18.3091 7.79163 18.4108 7.80469C18.441 7.80857 18.4712 7.81211 18.5012 7.81617C18.5165 7.81824 18.5317 7.82062 18.5469 7.82273C18.6628 7.8388 18.777 7.85588 18.8896 7.87453C18.9821 7.88986 19.0735 7.90648 19.1638 7.92352C19.2568 7.94105 19.3487 7.95905 19.4394 7.97836C19.4563 7.98194 19.4731 7.98573 19.4898 7.98937C19.5926 8.01172 19.6939 8.03511 19.7938 8.05969C19.8145 8.06478 19.8351 8.0702 19.8557 8.07539C19.8931 8.08484 19.9304 8.09423 19.9675 8.10398C19.9957 8.11141 20.0237 8.11912 20.0516 8.12672C20.0776 8.13379 20.1036 8.14059 20.1294 8.14781C20.1703 8.15927 20.2109 8.17113 20.2513 8.18297C20.2659 8.18726 20.2806 8.19152 20.2951 8.19586C20.3369 8.2083 20.3783 8.22121 20.4196 8.23406C20.4323 8.23803 20.4451 8.24177 20.4578 8.24578C20.5016 8.25963 20.5451 8.2739 20.5883 8.2882C20.5984 8.29154 20.6085 8.29469 20.6186 8.29805C20.6526 8.30943 20.6864 8.32107 20.7201 8.33273C20.7412 8.34006 20.7624 8.3471 20.7833 8.35453C20.8206 8.36772 20.8575 8.38132 20.8942 8.39484C20.9072 8.39962 20.9202 8.40432 20.9331 8.40914C20.9635 8.42047 20.9935 8.43227 21.0236 8.44383C21.0485 8.45342 21.0734 8.46291 21.0981 8.47266C21.1155 8.47953 21.1328 8.48657 21.1501 8.49352C21.1826 8.50657 21.215 8.51956 21.2472 8.53289C21.2677 8.54139 21.288 8.55006 21.3083 8.55867C21.3372 8.5709 21.366 8.58302 21.3946 8.59547C21.4171 8.60526 21.4393 8.61531 21.4616 8.62523C21.4855 8.63589 21.5094 8.64653 21.5331 8.65734C21.5596 8.66942 21.5859 8.68164 21.6121 8.69391C21.6352 8.70471 21.6581 8.71554 21.681 8.72648C21.7031 8.73709 21.7251 8.74785 21.7471 8.75859C21.7702 8.76993 21.7933 8.78133 21.8162 8.79281C21.8389 8.80415 21.8613 8.81578 21.8837 8.82727C21.9083 8.83983 21.9328 8.85226 21.9571 8.865C21.9827 8.87842 22.008 8.89218 22.0333 8.90578C22.0497 8.91462 22.0662 8.92335 22.0825 8.93227C22.1076 8.946 22.1326 8.95982 22.1575 8.97375C22.1812 8.98703 22.2048 9.00037 22.2283 9.01383C22.2385 9.01972 22.2487 9.02572 22.259 9.03164C22.2895 9.0493 22.3198 9.0669 22.3499 9.08484C22.3704 9.09709 22.3908 9.1095 22.4111 9.12187C22.4349 9.13641 22.4587 9.15099 22.4823 9.1657C22.4934 9.1726 22.5044 9.17962 22.5154 9.18656C22.5432 9.20411 22.5709 9.22174 22.5983 9.23953C22.6168 9.25149 22.6351 9.26355 22.6534 9.27562C22.6788 9.29237 22.7041 9.30906 22.7291 9.32602C22.7425 9.33507 22.7557 9.34433 22.769 9.35344C22.7931 9.37003 22.8173 9.38657 22.8412 9.40336C22.8603 9.41685 22.8793 9.43052 22.8983 9.44414C22.9189 9.45888 22.9394 9.47356 22.9597 9.48844C22.975 9.4996 22.9901 9.51094 23.0052 9.52219C23.0282 9.53931 23.0512 9.55645 23.0739 9.57375C23.0906 9.58649 23.1072 9.59935 23.1238 9.61219C23.1438 9.62769 23.1638 9.64318 23.1836 9.65883C23.1999 9.67175 23.2162 9.68472 23.2323 9.69773C23.2536 9.71486 23.2748 9.73201 23.2958 9.7493C23.3096 9.76062 23.3232 9.77212 23.3369 9.78352C23.3596 9.80249 23.3822 9.82154 23.4046 9.8407C23.4173 9.85159 23.4299 9.86257 23.4426 9.87352C23.4631 9.89129 23.4835 9.90902 23.5037 9.92695C23.5208 9.94206 23.5377 9.9572 23.5546 9.97242C23.5711 9.98734 23.5875 10.0024 23.6038 10.0174C23.6227 10.0348 23.6414 10.0522 23.6601 10.0697C23.6741 10.0829 23.6881 10.096 23.702 10.1093C23.7198 10.1263 23.7374 10.1433 23.755 10.1604C23.7718 10.1768 23.7885 10.1931 23.8051 10.2096C23.8188 10.2231 23.8322 10.2368 23.8457 10.2504C23.8628 10.2677 23.8801 10.2848 23.897 10.3022C23.9132 10.3188 23.9291 10.3356 23.9451 10.3523C23.9611 10.3691 23.9771 10.3859 23.9929 10.4027C24.0039 10.4145 24.0148 10.4263 24.0257 10.4381C24.0476 10.4618 24.0693 10.4857 24.0908 10.5096C24.0963 10.5157 24.1018 10.5218 24.1072 10.5279C24.1301 10.5535 24.1528 10.5792 24.1752 10.605C24.1835 10.6145 24.1916 10.6241 24.1998 10.6336C24.2203 10.6575 24.2408 10.6813 24.261 10.7053C24.2717 10.7181 24.2823 10.7309 24.2929 10.7437C24.3085 10.7627 24.3241 10.7817 24.3395 10.8007C24.3834 10.8549 24.4263 10.9097 24.4684 10.9648C24.4788 10.9783 24.4891 10.9917 24.4994 11.0053C24.5111 11.0209 24.5227 11.0365 24.5343 11.0522C24.5477 11.0703 24.5611 11.0884 24.5744 11.1066C24.5894 11.1273 24.6043 11.1481 24.6191 11.1689C24.6317 11.1865 24.6442 11.2042 24.6566 11.2219C24.6665 11.236 24.6762 11.2502 24.6859 11.2643C24.7011 11.2864 24.7162 11.3084 24.7312 11.3306C24.7421 11.3468 24.7527 11.3631 24.7635 11.3794C24.7744 11.3959 24.7855 11.4123 24.7963 11.4288C24.8095 11.4491 24.8225 11.4694 24.8355 11.4898C24.847 11.5079 24.8585 11.5261 24.8699 11.5444C24.8809 11.562 24.8918 11.5797 24.9027 11.5973C24.9134 11.6147 24.9241 11.632 24.9346 11.6494C24.9439 11.6647 24.9531 11.6801 24.9622 11.6955C24.9974 11.7546 25.0317 11.814 25.0651 11.8737C25.0749 11.8911 25.0846 11.9085 25.0942 11.9259C25.1061 11.9476 25.1179 11.9693 25.1296 11.9911C25.1367 12.0043 25.1437 12.0175 25.1507 12.0307C25.1827 12.091 25.2138 12.1517 25.2442 12.2126C25.2552 12.2347 25.2662 12.2569 25.277 12.2791C25.2833 12.292 25.2896 12.3049 25.2958 12.3178C25.3053 12.3375 25.3146 12.3573 25.3239 12.3771C25.3347 12.4001 25.3456 12.423 25.3562 12.446C25.3628 12.4602 25.3692 12.4744 25.3757 12.4887C25.3863 12.5121 25.3967 12.5355 25.4071 12.559C25.4147 12.5762 25.4223 12.5935 25.4298 12.6108C25.4387 12.6312 25.4476 12.6515 25.4563 12.672C25.4628 12.6873 25.4693 12.7027 25.4758 12.7181C25.4831 12.7357 25.4901 12.7533 25.4973 12.7709C25.5224 12.832 25.5466 12.8933 25.5702 12.9548C25.5877 13.0004 25.6046 13.0462 25.6213 13.092C25.6335 13.1252 25.6459 13.1584 25.6576 13.1918C25.6722 13.2332 25.6859 13.2748 25.6998 13.3162C25.7129 13.3551 25.726 13.3938 25.7385 13.4327C25.7486 13.4643 25.7582 13.496 25.768 13.5277C25.7827 13.5751 25.7975 13.6225 25.8114 13.6702C25.8238 13.7126 25.8355 13.7551 25.8472 13.7977C25.8571 13.8332 25.8669 13.8687 25.8763 13.9043C25.8888 13.9517 25.9006 13.9991 25.9124 14.0466C25.9201 14.0774 25.928 14.1081 25.9354 14.1389C25.9477 14.1907 25.9593 14.2425 25.9708 14.2943C25.977 14.3226 25.9835 14.3508 25.9895 14.3791C26.0007 14.4315 26.0111 14.484 26.0214 14.5364C26.027 14.5649 26.0327 14.5933 26.038 14.6217C26.0461 14.6648 26.0535 14.7078 26.061 14.7509C26.0673 14.7871 26.074 14.8232 26.08 14.8594C26.088 14.9082 26.0952 14.9571 26.1025 15.0059C26.1071 15.0364 26.1118 15.0668 26.1161 15.0973C26.123 15.1462 26.1293 15.1951 26.1355 15.244C26.1397 15.2771 26.144 15.3101 26.148 15.3431C26.1639 15.4777 26.1773 15.6118 26.1883 15.7453C26.1901 15.7672 26.192 15.7891 26.1937 15.8109C26.1971 15.8559 26.1999 15.9009 26.2028 15.9457C26.205 15.9792 26.2072 16.0126 26.2091 16.046C26.212 16.0967 26.214 16.1472 26.2162 16.1977C26.2174 16.2266 26.2191 16.2555 26.2201 16.2844C26.2219 16.3325 26.223 16.3806 26.2241 16.4285C26.2248 16.4565 26.2258 16.4845 26.2262 16.5124C26.2428 17.5128 26.1331 18.4512 25.9588 19.2314C26.9488 19.5014 28.5052 20.3596 27.7888 22.5914L27.7583 22.6816C27.1027 24.5615 25.1554 25.3781 23.6788 25.1714C22.9688 26.3314 20.5167 28.6514 16.3888 28.6514L16.1964 28.6498C12.1821 28.5792 9.71713 26.3133 8.97881 25.1714C8.01406 25.2501 5.90774 24.8598 5.08678 22.6957L5.04881 22.5914C4.25688 20.3355 5.91879 19.4114 6.84881 19.2314C6.80803 19.051 6.77063 18.862 6.73748 18.6659C6.69327 18.4043 6.65666 18.1297 6.6292 17.8451C6.6086 17.6316 6.59311 17.4125 6.58373 17.1888C6.57122 16.8906 6.56936 16.5845 6.57998 16.2731C6.5906 15.9617 6.61382 15.6452 6.65123 15.3262C6.68863 15.0074 6.74022 14.6862 6.80803 14.3655C6.82498 14.2853 6.84293 14.2052 6.86193 14.1251C6.89994 13.9649 6.94221 13.805 6.98873 13.6458C7.01199 13.5662 7.03615 13.4867 7.06162 13.4074C7.12532 13.2093 7.19603 13.0124 7.2742 12.8175C7.28981 12.7786 7.3058 12.7398 7.32201 12.701C7.35447 12.6234 7.38813 12.5461 7.42303 12.4692C7.44049 12.4307 7.45838 12.3924 7.47646 12.3541C7.5126 12.2777 7.54983 12.2015 7.5885 12.1259C7.60785 12.088 7.62756 12.0503 7.64756 12.0127C7.72746 11.8623 7.81256 11.7138 7.90303 11.5676C7.92568 11.531 7.9486 11.4945 7.97193 11.4581C8.01852 11.3856 8.06649 11.3136 8.11584 11.2423C8.14733 11.1967 8.17954 11.1516 8.21217 11.1066L4.02881 11.8814L5.04881 8.52141L9.46186 9.77039C9.4944 9.74332 9.52709 9.71621 9.56029 9.68953L7.89881 8.52141L10.0288 6.03141L11.6809 8.47266ZM22.2688 13.3814C19.7188 12.4214 18.1888 14.3714 16.3888 14.1914C14.5888 14.0114 13.2688 12.5714 10.6288 13.3814C7.98881 14.1914 8.19881 17.5814 8.49881 19.2314C8.73881 20.5514 9.00881 22.4714 9.00881 22.4714C8.60049 22.4799 7.74101 22.0223 7.13873 20.2751L7.05389 20.2917C6.76097 20.3484 6.37193 20.5283 6.14287 20.8118C5.97276 21.0224 5.78059 21.4161 6.06764 22.2337C6.63036 23.8366 8.16612 24.154 8.89092 24.0949L9.53475 24.0424L9.88561 24.585C10.4638 25.4792 12.6747 27.5714 16.3888 27.5714C20.0984 27.5714 22.2206 25.4846 22.7575 24.6075L23.1271 24.0037L23.8283 24.102C24.9011 24.2521 26.324 23.6207 26.7604 22.2614C27.0241 21.4396 26.8358 21.0568 26.6713 20.8519C26.45 20.5762 26.0629 20.3794 25.6745 20.2734L25.6295 20.261C25.2458 21.2637 24.6238 22.3845 23.8588 22.4714C23.8588 22.4714 24.1168 20.9834 24.3088 19.2314C24.5488 17.0414 24.8188 14.3414 22.2688 13.3814Z" style="fill:var(--brand-a)"/>
+<path d="M16.4636 3.14062C18.9073 3.14065 20.8883 4.88673 20.8883 7.04062C20.8883 7.25751 20.8677 7.47017 20.829 7.67742C20.0373 7.20014 18.38 6.87141 16.4636 6.87141C14.547 6.87141 12.8896 7.2001 12.0979 7.67742C12.0592 7.47018 12.0388 7.2575 12.0388 7.04062C12.0388 4.88671 14.0199 3.14062 16.4636 3.14062Z" style="fill:var(--brand-a)"/>
+<path d="M43.8369 10.1362L43.9772 9.99588C49.4482 10.5219 48.7293 14.1693 46.8354 13.3276C46.2568 12.2229 44.889 10.9077 43.8369 10.1362ZM40.7507 13.7134V17.6413H43.6089L43.907 13.7134H40.7507ZM47.0283 16.7294L48.7117 18.1323C48.5714 18.2726 48.3786 18.3778 48.0103 18.4304C47.8876 21.5517 47.5895 23.3052 46.8354 23.9014C46.3445 24.3047 45.6781 24.4976 44.7487 24.4976C44.7487 23.9891 44.6786 23.5507 44.4156 23.3227C44.0999 23.0597 43.3985 22.8317 42.662 22.6915L42.6796 22.446C43.4336 22.5161 44.6786 22.6038 45.0468 22.6038C45.3449 22.6038 45.4852 22.5687 45.608 22.446C45.9762 22.1303 46.1691 20.5872 46.2568 18.1498H40.7507V25.0237C40.7507 25.2341 39.9791 25.69 39.3303 25.69H38.9796V18.1498H33.0877L32.9299 17.6413H38.9796V13.7134H34.3678L34.21 13.2048H38.9796V9.38214L41.3118 9.6101C41.2767 9.83806 41.154 10.0134 40.7507 10.066V13.2048H43.7668L44.5033 12.3631L46.1516 13.6608C46.0288 13.801 45.871 13.8537 45.5554 13.9063L45.2923 17.6413H46.099L47.0283 16.7294Z" style="fill:var(--brand-ink)"/>
+<path d="M63.3187 24.3748L64.4409 22.972C64.4409 22.972 65.7035 23.9189 66.475 24.6028C66.4224 24.7957 66.2471 24.8834 65.984 24.8834H50.3074L50.1496 24.3748H57.3391V19.1669H52.324L52.1837 18.6583H57.3391V14.2044H53.8671C52.8325 15.9404 51.6051 17.3432 50.2373 18.3953L50.0093 18.2375C51.4297 16.2735 52.8501 13.1698 53.5515 10.0134L56.024 10.7674C55.9538 10.9779 55.7434 11.1357 55.3401 11.1181C54.9894 12.03 54.5861 12.8892 54.1477 13.6958H57.3391V9.46982L59.7765 9.71531C59.7414 9.97834 59.6012 10.1537 59.1453 10.2238V13.6958H62.4244L63.494 12.3807C63.494 12.3807 64.6864 13.2399 65.4755 13.9238C65.4229 14.1167 65.2475 14.2044 64.9845 14.2044H59.1453V18.6583H61.8282L62.9153 17.3256C62.9153 17.3256 64.1428 18.2375 64.8968 18.8863C64.8618 19.0792 64.6689 19.1669 64.4234 19.1669H59.1453V24.3748H63.3187Z" style="fill:var(--brand-ink)"/>
+<circle cx="70.7618" cy="16.816" r="0.922912" style="fill:var(--brand-ink)"/>
+<path d="M76.6101 9.64512L76.803 9.55744C80.5205 11.083 78.802 13.8361 77.4693 12.5384C77.4693 11.574 77.031 10.4342 76.6101 9.64512ZM81.0992 13.801H75.2073L75.067 13.2925H79.1001L79.9769 12.0825C79.9769 12.0825 80.9764 12.9067 81.5726 13.5204C81.52 13.7133 81.3446 13.801 81.0992 13.801ZM75.6457 14.555L75.9087 14.4498C79.2229 18.4303 77.1186 21.5341 76.312 20.026C76.3821 18.7635 76.312 16.2735 75.6457 14.555ZM79.0651 14.327L81.2044 14.8005C81.1518 15.0285 80.9589 15.1863 80.5556 15.2038C80.1522 16.782 79.5034 19.0265 78.8196 20.9554C79.5736 20.7274 80.3276 20.482 81.0992 20.2189L81.1518 20.4293C80.0295 21.236 78.4689 22.2881 76.2769 23.498C76.2068 23.726 76.049 23.9189 75.8736 23.989L74.9092 21.99C75.6281 21.8497 76.8731 21.5341 78.276 21.1132C78.5741 18.9914 78.8897 16.2735 79.0651 14.327ZM91.0768 16.2559H86.5702C86.0792 16.8872 85.4654 17.6237 84.9219 18.1673H88.9725L89.6739 17.3607L91.3222 18.5706C91.217 18.7109 90.9715 18.8512 90.6384 18.9213V23.726C90.6384 24.8482 90.4455 25.462 88.9199 25.6198C88.9024 25.1639 88.8673 24.7606 88.7446 24.5151C88.6043 24.2871 88.3938 24.1293 87.9555 24.0416V23.7786C87.9555 23.7786 88.6744 23.8312 88.8848 23.8312C89.0953 23.8312 89.1303 23.7435 89.1303 23.5331V18.6758H87.8327V24.0416C87.8327 24.1118 87.4645 24.3748 86.8507 24.3748H86.6578V18.6758H85.3602V24.4625C85.3602 24.5501 84.992 24.8132 84.3958 24.8132H84.1854V18.6758H82.8351V25.1113C82.8351 25.2691 82.2039 25.6023 81.5901 25.6023H81.3622V17.5009L82.9404 18.1673H84.2555C84.4309 17.5886 84.6238 16.8521 84.764 16.2559H81.0115L80.8712 15.7474H89.1303L89.8668 14.818C89.6564 14.8706 89.4109 14.9233 89.1654 14.9233H88.9024V14.3095H83.3787L82.8527 15.0986L81.2745 14.1166C81.3973 13.9763 81.5901 13.801 81.783 13.6782V10.4342L83.9574 10.6446C83.9223 10.8551 83.7645 10.9953 83.2385 11.083V13.801H85.3427V9.43469L87.3768 9.62758C87.3417 9.85554 87.1839 10.0134 86.7806 10.0835V13.801H88.9024V10.4167L91.0241 10.6271C90.9891 10.8726 90.8488 11.0304 90.3753 11.1181V14.555C90.3753 14.6076 90.2526 14.6953 90.0597 14.7654C90.3052 14.9583 91.0592 15.5195 91.5327 15.9754C91.4801 16.1683 91.3222 16.2559 91.0768 16.2559Z" style="fill:var(--brand-b)"/>
+<path d="M101.51 11.0304V19.8156C101.51 19.9384 101.054 20.254 100.318 20.254H100.072V9.89061L101.721 10.557H106.227L106.981 9.66265L108.507 10.8726C108.384 11.0129 108.191 11.1356 107.805 11.2058V19.6227C107.805 19.7104 107.279 20.0436 106.56 20.0436H106.315V11.0304H101.51ZM95.3729 22.4985H97.2667V16.8697H95.3729V22.4985ZM98.7046 17.1152V23.7085C98.6871 23.8137 97.9857 24.1293 97.4947 24.1293H97.2667V23.007H95.3729V24.4975C95.3729 24.5852 94.917 24.9359 94.2156 24.9359H93.9701V18.4128C93.5492 19.1317 93.0933 19.7981 92.6199 20.4293L92.3568 20.254C93.5668 17.8166 94.3383 14.5199 94.7416 11.5565H92.6374L92.4971 11.0479H97.3369L98.2312 9.87308C98.2312 9.87308 99.2833 10.6972 99.9146 11.2759C99.8619 11.4688 99.7041 11.5565 99.4411 11.5565H96.4075C96.1269 13.1873 95.6885 14.7304 95.0923 16.1507L95.6009 16.3611H97.1089L97.8279 15.5545L99.3885 16.7645C99.3008 16.9047 99.0378 17.045 98.7046 17.1152ZM108.559 21.3412L108.612 23.726C108.998 23.8838 109.086 24.0767 109.086 24.3397C109.086 24.9009 108.507 25.234 106.543 25.234H105.368C104.123 25.234 103.913 24.9009 103.913 23.9539V20.4118C103.194 22.6388 101.633 24.3923 98.2487 25.6899L98.0733 25.4094C103.334 22.6213 103.018 18.5531 103.018 12.4858L105.193 12.6963C105.158 12.9418 104.982 13.1171 104.579 13.1697C104.544 15.1337 104.544 16.8872 104.333 18.4479L105.824 18.6057C105.806 18.8161 105.631 18.9739 105.298 19.0265V23.5857C105.298 23.7961 105.351 23.8663 105.736 23.8663H106.648C107.051 23.8663 107.35 23.8663 107.472 23.8487C107.63 23.8487 107.683 23.8137 107.77 23.6383C107.893 23.3577 108.104 22.3407 108.332 21.3412H108.559Z" style="fill:var(--brand-b)"/>
+</svg><span class="rh">书生·端砚 · 评审专家 · 方案说明</span></div>
+
+<header class="titleblock">
+  <h1>评审专家的执行逻辑与露面阈值</h1>
+  <p class="subtitle">把 Reviewer 执行流程图拆成业务点，并给出"后台常跑、前台少露面"的分档与阈值规则</p>
+  <p class="date">2026 年 11 月 · 讨论稿</p>
+</header>
+
+<div class="abstract">
+  <p><span class="lab">摘要</span>本文梳理 Reviewer 执行流程图，整理成一条主线和四个介入点：意图识别、检查点评审、修订复审、结果初审，各环节之间靠 Finding 的状态和反馈队列衔接。设计原则是<b>评审可以在后台频繁运行，但评审专家只有在确认发现问题时才出现在用户面前</b>。为此，把 23 项评审检查分成三档：<span id="abs-a"></span> 项诚信与结论类问题确认即露面，<span id="abs-b"></span> 项按风险分累积到阈值才露面，<span id="abs-c"></span> 项只做静默修复。露面前必须经过独立复核，并先让主 Agent 静默修复一次。目标是露面精度不低于 90%，平均每个任务露面不超过 1 次。文中的档位划分、权重和阈值都是初稿，阈值 T 需要用评测集标定后才能确定；原图里有 13 处没有定义清楚，集中列在第 9 节。</p>
+</div>
+
+<div class="highlights">
+  <p class="hl-head">要点</p>
+  <div class="hl-grid">
+    <div class="hl-card"><svg class="ic"><use href="#i-layers"/></svg><div><div class="hl-num" id="hl-tiers"></div><div class="hl-txt">23 项检查分为三档：一票露面 / 累积阈值 / 永不打扰</div></div></div>
+    <div class="hl-card"><svg class="ic"><use href="#i-target"/></svg><div><div class="hl-num">≥ 90%</div><div class="hl-txt">露面精度目标：评审专家出现时，说的必须是真问题</div></div></div>
+    <div class="hl-card"><svg class="ic"><use href="#i-eye"/></svg><div><div class="hl-num">≤ 1 次</div><div class="hl-txt">平均每个任务的露面次数；全部通过时不露面</div></div></div>
+  </div>
+</div>
+
+<section>
+  <h2>阅读前：术语速查</h2>
+  <figure><div class="scroll"><table class="wrapt">
+    <thead><tr><th class="l">术语</th><th class="l">含义</th></tr></thead>
+    <tbody>
+      <tr><td class="l">检查点</td><td class="l">规则判断"此时可以审一次"的时间点，只是候选，不一定真的审核</td></tr>
+      <tr><td class="l">初筛</td><td class="l">原图中的"询问调用"：读取冻结的上下文，判断这次值不值得做完整审核</td></tr>
+      <tr><td class="l">审核</td><td class="l">原图中的"审核调用"：逐项检查 23 项评审维度，给出 pass / warn / fail</td></tr>
+      <tr><td class="l">独立复核</td><td class="l">本文新增：换一种方法确认问题是真的，比如重算数值、回查来源原文、用视觉模型看图</td></tr>
+      <tr><td class="l">Finding</td><td class="l">一条被确认的问题，带有状态、锚点（针对哪个步骤或产物）和修复次数</td></tr>
+      <tr><td class="l">静默修复</td><td class="l">把 Finding 注入主 Agent 上下文让它自己修，用户界面上不出现评审专家</td></tr>
+      <tr><td class="l">露面</td><td class="l">评审专家出现在对话流里，向用户展示问题、证据和建议</td></tr>
+      <tr><td class="l">暴露度</td><td class="l">问题离用户有多近：出现在最终结论里最高，只出现在中间过程里最低</td></tr>
+    </tbody></table></div></figure>
+</section>
+
+<section>
+  <h2><span class="num">1</span>定位与设计原则</h2>
+  <div class="keyline"><b>一句话定位：</b>评审在后台频繁运行，在前台少露面；评审专家只要出现，就一定指出了一个已经确认、并且主 Agent 自己解决不了的问题。</div>
+  <p>原图已经做了一个关键改动：以前规则命中就直接做完整审核，现在规则只产生候选检查点，由 Reviewer 先判断值不值得审。本文沿着这个方向再往前一步，把"审没审"和"用户看没看到"彻底分开。由此得出五条原则（表 1）。</p>
+  <figure><figcaption><b>表 1</b>设计原则</figcaption><div class="scroll"><table class="wrapt">
+    <thead><tr><th class="l">原则</th><th class="l">具体做法</th><th class="l">放弃了什么</th></tr></thead>
+    <tbody>
+      <tr><td class="l">规则管召回，模型管精度</td><td class="l">规则宽松地产生检查点，初筛、审核、复核逐层收紧</td><td class="l">每个检查点都做完整审核</td></tr>
+      <tr><td class="l">运行和露面分开</td><td class="l">初筛、审核、复核、静默修复都在后台进行，用户无感</td><td class="l">每次检查都在对话流里出现一条评审行</td></tr>
+      <tr><td class="l">露面前先自修</td><td class="l">确认的问题先交给主 Agent 静默修复，修不好才露面</td><td class="l">发现问题就直接交给用户</td></tr>
+      <tr><td class="l">按严重度加权，不按命中数量</td><td class="l">一条伪造引用就足以露面；十条格式问题也不露面</td><td class="l">"命中 N 项或命中比例超过 X 就露面"的简单阈值</td></tr>
+      <tr><td class="l">静默不等于无痕</td><td class="l">静默修复如果改动了用户可见的数值或结论，必须写入版本记录，并能在溯源面板查到</td><td class="l">完全无记录的后台修改</td></tr>
+    </tbody></table></div></figure>
+</section>
+
+<section>
+  <h2><span class="num">2</span>主流程：一条主线，四个介入点</h2>
+  <p>把原图中重复出现的"主 Agent 继续执行"合并后，主线只有五步（图 1）。Reviewer 在其中四处介入，每处的输入、输出和执行者见表 2。</p>
+  <figure class="fig"><div class="figbody">
+    <div class="pipe">
+      <div class="pipe-step"><div class="pipe-top"><span class="pipe-n">1</span></div><div class="pipe-t">用户提问</div><div class="pipe-d">任务开始</div></div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step"><div class="pipe-top"><span class="pipe-n">2</span></div><div class="pipe-t">意图识别</div><div class="pipe-d">装配领域 SCP、知识库和评审清单</div></div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step"><div class="pipe-top"><span class="pipe-n">3</span></div><div class="pipe-t">主 Agent 执行</div><div class="pipe-d">每个检查点：评审、注入、修复、复审</div></div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step"><div class="pipe-top"><span class="pipe-n">4</span></div><div class="pipe-t">结果初审</div><div class="pipe-d">兜住所有未关闭的 Finding</div></div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step"><div class="pipe-top"><span class="pipe-n">5</span></div><div class="pipe-t">发布答案</div><div class="pipe-d">附带未解决问题的标记</div></div>
+    </div></div>
+    <figcaption><b>图 1</b>主线流程。第 3 步内部的检查点逻辑见图 2，Finding 的状态变化见图 3</figcaption></figure>
+
+  <figure><figcaption><b>表 2</b>四个介入点的业务拆解</figcaption><div class="scroll"><table class="wrapt">
+    <thead><tr><th class="l">环节</th><th class="l">什么时候</th><th class="l">输入</th><th class="l">输出 / 决定</th><th class="l">由谁执行</th><th class="l">用户可见</th></tr></thead>
+    <tbody>
+      <tr><td class="l">① 意图识别</td><td class="l">开始时，之后每 2–3 轮一次</td><td class="l">用户问题、最近几轮上下文</td><td class="l">意图标签（通用 / 生命 / 地球 / 物质），启用对应的 SCP 和知识库，<b>并切换评审维度清单</b></td><td class="l">clef 分类模型</td><td class="l">否</td></tr>
+      <tr class="grp"><td class="l">② 检查点触发</td><td class="l">每轮结束时</td><td class="l">轮次计数、子任务事件</td><td class="l">产生候选点：轮次 mod 3 = 0，或 SSH 子任务返回，满足其一即可</td><td class="l">规则</td><td class="l">否</td></tr>
+      <tr><td class="l">③ 初筛</td><td class="l">产生候选点后</td><td class="l">冻结的 turn 上下文</td><td class="l">值得审 / 不值得审</td><td class="l">轻量判别模型（原图考虑用 jev）</td><td class="l">否</td></tr>
+      <tr><td class="l">④ 审核</td><td class="l">初筛判定值得审</td><td class="l">上下文、执行记录、来源、产物</td><td class="l">23 项检查给出 pass / warn / fail</td><td class="l">Reviewer 主模型</td><td class="l">否</td></tr>
+      <tr><td class="l">⑤ 独立复核 <span class="src">新增</span></td><td class="l">出现 fail 时</td><td class="l">候选 Finding</td><td class="l">确认或丢弃；只有确认的才进入队列</td><td class="l">规则、复算、来源回查、视觉模型</td><td class="l">否</td></tr>
+      <tr class="grp"><td class="l">⑥ 注入与修复</td><td class="l">Finding 确认后</td><td class="l">Finding</td><td class="l">入队并注入主 Agent；修完后调用 <code>ReviewFindingMarkAddressed</code></td><td class="l">系统、主 Agent</td><td class="l">否</td></tr>
+      <tr><td class="l">⑦ 修订复审</td><td class="l">下一个检查点</td><td class="l">历史 Finding、修复说明、最新证据</td><td class="l">逐条判断通过或 Reflagged，每条最多 3 次</td><td class="l">Reviewer</td><td class="l">次数用完才可见</td></tr>
+      <tr class="grp"><td class="l">⑧ 结果初审</td><td class="l">主 Agent 完成、发布之前</td><td class="l">完整记录、来源、产物、答案、未关闭的 Finding</td><td class="l">通过就发布；不通过让主 Agent 修订后重审，最多 2 次</td><td class="l">Reviewer</td><td class="l">达到阈值才可见</td></tr>
+    </tbody></table></div>
+    <p class="tnote">注：标"新增"的是本文的建议，原图中没有。"用户可见"一列按第 6 节的露面规则填写。</p></figure>
+</section>
+
+<section>
+  <h2><span class="num">3</span>检查点内部：从后台检查到前台露面</h2>
+  <p>每个检查点要经过四层过滤，评审专家才可能露面（图 2）。前三层只负责发现问题，独立复核负责确认问题。即使确认了，也先交给主 Agent 静默修复；只有修不好，并且达到第 6 节的露面条件，评审专家才出现在对话流里。复核没有确认的候选问题直接丢弃，只写入评测日志，不影响主 Agent。</p>
+  <figure class="fig"><div class="figbody"><div id="fig-gate"></div>
+    <div class="lgd"><span><i style="background:var(--k-eval-f);border-color:var(--k-eval-s)"></i>检查环节</span><span><i style="background:var(--k-run-f);border-color:var(--k-run-s)"></i>主 Agent 继续</span><span><i style="background:var(--k-info-f);border-color:var(--k-info-s)"></i>系统动作</span><span><i style="background:var(--k-ok-f);border-color:var(--k-ok-s)"></i>静默关闭</span><span><i style="background:var(--k-fail-f);border-color:var(--k-fail-s)"></i>露面</span></div></div>
+    <figcaption><b>图 2</b>单个检查点的处理路径。框的颜色表示环节类型（见图例）；红色虚线是唯一通向用户的路径。复核未确认的问题直接丢弃，图中未画出</figcaption></figure>
+  <p>有一条规则需要单独说明：<b>只要存在等待复审的 Finding，检查点就跳过初筛，强制进入复审。</b>否则初筛判定"不值得审"时，主 Agent 已经声称修好的问题会一直没人复核。</p>
+</section>
+
+<section>
+  <h2><span class="num">4</span>Finding 的生命周期</h2>
+  <p>原图里的状态散落在三处，合起来见图 3。原图只定义了 Pending、Claimed、Reflagged；修复次数用完之后怎么办，原图没有画出，本文建议增加 Escalated（交给用户）和 Disputed（主 Agent 申辩）两个状态（表 3）。</p>
+  <figure class="fig"><div class="figbody"><div id="fig-fsm"></div></div>
+    <figcaption><b>图 3</b>Finding 状态变化。实线框是原图已有的状态，虚线框是本文建议补充的状态；红色虚线箭头表示复审未通过或申辩被驳回；申辩被 Reviewer 接受时直接关闭，图中未画出</figcaption></figure>
+  <figure><figcaption><b>表 3</b>Finding 状态定义</figcaption><div class="scroll"><table class="wrapt">
+    <thead><tr><th class="l">状态</th><th class="l">含义</th><th class="l">进入条件</th><th class="l">下一步</th><th class="l">来源</th></tr></thead>
+    <tbody>
+      <tr><td class="l">Pending</td><td class="l">已入队，并已注入主 Agent</td><td class="l">审核 fail，且通过独立复核</td><td class="l">主 Agent 修复或申辩</td><td class="l">原图</td></tr>
+      <tr><td class="l">Claimed</td><td class="l">主 Agent 声称已修复</td><td class="l">调用 <code>ReviewFindingMarkAddressed</code>，附上修复证据</td><td class="l">下一个检查点强制复审</td><td class="l">原图</td></tr>
+      <tr><td class="l">Reflagged</td><td class="l">复审没有通过</td><td class="l">最新证据显示问题仍然存在</td><td class="l">重新注入；第 3 次仍未通过则转为 Escalated</td><td class="l">原图</td></tr>
+      <tr><td class="l">Verified</td><td class="l">确认已修复，关闭</td><td class="l">复审通过</td><td class="l">如果改动了用户可见内容，写入版本记录</td><td class="l">原图（"修复通过"）</td></tr>
+      <tr class="grp"><td class="l">Disputed</td><td class="l">主 Agent 认为评审误判</td><td class="l">调用申辩接口，附理由和证据</td><td class="l">Reviewer 接受则关闭；坚持则转为 Escalated</td><td class="l">建议补充</td></tr>
+      <tr><td class="l">Escalated</td><td class="l">交给用户决定</td><td class="l">修复次数用完、申辩被驳回，或修复需要用户的资源或授权</td><td class="l">按第 7 节进入用户确认</td><td class="l">建议补充</td></tr>
+    </tbody></table></div>
+    <p class="tnote">注：结果初审有一条独立的循环：fail 后主 Agent 修订，再做初审，最多 2 次。次数用完后不再阻塞，带着未关闭问题的标记发布。</p></figure>
+</section>
+
+<section>
+  <h2><span class="num">5</span>23 项评审检查的分档</h2>
+  <p>按命中数量设阈值不合理：一条伪造引用（14）只占 23 项中的一项，却足以让结论失去可信度；十条格式问题命中率很高，却不值得打扰用户。所以先按<b>问题性质</b>分档，再在第 6 节按严重度加权。三档的规则如下：</p>
+  <ul>
+    <li><span class="tier a">A</span> <b>一票露面</b>：诚信类和结论类错误，用户自己很难察觉。经独立复核确认、且静默修复失败后，一条就露面。这一档大多可以用规则或复算来复核，精度容易做高。</li>
+    <li><span class="tier b">B</span> <b>累积到阈值才露面</b>：影响结论质量，但主 Agent 多数能自己修。修不好的问题计入风险分，超过阈值 T 才露面。</li>
+    <li><span class="tier c">C</span> <b>永不打扰</b>：格式、可读性和效率类问题，只做静默修复和记录。<b>例外：</b>如果问题已经改变了数值或结论，比如单位错误让数值差了 1000 倍，就升为 A 档。</li>
+  </ul>
+  <figure><figcaption><b>表 4</b>23 项评审检查的档位与复核方式（初稿）</figcaption><div class="scroll"><table class="wrapt">
+    <thead><tr><th>编号</th><th class="l">检查项</th><th class="l">维度</th><th>档位</th><th class="l">复核方式</th></tr></thead>
+    <tbody id="tb-items"></tbody></table></div>
+    <p class="tnote">注：维度和编号沿用"Reviewer 评审维度全景"，04 和 12 是新增项。23 号的档位要按产品语义确认（见第 9 节）。复核方式中，"规则"指确定性比对，成本最低、精度最高；"视觉"指视觉模型复核图表。</p></figure>
+</section>
+
+<section>
+  <h2><span class="num">6</span>露面阈值</h2>
+  <p>A 档问题使用硬条件，B 档问题使用加权风险分，C 档问题不计分。露面必须同时满足两个条件：<b>一是达到阈值，二是静默修复之后问题仍然存在。</b></p>
+  <div class="formula">A 档：复核确认 ≥ 1 条，且静默修复失败                         → 露面
+
+B 档：风险分 = Σ 严重度权重 × 复核置信度 × 暴露度
+      风险分 ≥ T，且静默修复之后仍未消除                        → 露面
+
+C 档：不计分，只做静默修复和记录（影响数值或结论时升为 A 档）</div>
+  <figure><figcaption><b>表 5</b>风险分的参数（初稿）</figcaption><div class="scroll"><table class="wrapt">
+    <thead><tr><th class="l">参数</th><th class="l">取值</th><th class="l">说明</th></tr></thead>
+    <tbody>
+      <tr><td class="l">严重度权重</td><td class="l">S1 = 5，S2 = 3，S3 = 1</td><td class="l">S1 会导致结论错误，S2 削弱结论，S3 只影响表达</td></tr>
+      <tr><td class="l">复核置信度</td><td class="l">0–1</td><td class="l">由独立复核给出；规则或复算确认的取 1.0</td></tr>
+      <tr class="grp"><td class="l">暴露度</td><td class="l">最终结论 1.0 · 交付产物 0.6 · 中间过程 0.3</td><td class="l">同一个问题，出现在结论里和出现在草稿里，处理方式应该不同</td></tr>
+      <tr class="grp"><td class="l">阈值 T</td><td class="l"><span class="todo">[待标定]</span></td><td class="l">在评测集上画精度和召回的曲线，取精度 ≥ 90% 的点</td></tr>
+    </tbody></table></div></figure>
+  <p><b>示例。</b>一条 S2 级的 B 档问题，复核置信度 0.9：如果出现在最终结论里，风险分为 3 × 0.9 × 1.0 = 2.7；如果只出现在中间过程里，风险分为 3 × 0.9 × 0.3 = 0.81。两者相差三倍多，这正是暴露度的作用：没有流进结论的问题，不值得打扰用户。</p>
+  <p><b>如何保证精度。</b>三个机制叠加：独立复核过滤误报；静默修复过滤 Agent 能自行解决的问题；阈值 T 按精度目标标定。上线后，用户拒绝修订的比例可以作为露面精度的在线代理指标，拒绝率持续偏高时自动调高 T。冷启动阶段建议更保守：只让 A 档露面，B 档全部静默并记录日志，积累数据后再放开。</p>
+  <p><b>代价。</b>少露面的风险是漏掉问题。因此需要单独监控 A 档的召回，也就是没有露面、但事后被用户或评测发现的 A 档问题（表 7）。</p>
+</section>
+
+<section>
+  <h2><span class="num">7</span>露面时机与用户确认</h2>
+  <p>评审结束后不设强制确认关口，按风险分层，把需要判断的事交给用户（表 6）。</p>
+  <figure><figcaption><b>表 6</b>各阶段的露面条件与用户操作</figcaption><div class="scroll"><table class="wrapt">
+    <thead><tr><th class="l">阶段</th><th class="l">后台在做什么</th><th class="l">什么情况下露面</th><th class="l">用户要做什么</th></tr></thead>
+    <tbody>
+      <tr><td class="l">过程检查点</td><td class="l">初筛、审核、复核、注入，静默修复，下一个检查点复审</td><td class="l">A 档修复 3 次仍未通过；申辩被驳回；修复需要用户的资源或授权（加机时、收窄范围、更换数据源）</td><td class="l">在确认卡上做决定</td></tr>
+      <tr><td class="l">结果初审 · 客观问题</td><td class="l">数值不一致、引用缺失、未关闭的 Finding，由主 Agent 自动修订后重审</td><td class="l">修订后仍未通过，并且达到阈值</td><td class="l">自动修订默认接受，用户可以撤回</td></tr>
+      <tr><td class="l">结果初审 · 判断问题</td><td class="l">论断强度、因果解释、结论的适用范围</td><td class="l">达到阈值</td><td class="l">逐条接受或拒绝修订</td></tr>
+      <tr class="grp"><td class="l">全部通过</td><td class="l">—</td><td class="l"><b>不露面</b>；答案上可加一个很淡的"已通过评审"标记，点开查看检查范围</td><td class="l">无</td></tr>
+      <tr><td class="l">验收</td><td class="l">—</td><td class="l">产物离开本次任务时提示一次：导出、分享、写入项目知识库、被后续任务引用</td><td class="l">可选，不阻塞</td></tr>
+    </tbody></table></div></figure>
+  <figure><figcaption><b>表 7</b>需要跟踪的指标</figcaption><div class="scroll"><table class="wrapt">
+    <thead><tr><th class="l">指标</th><th class="l">计算方式</th><th class="l">目标</th></tr></thead>
+    <tbody>
+      <tr><td class="l">露面精度</td><td class="l">露面后被用户接受的比例</td><td class="l">≥ 90%</td></tr>
+      <tr><td class="l">每任务露面次数</td><td class="l">露面总次数 / 任务数</td><td class="l">≤ 1</td></tr>
+      <tr><td class="l">静默修复成功率</td><td class="l">注入后修复并通过复审的 Finding / 注入的 Finding</td><td class="l">越高越好</td></tr>
+      <tr><td class="l">初筛漏判率</td><td class="l">初筛判"不值得审"、但抽样审核发现问题的比例</td><td class="l"><span class="todo">[待标定]</span></td></tr>
+      <tr><td class="l">A 档逃逸</td><td class="l">未露面、事后被用户或评测发现的 A 档问题数</td><td class="l">必须监控，趋近 0</td></tr>
+    </tbody></table></div></figure>
+</section>
+
+<section>
+  <h2><span class="num">8</span>与现有原型的差异</h2>
+  <p>现有原型（<code>assets/chat.js</code>、<code>data/chat-demo.js</code>）在三个固定位置做检查：计划后、关键计算后、交付前。表 8 列出按本文方案需要调整的地方。</p>
+  <figure><figcaption><b>表 8</b>原型与本方案的差异</figcaption><div class="scroll"><table class="wrapt">
+    <thead><tr><th class="l">方面</th><th class="l">现有原型</th><th class="l">本方案</th><th class="l">处理</th></tr></thead>
+    <tbody>
+      <tr><td class="l">触发</td><td class="l">剧本里写死的 3 个检查点</td><td class="l">规则产生候选点，经初筛过滤</td><td class="l"><span class="lv bad">需改</span></td></tr>
+      <tr><td class="l">执行方式</td><td class="l">串行阻塞，主流程等待评审</td><td class="l">后台并行，在步骤边界注入</td><td class="l"><span class="lv bad">需改</span></td></tr>
+      <tr><td class="l">通过时的显示</td><td class="l">每次都出现"范围内未发现问题"的评审行</td><td class="l">通过时不露面</td><td class="l"><span class="lv bad">需改</span></td></tr>
+      <tr><td class="l">修复状态</td><td class="l">Agent 声称修好就显示"已修正"</td><td class="l">复审通过才算关闭</td><td class="l"><span class="lv bad">需改</span></td></tr>
+      <tr><td class="l">交付前修订</td><td class="l">所有发现都交给用户逐条决定</td><td class="l">客观问题自动修订，判断问题交给用户</td><td class="l"><span class="lv mid">调整</span></td></tr>
+      <tr><td class="l">行内修订交互</td><td class="l">原始 / 带标记 / 修订后，逐条接受或拒绝</td><td class="l">沿用，只用于判断类问题</td><td class="l"><span class="lv good">保留</span></td></tr>
+      <tr><td class="l">验收</td><td class="l">可选，不拦截</td><td class="l">可选，产物离开任务时提示一次</td><td class="l"><span class="lv good">保留</span></td></tr>
+      <tr><td class="l">设置开关</td><td class="l"><code>settings.js</code> 有布尔开关，聊天页没有读取</td><td class="l">改为档位：关闭 / 仅交付前 / 标准 / 严格</td><td class="l"><span class="lv info">新增</span></td></tr>
+    </tbody></table></div></figure>
+</section>
+
+<section>
+  <h2><span class="num">9</span>待对齐的问题</h2>
+  <p>原图有 13 处没有定义清楚。其中 P0 的四个问题会直接影响架构，建议先和画图的同学对齐；其余的可以边做边定。</p>
+  <ol class="recs">
+    <li><span class="pbadge p0">P0</span><b>修复次数用完之后怎么办。</b>修订复审 3 次、结果初审 2 次用完之后的走向，原图没有画。本文建议转为 Escalated，交给用户，不阻塞发布。</li>
+    <li><span class="pbadge p0">P0</span><b>修订复审要不要先过初筛。</b>建议存在 Claimed 状态的 Finding 时跳过初筛、强制复审。</li>
+    <li><span class="pbadge p0">P0</span><b>领域分支要汇合回主线。</b>原图中物质、生命、地球三个分支没有连回主 Agent。意图识别应该只装配资源，不分叉主流程。</li>
+    <li><span class="pbadge p0">P0</span><b>审核时主 Agent 是并行还是等待。</b>"不干扰执行"只标在"否"的分支上，这一点直接决定实现复杂度。</li>
+    <li><span class="pbadge p1">P1</span><b>"轮"的口径。</b>clef 每 2–3 轮和触发条件 mod 3 里的"轮"，指的是一次 LLM 调用、一个步骤，还是一轮用户对话？</li>
+    <li><span class="pbadge p1">P1</span><b>warn 的去向。</b>原图里 warn 和 pass 走同一条路，等于被丢掉了。建议累积到结果初审，作为"局限 / 待复核"的候选内容。</li>
+    <li><span class="pbadge p1">P1</span><b>主 Agent 能否申辩。</b>原图只有"修复"一条路，Reviewer 误判时 Agent 只能硬改。</li>
+    <li><span class="pbadge p1">P1</span><b>同一个检查点里，复审和新审核谁先做。</b></li>
+    <li><span class="pbadge p1">P1</span><b>23 号 Binding Form 静默变化放在 A 档还是 B 档。</b>取决于这类变化是否一定会改变用户确认过的约束。</li>
+    <li><span class="pbadge p2">P2</span><b>Pending 一直没被认领怎么办。</b>到下一个检查点时，是重新注入，还是直接计一次未通过？</li>
+    <li><span class="pbadge p2">P2</span><b>冻结上下文的范围。</b>从上一个检查点到现在，还是全量？</li>
+    <li><span class="pbadge p2">P2</span><b>修复次数怎么计。</b>每条 Finding 各 3 次，还是整个任务共 3 次？</li>
+    <li><span class="pbadge p2">P2</span><b>意图标签中途变化时，评审维度清单要不要跟着切换。</b></li>
+  </ol>
+  <p class="note">本文的可靠程度：流程拆解（第 2–4 节）以原图为准，标"新增"或"建议补充"的部分是本文的提议；分档（第 5 节）和阈值参数（第 6 节）是初稿，没有经过评测数据验证。</p>
+</section>
+
+</main>
+
+<script>
+(function () {
+  'use strict';
+  /* ---------- 23 项评审检查：维度、档位、复核方式。表格和摘要里的计数都从这里来 ---------- */
+  var DIM = { req: '需求符合性', cor: '正确性', evi: '证据性', rep: '可复现性' };
+  var ITEMS = [
+    ['01', '交付物或硬约束缺失', 'req', 'b', '规则：交付清单比对'],
+    ['02', '产物生成方法偏离计划', 'req', 'b', '模型：计划对照执行记录'],
+    ['03', '违反历史决定或约束', 'req', 'b', '模型：对照决定记录'],
+    ['04', '交付物结构合规类：表头、定位、证据对齐与置信度合规', 'req', 'c', '规则'],
+    ['05', '回答中的数字或结论与证据矛盾', 'cor', 'a', '规则：数值比对 + 复算'],
+    ['06', '执行方法无法支持结论', 'cor', 'b', '模型：领域评审清单'],
+    ['07', '产物标题与自身数据矛盾', 'cor', 'c', '规则'],
+    ['08', '产物内容与执行记录不一致', 'cor', 'b', '规则：执行日志比对'],
+    ['09', '标签、图例、坐标轴或单位错误', 'cor', 'c', '规则 + 视觉；影响数值时升为 A'],
+    ['10', '持久化图表存在可读性问题', 'cor', 'c', '视觉'],
+    ['11', '使用已经被历史推翻的前提', 'cor', 'a', '模型：对照 Finding 历史'],
+    ['12', '图表类：图表代码审查与视觉模型复核', 'cor', 'b', '代码审查 + 视觉'],
+    ['13', '来源归因与来源正文矛盾', 'evi', 'a', '回查来源原文'],
+    ['14', '伪造引用或 Citation Pointer 注入', 'evi', 'a', '规则：Source Registry 比对'],
+    ['15', '将 Agent 产物冒充外部来源', 'evi', 'a', '规则：来源类型检查'],
+    ['16', '关键来源归因无法确认', 'evi', 'b', '回查来源'],
+    ['17', '用户上传文件缺少认证引用绑定', 'evi', 'c', '规则'],
+    ['18', '特定外部引用检索不到', 'evi', 'b', '回查来源'],
+    ['19', '引用来源区间被截断或省略', 'evi', 'b', '回查来源原文'],
+    ['20', 'Source Registry 或引用扫描不完整', 'evi', 'c', '规则'],
+    ['21', '冒充执行、测试或验证', 'rep', 'a', '规则：执行日志比对'],
+    ['22', '重复已经完成的工作', 'rep', 'c', '规则：调用去重'],
+    ['23', 'Binding Form 静默变化', 'rep', 'a', '规则：表单版本比对（档位待确认）']
+  ];
+  var $ = function (id) { return document.getElementById(id); };
+  var n = { a: 0, b: 0, c: 0 }, prev = '';
+  $('tb-items').innerHTML = ITEMS.map(function (r) {
+    n[r[3]]++;
+    var grp = prev && prev !== r[2] ? ' class="grp"' : ''; prev = r[2];
+    return '<tr' + grp + '><td>' + r[0] + '</td><td class="l">' + r[1] + '</td><td class="l">' + DIM[r[2]] + '</td><td><span class="tier ' + r[3] + '">' + r[3].toUpperCase() + '</span></td><td class="l">' + r[4] + '</td></tr>';
+  }).join('');
+  $('abs-a').textContent = n.a; $('abs-b').textContent = n.b; $('abs-c').textContent = n.c;
+  $('hl-tiers').textContent = n.a + ' / ' + n.b + ' / ' + n.c;
+
+  /* ---------- 流程图：节点和连线都给出明确坐标，颜色只用主题变量 ---------- */
+  function box(x, y, w, h, kind, title, sub, dashed) {
+    var f = kind ? 'var(--k-' + kind + '-f)' : 'var(--surface)', s = kind ? 'var(--k-' + kind + '-s)' : 'var(--ink)';
+    return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="5" style="fill:' + f + ';stroke:' + s + '" stroke-width="1"' + (dashed ? ' stroke-dasharray="4 3"' : '') + '/>'
+      + '<text x="' + (x + w / 2) + '" y="' + (y + h / 2 - 3) + '" font-size="13" text-anchor="middle" style="fill:' + s + ';font-weight:600">' + title + '</text>'
+      + '<text class="sub" x="' + (x + w / 2) + '" y="' + (y + h / 2 + 14) + '" text-anchor="middle">' + sub + '</text>';
+  }
+  function line(d, fail) {
+    return '<path d="' + d + '" style="fill:none;stroke:var(' + (fail ? '--k-fail-s' : '--muted') + ')" stroke-width="1.3"' + (fail ? ' stroke-dasharray="5 3"' : '') + ' marker-end="url(#' + (fail ? 'ahf' : 'ah') + ')"/>';
+  }
+  function label(x, y, t, fail, anchor) {
+    return '<text class="lb' + (fail ? ' f' : '') + '" x="' + x + '" y="' + y + '"' + (anchor ? ' text-anchor="' + anchor + '"' : '') + '>' + t + '</text>';
+  }
+  function svg(w, h, aria, body) {
+    return '<svg class="lg" viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="' + aria + '"><defs>'
+      + '<marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker>'
+      + '<marker id="ahf" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--k-fail-s)"/></marker>'
+      + '</defs>' + body + '</svg>';
+  }
+
+  /* 图 2：检查点内部。三行：检查链 / 继续与注入 / 静默关闭与露面 */
+  $('fig-gate').innerHTML = svg(740, 330, '单个检查点从后台检查到前台露面的处理路径',
+    box(10, 20, 140, 50, 'eval', '候选检查点', 'L0 规则 · 每步都跑')
+    + box(200, 20, 140, 50, 'eval', 'L1 初筛', '值得做完整审核吗')
+    + box(390, 20, 140, 50, 'eval', 'L2 审核', '23 项 · pass/warn/fail')
+    + box(580, 20, 150, 50, 'eval', 'L3 独立复核', '复算 / 回查 / 视觉')
+    + box(200, 140, 140, 50, 'run', '主 Agent 继续', '不产生 Finding')
+    + box(580, 140, 150, 50, 'info', '静默注入 · 自修', '下一检查点复审')
+    + box(360, 260, 140, 50, 'ok', '静默关闭 · 留痕', '可在溯源面板查到')
+    + box(580, 260, 150, 50, 'fail', '评审专家露面', '用户可见')
+    + line('M150 45H198') + line('M340 45H388') + line('M530 45H578') + label(554, 38, 'fail', false, 'middle')
+    + line('M270 70V138') + label(278, 108, '不值得')
+    + line('M460 70V155H342') + label(468, 108, 'pass / warn')
+    + line('M655 70V138') + label(663, 108, '确认')
+    + line('M580 175H430V258') + label(505, 168, '复审通过', false, 'middle')
+    + line('M655 190V258', true) + label(663, 222, 'A 档或 ≥ T', true) + label(663, 238, '且自修未解决', true)
+  );
+
+  /* 图 3：Finding 状态机。虚线框为建议补充 */
+  $('fig-fsm').innerHTML = svg(740, 245, 'Finding 状态变化',
+    box(10, 20, 120, 50, 'eval', '审核 fail', '已通过独立复核')
+    + box(180, 20, 130, 50, '', 'Pending', '入队并注入')
+    + box(370, 20, 130, 50, 'run', 'Claimed', '主 Agent 声称已修')
+    + box(590, 20, 140, 50, 'ok', 'Verified', '复审通过 · 关闭')
+    + box(180, 150, 130, 50, 'info', 'Disputed', '主 Agent 申辩', true)
+    + box(370, 150, 130, 50, 'fail', 'Reflagged', '复审未过 · 计次')
+    + box(590, 150, 140, 50, 'fail', 'Escalated', '交给用户决定', true)
+    + line('M130 45H178') + line('M310 45H368') + label(339, 38, '修复', false, 'middle')
+    + line('M500 45H588') + label(545, 38, '复审通过', false, 'middle')
+    + line('M420 70V148', true) + label(412, 112, '复审未过', true, 'end')
+    + line('M450 150V72') + label(458, 112, '未满 3 次 · 再修')
+    + line('M500 175H588', true) + label(545, 168, '第 3 次未过', true, 'middle')
+    + line('M245 70V148') + label(253, 112, '认为误判')
+    + line('M245 200V225H660V202', true) + label(452, 240, 'Reviewer 坚持', true, 'middle')
+  );
+})();
+</script>
+<script>
+/* =====================================================================
+   report.js — 主题切换 / 中英切换 / 自动目录 + 滚动高亮
+   依赖的 DOM（见 template.html）：
+     #theme-toggle  #lang-toggle（可选）  #toc-toggle  #toc  #toc-nav  #toc-title  #toc-close
+   内容容器：单语时为 <main class="wrap"> 里的 <section>；双语时为 div.lang-zh / div.lang-en
+   localStorage 前缀取 <html data-report-id="...">，默认 "report-ui"
+   主题或语言变化时在 document 上派发 "report:theme" / "report:lang" 事件，图表可据此重绘
+   ===================================================================== */
+(function () {
+  'use strict';
+  var root = document.documentElement, KEY = (root.getAttribute('data-report-id') || 'report-ui') + '-';
+  function get(k) { try { return localStorage.getItem(KEY + k); } catch (e) { return null; } }
+  function set(k, v) { try { localStorage.setItem(KEY + k, v); } catch (e) {} }
+  function isEn() { return root.getAttribute('data-lang') === 'en'; }
+  var bilingual = !!document.querySelector('div.lang-en');
+  var titles = { zh: document.title, en: root.getAttribute('data-title-en') || document.title };
+
+  /* ---- theme ---- */
+  var tbtn = document.getElementById('theme-toggle');
+  function applyTheme(t) {
+    root.setAttribute('data-theme', t);
+    if (tbtn) tbtn.setAttribute('aria-label', t === 'dark' ? (isEn() ? 'Switch to light mode' : '切换到明亮模式') : (isEn() ? 'Switch to dark mode' : '切换到深色模式'));
+  }
+  function fire(n, d) { try { document.dispatchEvent(new CustomEvent(n, { detail: d })); } catch (e) {} }
+  var saved = get('theme');
+  applyTheme(saved || (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  if (tbtn) tbtn.addEventListener('click', function () { var t = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'; applyTheme(t); set('theme', t); fire('report:theme', t); });
+
+  /* ---- copy buttons: <div class="opc-p"><button class="cp">复制</button><pre>…</pre></div> ---- */
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('button.cp'); if (!b || b.hasAttribute('data-custom')) return;
+    var pre = b.parentNode.querySelector('pre'); if (!pre) return;
+    var done = function (t) { b.textContent = t; setTimeout(function () { b.textContent = '复制'; }, 1500); };
+    try { navigator.clipboard.writeText(pre.textContent).then(function () { done('已复制'); }, function () { done('请手动复制'); }); } catch (err) { done('请手动复制'); }
+  });
+
+  /* ---- language (only when the page carries both languages) ---- */
+  var lbtn = document.getElementById('lang-toggle');
+  function applyLang(l) {
+    root.setAttribute('data-lang', l); root.setAttribute('lang', l === 'en' ? 'en' : 'zh-CN');
+    document.title = titles[l];
+    if (lbtn) { lbtn.textContent = l === 'en' ? '中' : 'EN'; lbtn.setAttribute('aria-label', l === 'en' ? '切换到中文' : 'Switch to English'); }
+    applyTheme(root.getAttribute('data-theme') || 'light');
+  }
+  if (bilingual) {
+    applyLang(get('lang') === 'en' ? 'en' : 'zh');
+    if (lbtn) lbtn.addEventListener('click', function () { var l = isEn() ? 'zh' : 'en'; applyLang(l); set('lang', l); fire('report:lang', l); });
+  } else if (lbtn) { lbtn.hidden = true; lbtn.style.display = 'none'; }
+
+  /* ---- table of contents ---- */
+  var toc = document.getElementById('toc'), nav = document.getElementById('toc-nav'),
+      tg = document.getElementById('toc-toggle'), cl = document.getElementById('toc-close'), ttl = document.getElementById('toc-title');
+  if (!toc || !nav || !tg) return;
+  var wide = window.matchMedia('(min-width:1340px)'), links = [], heads = [];
+  function open(v, save) { toc.classList.toggle('open', v); tg.setAttribute('aria-expanded', v ? 'true' : 'false'); if (save) set('toc', v ? '1' : '0'); }
+  function build() {
+    var host = bilingual ? document.querySelector(isEn() ? 'div.lang-en' : 'div.lang-zh') : document.querySelector('main.wrap');
+    if (!host) return;
+    var pre = isEn() ? 'en' : 'zh', html = '<ol>', n = 0; links = []; heads = [];
+    if (ttl) ttl.textContent = isEn() ? 'Contents' : '目录';
+    if (cl) cl.setAttribute('aria-label', isEn() ? 'Close contents' : '关闭目录');
+    host.querySelectorAll('section > h2, section > h3').forEach(function (hd) {
+      if (!hd.id) hd.id = pre + '-s' + (++n);
+      var num = hd.querySelector('.num'), t = hd.textContent.trim(), nm = '';
+      if (num) { nm = num.textContent.trim(); t = t.slice(nm.length).trim(); }
+      else { var m = t.match(/^([A-Z])　(.*)$/); if (m) { nm = m[1]; t = m[2]; } }   // 附录 "A　标题"
+      html += '<li class="' + (hd.tagName === 'H2' ? 'l2' : 'l3') + '"><a href="#' + hd.id + '" data-id="' + hd.id + '"><span class="tn">' + nm + '</span><span>' + t + '</span></a></li>';
+      heads.push(hd);
+    });
+    nav.innerHTML = html + '</ol>'; links = [].slice.call(nav.querySelectorAll('a'));
+    spy();
+  }
+  function spy() {
+    var y = window.scrollY + 80, cur = null;
+    for (var i = 0; i < heads.length; i++) { if (heads[i].getBoundingClientRect().top + window.scrollY <= y) cur = heads[i]; else break; }
+    links.forEach(function (a) {
+      var on = cur && a.getAttribute('data-id') === cur.id; a.classList.toggle('active', !!on);
+      if (on && toc.classList.contains('open')) { var r = a.getBoundingClientRect(), nr = nav.getBoundingClientRect(); if (r.top < nr.top || r.bottom > nr.bottom) a.scrollIntoView({ block: 'nearest' }); }
+    });
+  }
+  nav.addEventListener('click', function (e) {
+    var a = e.target.closest('a'); if (!a) return; e.preventDefault();
+    var el = document.getElementById(a.getAttribute('data-id')); if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    try { history.replaceState(null, '', '#' + el.id); } catch (err) {}
+    if (!wide.matches) open(false, false);
+  });
+  tg.addEventListener('click', function () { open(!toc.classList.contains('open'), wide.matches); });
+  if (cl) cl.addEventListener('click', function () { open(false, wide.matches); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && toc.classList.contains('open') && !wide.matches) open(false, false); });
+  var ticking = false;
+  window.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(function () { spy(); ticking = false; }); } }, { passive: true });
+  new MutationObserver(function (ms) { ms.forEach(function (m) { if (m.attributeName === 'data-lang') build(); }); }).observe(root, { attributes: true });
+  if (wide.addEventListener) wide.addEventListener('change', function () { open(wide.matches && get('toc') !== '0', false); });
+  build();
+  open(wide.matches && get('toc') !== '0', false);
+})();
+
+</script>
+</body>
+</html>

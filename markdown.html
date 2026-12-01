@@ -8,7 +8,7 @@
 <script>try{var t=localStorage.getItem('pm-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="stylesheet" href="assets/vendor/fonts/noto-serif-sc.css">
 <link rel="stylesheet" href="assets/app.css?v=20261116k">
-<link rel="stylesheet" href="assets/chat.css?v=20261117a">
+<link rel="stylesheet" href="assets/chat.css?v=20261129sequencecopy">
 <style>
 /* 本页只负责「规范页」自身的版式；渲染结果的样式全部来自 chat.css 的 .chat .ans */
 html,body{height:auto}
@@ -235,6 +235,10 @@ def loss(x):
 result = gp_minimize(loss, bounds, n_calls=40)
 ```</script>
 
+<script type="text/markdown" id="md-sequence">```sequence
+MNKTIDQVRKGDRKSDLPVRRRPRRSAEETRRDILAKAEELFRERGFNAVAIADIASALNMSPANVFKHF
+```</script>
+
 <script type="text/markdown" id="md-math">目标函数取两项指标的加权和，其中 $w_1 = 0.6$：
 
 $$ L(x) = w_1 · R(x) + w_2 · LER(x) $$</script>
@@ -381,7 +385,7 @@ result = gp_minimize(loss, bounds, n_calls=40)
 [^2]: Gallatin G. M., *Resist blur and line edge roughness*, Proc. SPIE 5754, 2005.
 [^3]: Mack C. A., *Fundamental Principles of Optical Lithography*, Wiley, 2007.</script>
 
-<script src="assets/md.js?v=20261116h"></script>
+<script src="assets/md.js?v=20261129sequencecopy"></script>
 <script>
 (function () {
   function $(s) { return document.querySelector(s); }
@@ -421,6 +425,8 @@ result = gp_minimize(loss, bounds, n_calls=40)
       ['线条', '顶线和底线 1.5px --ink，表头下 1px --ink，没有竖线和行间线'], ['文字', '13px / 1.5；表头 600 不折行'], ['单元格', '表头内边距 5px 8px，正文 4px 8px'], ['对齐', '文字左对齐，数值右对齐并用等宽数字，状态可居中'], ['表题', '位于表格上方并居中，12.5px / --muted，“表 1”加粗；没有表题时不包 figure'], ['表注', '紧跟表格、以“注：”开头，12px / --faint']],
     ['code', '代码块', '带语言名和复制按钮', 'md-code', '```语言　…　```', '<div class="cb-code"><div class="cb-h"> <pre>',
       ['容器', '1px 边框 --line，圆角 8px，上下外边距 8px / 12px'], ['标题栏', '--soft 底，等宽 12px / --muted，左侧语言名，右侧复制按钮'], ['代码', '等宽 12px / 1.6，内边距 8px 10px，不折行'], ['着色', '只分三档：关键字 --accent 600，注释 --faint，其余 --ink']],
+    ['sequence', '蛋白质序列', '在正文中展示可定位、可复制的长序列', 'md-sequence', '```sequence　单字母序列　```', '<div class="cb-code md-sequence"><pre class="md-sequence-grid">',
+      ['写法', '围栏内写单字母序列，保留大小写，输入的空格与换行只用于排版'], ['标题栏', '左侧显示 Sequence，右侧显示序列长度和复制入口'], ['编号', '从 1 开始，每 10 位一组。数字位于组上方，标记该组起始位点'], ['换行', '每行最多 6 组，随列宽整组换行'], ['复制', '沿用代码块的复制图标，悬停或键盘聚焦时显示，触屏常显。复制连续字符']],
     ['math', '公式', '行内与独立成行', 'md-math', '$行内$　$$独立成行$$', '<span class="eq-i">　<p class="eq">',
       ['独立公式', '居中，衬线斜体 15.5px，上 6px 下 12px'], ['行内公式', '衬线斜体，不折行']],
     ['img', '图片', '独占一行时带图注', 'md-img', '![替代文字](地址 "图注")', '<figure class="fg md-fig"><img> <figcaption>',

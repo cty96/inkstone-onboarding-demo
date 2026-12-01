@@ -8,8 +8,7 @@
 (function () {
   var GRID = 18, HALF = 9, DUR = 1500, FPS_MS = 33;
   var host, cv, ctx, logo = null, logoReady = false, raf = 0, w = 0, h = 0, dpr = 1, field = null, logoPts = [], L = null;
-  var t0 = 0, last = 0, sparks = [], nextSpark = 0, ink = '#7A8394', accent = '#1554A8';
-  var paused = false;
+  var t0 = 0, last = 0, sparks = [], nextSpark = 0, ink = '#7A8394', accent = '#1554A8', logoMask = null;
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function init() {
@@ -18,9 +17,10 @@
     host.insertBefore(cv, host.firstChild); ctx = cv.getContext('2d');
     var img = new Image();
     img.onload = function () { logo = img; logoReady = true; field = null; if (!raf) still(); };
+    img.onerror = function () { logoReady = false; field = null; if (!raf) still(); };
     img.src = 'assets/favicon.svg';
     if (window.ResizeObserver) new ResizeObserver(function () { field = null; if (!raf) still(); }).observe(host);
-    var recolor = function () { readColors(); if (!raf) still(); };
+    var recolor = function () { readColors(); field = null; if (!raf) still(); };
     new MutationObserver(recolor).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', recolor);
     document.addEventListener('visibilitychange', function () { if (document.hidden) stop(); else if (host && !host.hidden) loop(true); });
@@ -32,6 +32,19 @@
     ink = cs.getPropertyValue('--faint').trim() || ink; accent = cs.getPropertyValue('--accent').trim() || accent;
   }
   function smooth(a, b, x) { var t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
+
+  /* file:// 下 SVG 可能无法读取像素。用合成遮罩画同一张头像，无需读取画布。 */
+  function maskedLogo(size, left, top) {
+    var canvas = document.createElement('canvas'), c = canvas.getContext('2d');
+    canvas.width = Math.ceil(size * dpr); canvas.height = Math.ceil(size * dpr);
+    c.scale(dpr, dpr); c.fillStyle = ink;
+    for (var y = 0; y < size; y += HALF) for (var x = 0; x < size; x += HALF) {
+      c.beginPath(); c.arc(x, y, 1.2, 0, Math.PI * 2); c.fill();
+    }
+    c.globalCompositeOperation = 'destination-in';
+    c.translate(size, 0); c.scale(-1, 1); c.drawImage(logo, 0, 0, size, size);
+    return { canvas: canvas, x: left, y: top, size: size };
+  }
 
   /* 计算所有点：位置、静止时的不透明度与半径、是否属于头像 */
   function build() {
@@ -47,7 +60,7 @@
         rx = (b.right - b.left) / 2 + 40; ry = (b.bottom - a.top) / 2 + 30; }
     }
     // 头像点阵：右下角，与底纹同一网格；favicon 的 viewBox 为正方形，左右镜像后脸朝左
-    L = null;
+    L = null; logoMask = null;
     if (logoReady) {
       // 尺寸：默认约视口高 38%；右侧或下方空间不够时缩小，小于 200px 就不画，避免被留白切成碎片
       var mr = Math.max(48, w * 0.05), mb = Math.max(40, h * 0.05);
@@ -65,12 +78,16 @@
       if (ls >= 200) {
         var oc = document.createElement('canvas'); oc.width = oc.height = n * S;
         var ox = oc.getContext('2d'); ox.translate(oc.width - S / 2, S / 2); ox.scale(-1, 1); ox.drawImage(logo, 0, 0, ls / HALF * S, ls / HALF * S);
-        var px = ox.getImageData(0, 0, oc.width, oc.height).data;
-        L = { gx: gx0, gy: gy0, n: n, cov: new Float32Array(n * n), x0: gx0 * GRID + HALF, y0: gy0 * GRID + HALF, size: ls };
-        for (var j = 0; j < n; j++) for (var i = 0; i < n; i++) {
-          var sum = 0;
-          for (var v = 0; v < S; v++) for (var u = 0; u < S; u++) sum += px[(((j * S + v) * oc.width) + i * S + u) * 4 + 3];
-          L.cov[j * n + i] = sum / (S * S * 255);
+        try {
+          var px = ox.getImageData(0, 0, oc.width, oc.height).data;
+          L = { gx: gx0, gy: gy0, n: n, cov: new Float32Array(n * n), x0: gx0 * GRID + HALF, y0: gy0 * GRID + HALF, size: ls };
+          for (var j = 0; j < n; j++) for (var i = 0; i < n; i++) {
+            var sum = 0;
+            for (var v = 0; v < S; v++) for (var u = 0; u < S; u++) sum += px[(((j * S + v) * oc.width) + i * S + u) * 4 + 3];
+            L.cov[j * n + i] = sum / (S * S * 255);
+          }
+        } catch (error) {
+          L = null; logoMask = maskedLogo(ls, ox0, oy0);
         }
       }
     }
@@ -128,6 +145,11 @@
       ctx.globalAlpha = Math.min(1, a);
       ctx.beginPath(); ctx.arc(d.x, d.y, r, 0, 6.2832); ctx.fill();
     }
+    if (logoMask) {
+      var revealLogo = entering ? smooth(-40, 120, front(logoMask.x + logoMask.size / 2, p) - logoMask.y - logoMask.size / 2) : 1;
+      ctx.globalAlpha = 0.24 * revealLogo;
+      ctx.drawImage(logoMask.canvas, logoMask.x, logoMask.y, logoMask.size, logoMask.size);
+    }
     // 随机点亮：头像里的零星点用强调色亮起再熄灭
     if (ambient && sparks.length) {
       ctx.fillStyle = accent;
@@ -163,11 +185,11 @@
   function stop() { cancelAnimationFrame(raf); raf = 0; }
   /* 主循环：先播进入动画，再转入常驻动态 */
   function loop(skipIntro) {
-    stop(); if (!host || host.hidden || paused) return;
+    stop(); if (!host || host.hidden) return;
     if (reduce) { paint(1); return; }
     var start = performance.now(); if (skipIntro) start -= DUR; if (!t0) t0 = start;
     (function step(now) {
-      if (!host || host.hidden || document.hidden || paused) { raf = 0; return; }
+      if (!host || host.hidden || document.hidden) { raf = 0; return; }
       raf = requestAnimationFrame(step);
       var p = Math.min(1, (now - start) / DUR);
       if (p >= 1 && now - last < FPS_MS) return;   // 常驻阶段约 30 帧/秒
@@ -178,11 +200,10 @@
     })(start);
   }
 
-  function still() { if (host && !host.hidden) { if (reduce || paused) paint(1); else if (!raf) loop(true); } }
-  function play() { if (!host || host.hidden) return; field = null; if (paused) still(); else loop(false); }
+  function still() { if (host && !host.hidden) { if (reduce) paint(1); else if (!raf) loop(true); } }
+  function play() { if (!host || host.hidden) return; field = null; loop(false); }
 
   window.DOTFIELD = { play: play, still: still, stop: stop,
-    pause: function () { paused = true; stop(); }, resume: function () { paused = false; still(); },
     frame: function (p, s) { stop(); if (s != null) tickSparks(s); paint(p, s); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

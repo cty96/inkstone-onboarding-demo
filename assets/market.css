@@ -55,6 +55,7 @@
 .sk-card .hd{display:flex;align-items:flex-start;gap:10px}
 .sk-card .tt{flex:1;min-width:0}
 .sk-card .zh{font-weight:600;font-size:15.5px;line-height:1.35;display:flex;align-items:center;gap:6px}
+.skill-beta{display:inline-flex;align-items:center;flex:none;min-height:16px;padding:0 5px;border-radius:4px;background:var(--soft);color:var(--muted);font-size:10.5px;font-weight:500;line-height:1;white-space:nowrap}
 .sk-card .en{font-family:var(--mono);font-size:11.5px;color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:1px}
 .star{font-size:11px;font-weight:600;color:var(--warn);background:var(--warn-soft);border-radius:4px;padding:0 5px;line-height:1.6;flex:none}
 .sk-card .task{margin:10px 0 0;font-size:13px;color:var(--ink);line-height:1.6;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -65,11 +66,8 @@
 .bd.gain{background:var(--pos-soft);color:var(--pos);font-weight:600}
 .bd.ok{background:var(--soft);color:var(--muted)}
 .bd.key{background:var(--warn-soft);color:var(--warn)}
-.bd.scp{background:var(--accent-soft);color:var(--accent)}
 .bd.risk{background:var(--bad-soft);color:var(--bad)}
 .bd.net{background:var(--soft);color:var(--muted)}
-.bd .tag{font-size:10px;font-weight:700;letter-spacing:.03em;padding:0 4px;border-radius:3px;background:color-mix(in srgb,currentColor 14%,transparent);line-height:1.5}
-.bd .st{opacity:.85}
 .sk-card .ft{display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:12px}
 .sk-card .alt{font-size:12px;color:var(--faint)}
 .sk-card .alt:hover{color:var(--accent)}
@@ -99,15 +97,13 @@ mark{background:color-mix(in srgb,var(--warn) 22%,transparent);color:inherit;bor
 .scp-card .st{display:flex;gap:14px;margin-top:8px;font-size:12px;color:var(--muted)}
 .scp-card .st b{color:var(--ink);font-size:13.5px}
 .scp-card.off{opacity:.62}
-details.fold{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:10px 14px}
-details.fold summary{cursor:pointer;font-size:13.5px;color:var(--muted)}
-details.fold .conn{margin-top:12px}
 
 /* ---------- 详情抽屉 ---------- */
 .dw{position:fixed;top:0;right:0;bottom:0;width:min(520px,100vw);z-index:30;background:var(--bg);border-left:1px solid var(--line);box-shadow:-10px 0 30px rgba(0,0,0,.10);transform:translateX(104%);transition:transform .22s ease;display:flex;flex-direction:column}
 .dw.open{transform:none}
 .dw-h{display:flex;gap:12px;align-items:flex-start;padding:18px 20px 12px;border-bottom:1px solid var(--line)}
 .dw-h .zh{font-size:19px;font-weight:700;line-height:1.35}
+.dw-h .skill-beta{margin-inline-start:6px;vertical-align:middle}
 .dw-h .en{font-family:var(--mono);font-size:12px;color:var(--faint);margin-top:2px}
 .dw-x{margin-left:auto;border:0;background:none;cursor:pointer;color:var(--muted);width:30px;height:30px;border-radius:7px}
 .dw-x:hover{background:var(--hover)}
@@ -174,7 +170,6 @@ div..risk{background:var(--warn-soft);color:var(--warn);border-radius:8px;paddin
 .qbox{border-width:1px;border-radius:12px;padding:2px 8px 2px 14px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
 .qbox input{font-size:15px;padding:11px 0}
 .qbox svg{width:18px;height:18px}
-.kbd{font-family:var(--mono);font-size:11px;color:var(--faint);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 6px;line-height:18px}
 .chips{flex-wrap:nowrap;overflow-x:auto;gap:6px;margin:10px 0 0;padding-bottom:2px;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 92%,transparent)}
 .chips::-webkit-scrollbar{display:none}
 .chips .lab{flex:none;font-size:12.5px;color:var(--faint);margin-right:2px}
@@ -225,11 +220,25 @@ div..risk{background:var(--warn-soft);color:var(--warn);border-radius:8px;paddin
 .sk-card .task{margin:10px 0 0;color:var(--muted);font-size:13px;line-height:1.65;min-height:3.3em}
 .sk-card .ft{padding-top:12px;margin-top:auto;gap:6px;align-items:center}
 .sk-card .ft .badges{margin:0;flex:1;min-width:0;flex-wrap:nowrap;overflow:hidden}
+.sk-actions{display:inline-flex;flex:none;align-items:center;gap:4px}
+.sk-more{display:inline-grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:7px;background:none;color:var(--faint);cursor:pointer;opacity:0;pointer-events:none;transition:opacity .12s}
+.sk-more svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.6}
+.sk-card:is(:hover,:focus-within) .sk-more,.sk-more[aria-expanded="true"]{opacity:1;pointer-events:auto}
+.sk-more:hover,.sk-more[aria-expanded="true"]{background:var(--hover);color:var(--ink)}
+.sk-more:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (hover:none){.sk-more{opacity:1;pointer-events:auto}}
+@media (prefers-reduced-motion:reduce){.sk-more{transition:none}}
 .sk-card .more-b{font-size:11.5px;color:var(--faint);flex:none}
 .btn-add{flex:none;display:inline-flex;align-items:center;gap:4px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:3px 10px;font-size:12.5px}
 .btn-add:hover{border-color:var(--ink)}
 .btn-add.added{background:var(--pos-soft);color:var(--pos);border-color:transparent}
+.btn-add[data-use-plugin]:hover{border-color:color-mix(in srgb,var(--pos) 24%,var(--pos-soft))}
+.btn-add[data-use-plugin]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .btn-add svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2}
+.agent-detail-actions .btn-add{min-height:32px;padding:0 12px;font-weight:500}
+.agent-detail-actions .btn-add:not(.added){background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.agent-detail-actions .btn-add:not(.added):hover{opacity:.9}
+.agent-detail-actions .btn-add:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .sk-card .go{position:absolute;top:14px;right:14px;color:var(--faint);opacity:0;transition:opacity .15s}
 .sk-card .go svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8}
 .sk-card:hover .go{opacity:1}
@@ -257,19 +266,23 @@ div..risk{background:var(--warn-soft);color:var(--warn);border-radius:8px;paddin
 @media (max-width:760px){
   .suites{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:80%;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px}
   .suite{scroll-snap-align:start}
-  .kbd{display:none}
 }
 
 /* ================= v3：三类卡片按“是什么”区分 ================= */
-/* 连接器（MCP 服务）：浅灰底、字母标识、紧凑横排——基础设施的观感 */
-.svc-card{display:flex;gap:12px;align-items:flex-start;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer;transition:border-color .15s,background .15s}
-.svc-card:hover{background:var(--bg);border-color:color-mix(in srgb,var(--accent) 40%,var(--line))}
+/* 连接器（MCP 服务）：和其他插件卡共用纸面与边框，领域色只标记图标。 */
+.svc-card{--svc-tint:var(--accent-soft);display:flex;gap:12px;align-items:flex-start;background:linear-gradient(120deg,color-mix(in srgb,var(--svc-tint) 48%,var(--bg)) 0%,var(--bg) 62%);border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.svc-card.c0{--svc-tint:var(--teal-soft)} .svc-card.c1{--svc-tint:var(--violet-soft)} .svc-card.c5{--svc-tint:var(--earth-soft)}
+.svc-card:hover{border-color:color-mix(in srgb,var(--ink) 18%,var(--line));box-shadow:0 6px 18px rgba(0,0,0,.06)}
 .svc-card:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .svc-card.off{opacity:.6}
 .mono{flex:none;width:40px;height:40px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;font-family:var(--sans);font-weight:700;font-size:15px;letter-spacing:-.02em;border:1px solid var(--line);background:var(--bg)}
 .mono.c5{color:var(--earth)} .mono.c0{color:var(--teal)} .mono.c1{color:var(--violet)} .mono.c2{color:var(--accent)}
 .mono.sm{width:28px;height:28px;border-radius:7px;font-size:12px}
-.svc-b{flex:1;min-width:0}
+.svc-icon{border-color:transparent;background:var(--accent-soft)}
+.svc-icon.c0{background:var(--teal-soft)} .svc-icon.c1{background:var(--violet-soft)} .svc-icon.c5{background:var(--earth-soft)}
+.svc-icon svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.svc-icon.sm svg{width:16px;height:16px}
+.svc-b{flex:1;min-width:0;align-self:stretch;display:flex;flex-direction:column}
 .svc-t{display:flex;align-items:center;gap:8px}
 .svc-t .nm{font-weight:600;font-size:14.5px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .svc-b .dm{margin:4px 0 0;color:var(--muted);font-size:12.5px;line-height:1.6;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -282,7 +295,7 @@ div..risk{background:var(--warn-soft);color:var(--warn);border-radius:8px;paddin
 /* 智能体（子智能体）：圆形角色头像、学科色顶边、擅长标签——“一位专家”的观感 */
 .ag2{position:relative;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;padding:16px 16px 12px;background:var(--bg);cursor:pointer;overflow:hidden;transition:box-shadow .15s,border-color .15s}
 .ag2::before{content:'';position:absolute;left:0;right:0;top:0;height:56px;opacity:.9;pointer-events:none}
-.ag2.gen::before{background:linear-gradient(180deg,var(--suite-gen),transparent)}
+.ag2.gen::before,.ag2.earth::before{background:linear-gradient(180deg,var(--suite-gen),transparent)}
 .ag2.bio::before{background:linear-gradient(180deg,var(--suite-bio),transparent)}
 .ag2.mat::before{background:linear-gradient(180deg,var(--suite-mat),transparent)}
 .ag2:hover{box-shadow:0 6px 18px rgba(0,0,0,.07);border-color:color-mix(in srgb,var(--ink) 18%,var(--line))}
@@ -352,9 +365,6 @@ div..risk{background:var(--warn-soft);color:var(--warn);border-radius:8px;paddin
 .kit-done{display:inline-flex;align-items:center;gap:5px;height:34px;font-size:13.5px;color:var(--pos,#2C6B4E)}
 .kit-done svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9}
 .kit-side small{font-size:12px;color:var(--faint);font-variant-numeric:tabular-nums}
-.kit-sec{display:inline-flex;align-items:center;gap:4px;border:0;background:none;padding:0;font-size:12.5px;color:var(--accent);cursor:pointer}
-.kit-sec svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.8}
-.kit-sec:hover{text-decoration:underline;text-underline-offset:2px}
 /* 分组列表：组标题 + 细线分隔的行 */
 .kit-grp{margin-top:26px}
 .kit-grp h2{display:flex;align-items:baseline;gap:10px;margin:0 0 6px;font-size:15px;font-weight:600}
@@ -368,15 +378,16 @@ div..risk{background:var(--warn-soft);color:var(--warn);border-radius:8px;paddin
 .kr .avatar2{flex:none;width:32px;height:32px}
 .kr .avatar2 svg{width:16px;height:16px}
 .kr-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.kr-t b{display:flex;align-items:baseline;gap:8px;font-size:14px;font-weight:500;color:var(--ink);overflow:hidden;white-space:nowrap}
+.kr-t b{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:500;color:var(--ink);overflow:hidden;white-space:nowrap}
 .kr-t b small{font-size:12px;font-weight:400;color:var(--faint);overflow:hidden;text-overflow:ellipsis}
-.kr-t span{font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kr-t .kr-name{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.kr-t > span{font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kr-add{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:66px;height:28px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:var(--bg);font-size:12.5px;color:var(--ink);cursor:pointer;transition:border-color .15s,background .15s}
 .kr-add:hover{border-color:color-mix(in srgb,var(--ink) 30%,var(--line))}
 .kr-add.on{border-color:transparent;background:none;color:var(--faint)}
 .kr-add.on:hover{color:var(--ink)}
 .kr-add svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.9}
-@media (max-width:760px){.kit-head{grid-template-columns:auto minmax(0,1fr)}.kit-side{grid-column:1/-1;align-items:flex-start}.kr-t span{display:none}}
+@media (max-width:760px){.kit-head{grid-template-columns:auto minmax(0,1fr)}.kit-side{grid-column:1/-1;align-items:flex-start}.kr-t > span{display:none}}
 
 /* ---------- 顶栏搜索：在「我的插件」旁，平时 240px，聚焦时展开到 400px；快捷词从下方右对齐弹出 ---------- */
 .sr-only{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -387,7 +398,6 @@ div..risk{background:var(--warn-soft);color:var(--warn);border-radius:8px;paddin
 .tsearch .qbox input{font-size:13.5px;padding:0}
 .tsearch .qbox svg{width:15px;height:15px}
 .tsearch .qbox .clr{padding:2px 8px;font-size:12px}
-.tsearch .kbd{line-height:16px;font-size:10.5px}
 .tsearch .chips{position:absolute;right:0;top:calc(100% + 6px);z-index:20;display:none;flex-wrap:wrap;gap:6px;width:clamp(268px,calc(100vw - 690px),400px);margin:0;padding:10px 12px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);box-shadow:0 10px 28px -10px rgba(16,24,40,.22);overflow:visible;-webkit-mask-image:none;mask-image:none}
 .tsearch .chips .lab{flex:0 0 100%;margin:0 0 2px;font-size:12px;color:var(--faint)}
 .tsearch:focus-within .chips:not([hidden]){display:flex}
@@ -398,7 +408,7 @@ div..risk{background:var(--warn-soft);color:var(--warn);border-radius:8px;paddin
 /* 窄屏：搜索框收成放大镜，聚焦时展开 */
 @media (max-width:900px){
   .tsearch .qbox{width:34px;padding:0 9px;cursor:pointer}
-  .tsearch .qbox input,.tsearch .kbd{opacity:0;width:0}
+  .tsearch .qbox input{opacity:0;width:0}
   .tsearch .qbox:focus-within,.tsearch.has-q .qbox{width:min(320px,calc(100vw - 120px))}
   .tsearch .qbox:focus-within input,.tsearch.has-q .qbox input{opacity:1;width:auto}
   .tsearch .chips{width:min(320px,calc(100vw - 40px))}
@@ -412,32 +422,38 @@ div..risk{background:var(--warn-soft);color:var(--warn);border-radius:8px;paddin
 @media (max-width:760px){.hero-head h1,.hero h1{font-size:21px}}
 
 /* 连接器卡片底部：领域用标签（与智能体「擅长」同款），工具数是灰字，右侧是与技能卡同款的添加按钮；正常状态不标记 */
-.svc-m{align-items:center;gap:8px;margin-top:10px}
-.svc-m .tg{font-size:11.5px;color:var(--muted);border:1px solid var(--line);border-radius:10px;padding:0 8px;line-height:19px;white-space:nowrap;background:var(--bg)}
-.svc-m .cnt{font-size:11.5px;color:var(--faint);font-variant-numeric:tabular-nums}
+.svc-m{align-items:center;flex-wrap:nowrap;gap:8px;margin-top:auto;padding-top:10px}
+.svc-m .tg{min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:11.5px;color:var(--muted);border:1px solid var(--line);border-radius:10px;padding:0 8px;line-height:19px;white-space:nowrap;background:var(--bg)}
+.svc-m .cnt{flex:none;font-size:11.5px;color:var(--faint);font-variant-numeric:tabular-nums;white-space:nowrap}
 .svc-m .btn-add{margin-left:auto}
 .svc-t .dot{margin-left:auto}
 /* 连接器页已按领域分组，卡片里不再重复领域标签 */
 .conn.by-dom .svc-m .tg{display:none}
 
+/* ---------- 趴在套件卡片上的书生：卡片不再裁切溢出（插画自己裁切），头像露出上半截，两只小手搭在卡片上沿 ---------- */
+.suite{overflow:visible}
 .suite .art{overflow:hidden;right:0;border-radius:0 12px 12px 0}
+.peek{position:absolute;right:56px;bottom:calc(100% - 1px);width:52px;height:44px;pointer-events:none;z-index:2}
+.peek-head{position:absolute;inset:0;overflow:hidden}
+.peek-head img{display:block;width:52px;height:52px;margin-top:5px;transform:scaleX(-1);transition:transform .4s cubic-bezier(.3,1.4,.5,1)}
+.paw{position:absolute;bottom:-4px;width:12px;height:8px;border-radius:6px 6px 4px 4px;background:#fff;border:1.2px solid var(--brand-ink);z-index:1}
+.paw.l{left:10px} .paw.r{right:8px}
+.suite:hover .peek-head img{transform:scaleX(-1) translateY(-5px)}
+@media (prefers-reduced-motion:reduce){.peek-head img{transition:none}}
+/* 书生趴在物质科学卡片上：卡片换行时行间距留出头像的高度 */
+.suites{row-gap:50px}
+/* 书生平时很淡、往下缩一点，像卡片插画的一部分；悬停卡片时才变清晰并探出头 */
+.peek{opacity:.28;filter:grayscale(1);transition:opacity .3s ease,filter .3s ease}
+.peek-head img{transform:scaleX(-1) translateY(4px)}
+.suite:hover .peek,.suite:focus-visible .peek{opacity:1;filter:none}
+.suite:hover .peek-head img,.suite:focus-visible .peek-head img{transform:scaleX(-1) translateY(-5px)}
+@media (prefers-reduced-motion:reduce){.peek{transition:none}}
+/* 悬停时多探出一些，露出笑脸：容器加高到 56px，平时头像下沉，悬停上移 10px，头顶不再被裁 */
+.peek{height:56px}
+.peek-head img{margin-top:17px;transform:scaleX(-1) translateY(4px)}
+.suite:hover .peek-head img,.suite:focus-visible .peek-head img{transform:scaleX(-1) translateY(-10px)}
 /* 分组右侧的「全部 xx」链接：弱化为灰色小字 + 小箭头，悬停变深，与产物卡的「查看全部 ›」一致 */
 .sec-row .lnk[data-tab-go]{display:inline-flex;align-items:center;gap:2px;font-size:12.5px;color:var(--muted)}
 .sec-row .lnk[data-tab-go] svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.8;transition:transform .15s}
 .sec-row .lnk[data-tab-go]:hover{color:var(--ink);text-decoration:none}
 .sec-row .lnk[data-tab-go]:hover svg{transform:translateX(2px)}
-
-
-/* 办公技能空态：文档、表格和幻灯片放在渐隐的点阵上。 */
-.soon{position:relative;display:flex;flex-direction:column;align-items:center;padding:34px 16px 44px;text-align:center;isolation:isolate}
-.soon::before{content:"";position:absolute;left:50%;top:6px;width:360px;height:200px;margin-left:-180px;z-index:-1;pointer-events:none;
-  background-image:radial-gradient(circle,color-mix(in srgb,var(--faint) 45%,transparent) 1px,transparent 1.4px);background-size:12px 12px;
-  -webkit-mask-image:radial-gradient(ellipse at 50% 45%,#000 0,transparent 68%);mask-image:radial-gradient(ellipse at 50% 45%,#000 0,transparent 68%)}
-.soon .sn-art{width:200px;height:128px;margin-bottom:12px}
-.soon .sn-tile{fill:var(--bg);stroke:color-mix(in srgb,var(--line) 80%,var(--bg));stroke-width:1.2}
-.soon .sn-ln,.soon .sn-ac{fill:none;stroke:color-mix(in srgb,var(--faint) 30%,var(--bg));stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
-.soon .sn-ac{stroke-width:2.2}
-.soon b{font-size:15px;font-weight:600;color:var(--ink)}
-.soon p{margin:6px 0 16px;font-size:13px;color:var(--muted);max-width:26em}
-.soon .btn-line{color:var(--ink)}
-.soon .btn-line svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.7}

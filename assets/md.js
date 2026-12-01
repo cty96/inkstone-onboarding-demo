@@ -2,7 +2,7 @@
    把模型输出的 Markdown 转成回答区已有的 HTML 结构与类名，样式全部在 chat.css 的 .chat .ans 下：
      标题 h1–h4 · 段落 · 加粗 / 斜体 / 删除线 / 高亮 · 行内代码 · 链接 · 脚注角标
      无序 / 有序 / 嵌套 / 任务列表 · 引用块 · 提示块（> [!NOTE] 等四种）· 分割线
-     代码块（.cb-code，带语言名和复制）· 表格（.tb3 三线表，支持对齐与表注）
+     代码块（.cb-code，带语言名和复制）· 蛋白质序列（```sequence）· 表格（.tb3 三线表，支持对齐与表注）
      图片（figure.fg + 图注）· 图表（```chart，柱状 / 折线）· 公式（$…$ 与 $$…$$）
    用法：el.innerHTML = MD.render(markdownText)
    正式开发可换成 markdown-it / remark 等解析器，只要输出同样的结构与类名即可沿用样式。 */
@@ -42,14 +42,29 @@
   function joinLines(a) { return a.reduce(function (s, l) { if (!s) return l; return s + (/[一-鿿，。；：、！？）」》]$/.test(s) || /^[一-鿿，。；：、！？（「《]/.test(l) ? '' : ' ') + l; }, ''); }
 
   /* ---------- 代码块 ---------- */
-  function codeBlock(lang, src) {
+  function highlightCode(lang, src) {
     var name = LANG[(lang || '').toLowerCase()] || (lang || '文本'), kw = KW[name];
     var body = src.split('\n').map(function (l) {
       var cm = /^(Python|R|Shell|YAML)$/.test(name) ? l.indexOf('#') : /^(JavaScript|TypeScript)$/.test(name) ? l.indexOf('//') : name === 'SQL' ? l.indexOf('--') : -1;
       var c = cm >= 0 ? l.slice(cm) : '', m = esc(cm >= 0 ? l.slice(0, cm) : l);
       return (kw ? m.replace(kw, '<b>$1</b>') : m) + (c ? '<i>' + esc(c) + '</i>' : '');
     }).join('\n');
-    return '<div class="cb-code"><div class="cb-h"><span>' + esc(name) + '</span><span class="cb-r"><button type="button" class="cb-copy" data-md-copy title="复制代码" aria-label="复制代码">' + COPY + '</button></span></div><pre>' + body + '</pre></div>';
+    return { language: name, html: body };
+  }
+  function codeBlock(lang, src) {
+    var code = highlightCode(lang, src);
+    return '<div class="cb-code"><div class="cb-h"><span>' + esc(code.language) + '</span><span class="cb-r"><button type="button" class="cb-copy" data-md-copy title="复制代码" aria-label="复制代码">' + COPY + '</button></span></div><pre>' + code.html + '</pre></div>';
+  }
+  function sequenceBlock(src) {
+    var sequence = src.replace(/\s+/g, '');
+    if (!/^[A-Za-z]+$/.test(sequence)) return codeBlock('sequence', src);
+    // 位点编号由样式显示，pre.textContent 保留可直接复制的原始字母。
+    var groups = sequence.match(/.{1,10}/g).map(function (part) {
+      return '<span class="md-sequence-group"><span class="md-sequence-position" aria-hidden="true"></span>' + part + '</span>';
+    }).join('');
+    return '<div class="cb-code md-sequence"><div class="cb-h"><span>Sequence</span><span class="cb-r"><em>' + sequence.length + ' aa</em>'
+      + '<button type="button" class="cb-copy" data-md-copy title="复制序列" aria-label="复制序列">' + COPY + '<span class="md-copy-status" role="status"></span></button></span></div>'
+      + '<pre class="md-sequence-grid">' + groups + '</pre></div>';
   }
 
   /* ---------- 图表：```chart 里写 JSON，type = bar | line ---------- */
@@ -124,7 +139,8 @@
       if (!l.trim()) { i++; continue; }
       if ((m = l.match(/^(```|~~~)\s*([\w-]*)\s*$/))) {                         // 代码块 / 图表
         var buf = []; i++; while (i < L.length && L[i].trim() !== m[1]) buf.push(L[i++]); i++;
-        out.push(m[2] === 'chart' ? chart(buf.join('\n')) : codeBlock(m[2], buf.join('\n'))); continue;
+        var source = buf.join('\n');
+        out.push(m[2] === 'chart' ? chart(source) : m[2].toLowerCase() === 'sequence' ? sequenceBlock(source) : codeBlock(m[2], source)); continue;
       }
       if (/^\$\$/.test(l)) {                                                    // 公式块
         var eq = [l.replace(/^\$\$/, '')]; if (!/\$\$\s*$/.test(eq[0]) || eq[0].trim() === '') { i++; while (i < L.length && !/\$\$\s*$/.test(L[i])) eq.push(L[i++]); if (i < L.length) eq.push(L[i]); }
@@ -168,7 +184,7 @@
     var ctx = { fns: {}, fnOrder: [] };
     src = String(src || '').replace(/^\[\^([^\]]+)\]:\s+(.*)$/gm, function (m, id, text) { ctx.fns[id] = text; return ''; });   // 脚注定义
     var html = blocks(src, ctx);
-    if (ctx.fnOrder.length) html += '<ol class="md-fns">' + ctx.fnOrder.map(function (id, n) { return '<li data-n="[' + (n + 1) + ']" id="fn-' + esc(id) + '">' + inline(ctx.fns[id] || '', { fns: {}, fnOrder: [] }) + '</li>'; }).join('') + '</ol>';
+    if (ctx.fnOrder.length) html += '<ol class="md-fns">' + ctx.fnOrder.map(function (id, n) { return '<li tabindex="-1" data-n="[' + (n + 1) + ']" id="fn-' + esc(id) + '">' + inline(ctx.fns[id] || '', { fns: {}, fnOrder: [] }) + '</li>'; }).join('') + '</ol>';
     return html;
   }
 
@@ -193,12 +209,28 @@
   });
   document.addEventListener('pointerleave', chartOff); window.addEventListener('scroll', chartOff, true);
 
-  /* 代码块复制 */
-  document.addEventListener('click', function (e) {
+  /* 跳转到本篇文档的脚注，或复制代码块 */
+  var copyTimers = new WeakMap();
+  document.addEventListener('click', async function (e) {
+    var ref = e.target.closest && e.target.closest('.md-fn[data-fn]');
+    if (ref) {
+      var note = ref.closest('.ans')?.querySelector('.md-fns #' + CSS.escape('fn-' + ref.dataset.fn));
+      if (note) { note.focus({ preventScroll: true }); note.scrollIntoView({ block: 'nearest' }); }
+      return;
+    }
     var b = e.target.closest && e.target.closest('[data-md-copy]'); if (!b) return;
-    var pre = b.closest('.cb-code').querySelector('pre'), done = function () { b.classList.add('done'); setTimeout(function () { b.classList.remove('done'); }, 1400); };
-    try { navigator.clipboard.writeText(pre.textContent).then(done, done); } catch (er) { done(); }
+    var pre = b.closest('.cb-code').querySelector('pre'), status = b.querySelector('.md-copy-status');
+    var copied = false;
+    try { await navigator.clipboard.writeText(pre.textContent); copied = true; } catch (ignore) {}
+    clearTimeout(copyTimers.get(b));
+    b.classList.toggle('done', copied);
+    if (status) b.title = status.textContent = copied ? '已复制' : '复制失败';
+    copyTimers.set(b, setTimeout(function () {
+      b.classList.remove('done');
+      if (status) { status.textContent = ''; b.title = b.getAttribute('aria-label'); }
+      copyTimers.delete(b);
+    }, 1400));
   });
 
-  g.MD = { render: render };
+  g.MD = { render: render, highlightCode: highlightCode };
 })(window);

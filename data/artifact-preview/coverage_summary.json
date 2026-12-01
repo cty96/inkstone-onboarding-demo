@@ -1,0 +1,15 @@
+{
+  "period": {
+    "start": 2020,
+    "end": 2024
+  },
+  "records": 1827,
+  "valid_records": 1804,
+  "minimum": {
+    "year": 2021,
+    "coverage_percent": 98.1
+  },
+  "threshold_percent": 95,
+  "passed": true,
+  "data": "simulated"
+}

@@ -1,7 +1,8 @@
 /* chat-demo.js — 对话页的演示脚本（全部为虚构内容，不代表真实检索或计算结果）
    每条脚本是一组高层步骤，由 assets/chat.js 编译成原子事件流后回放：
-   say 过程说明（只讲意图和下一步，不放数值和结论）/ think 思考 / step 步骤组开始 / tool 工具调用 / par 并行调用 / reroute 改道 / confirm 确认点 / endstep 步骤组结束
+   say 旧版旁白（仅用于保持已保存的事件索引）/ turn 新一轮提问 / think 思考 / step 步骤分组 / tool 工具调用 / par 并行调用 / reroute 改道 / confirm 确认点 / endstep 步骤组结束
    answer 最终回答 / artifacts 产物 / done 结束
+   工具若包含 code（name、language、source），展开时展示实际执行的代码。
    tag.src：adapter 按类型适配 / generic 通用兜底 / model 模型摘要 —— 结果标签默认不由模型生成
    文案分三层：sys 只给系统决策用，界面不展示（服务状态、重试、错误类型）；endstep.note 是对研究结果的影响，研究者会看到；
    ref 是来源的资料信息（悬停角标时展示）；ev 是内部编号，界面上的序号按首次引用顺序生成。
@@ -92,18 +93,27 @@
     code3: { name: 'trend_model.py', short: '代码', type: 'code', ic: 'tCode', meta: 'Python', from: ['robust'], body: CODE.trend }
   };
   function fg(id) { return '<div data-embed="' + id + '"></div>'; }
-  function X(id, label) { return '<a class="xref" data-art="' + id + '">' + (label || ARTS[id].short) + '</a>'; }
+  function X(id, label) { return '<a class="xref" role="button" tabindex="0" data-art="' + id + '">' + (label || ARTS[id].short) + '</a>'; }
   function C(id) { return '<a class="cite" data-ev="' + id + '">' + id + '</a>'; }
 
-  /* 参考文献：作者、期刊、DOI 均为虚构（DOI 使用 10.0000 前缀），数据集名称为真实来源 */
+  /* 演示引用链接到实际的数据和论文页面。 */
   var REFS = {
-    R1: { au: 'Lin W, Chen Y, Wu H, et al', title: 'Long-term changes of marine heatwaves in the South China Sea from satellite observations', j: 'J Demo Oceanogr', y: 2019, v: '48(3)', p: '301-316', doi: '10.0000/jdo.2019.0304', tp: 'J', type: '观测研究', quote: 'Marine heatwave days increased significantly over the basin during the satellite era.', tool: 'lit1' },
-    R2: { au: 'Hobbs R, Okafor N, Santos M, et al', title: 'A hierarchical approach to defining marine heatwaves', j: 'Demo Prog Oceanogr', y: 2016, v: '141', p: '227-238', doi: '10.0000/dpo.2016.0141', tp: 'J', type: '方法研究', quote: 'An event is defined as temperatures above the seasonal 90th percentile for at least five days.', tool: 'lit2' },
-    R3: { au: 'Tran D, Pham L, Nguyen K, et al', title: 'ENSO modulation of summer marine heatwaves in the western Pacific marginal seas', j: 'Demo Clim Dyn', y: 2021, v: '57(5)', p: '1402-1419', doi: '10.0000/dcd.2021.0577', tp: 'J', type: '观测研究', quote: 'El Nino years were followed by more frequent heatwaves, but the relationship varied between decades.', tool: 'lit1' },
-    R4: { au: 'Yao S, Zhang Q, Li J, et al', title: 'Air-sea heat flux and ocean advection during extreme warm events in the South China Sea', j: 'Demo Geophys Res Lett', y: 2022, v: '49(8)', p: 'e2022-0815', doi: '10.0000/dgrl.2022.0815', tp: 'J', type: '再分析研究', quote: 'Reduced latent heat loss dominated the onset of most summer events.', tool: 'lit2' },
-    R5: { au: 'Nguyen T, Vo H, Le A', title: 'Sub-surface signatures of South China Sea marine heatwaves', j: 'demoRxiv', y: 2023, v: '', p: '', doi: '10.0000/drx.2023.4410', tp: 'Preprint', type: '预印本', quote: 'Most surface events extended below the mixed layer in the northern basin.', tool: 'lit3' },
-    R6: { au: 'Huang B, Liu C, Freeman E, et al', title: 'Improvements of the daily optimum interpolation sea surface temperature version 2.1', j: 'NOAA OISST Dataset', y: 2021, v: '', p: '', doi: '', tp: 'DS/OL', type: '数据集', tool: 'oisst' },
-    R7: { au: 'ECMWF', title: 'ERA5 hourly data on single levels', j: 'Copernicus Climate Data Store', y: 2023, v: '', p: '', doi: '', tp: 'DS/OL', type: '数据集', tool: 'era5' }
+    R1: { kind: 'paper', au: 'Li Y, Ren G, Wang Q, et al', title: 'Marine Heatwaves in the South China Sea: Tempo-Spatial Pattern and Its Association with Large-Scale Circulation', j: 'Remote Sensing', y: 2022, v: '14(22)', p: '5829', doi: '10.3390/rs14225829', tp: 'J', type: '观测研究', url: 'https://www.mdpi.com/2072-4292/14/22/5829', tool: 'lit1',
+      excerpt: '研究基于卫星海表温度资料分析了 1982—2020 年南海暖季海洋热浪。2010 年以来，热浪发生得更频繁、持续时间更长，严重程度也有所增加。（节译）' },
+    R2: { kind: 'paper', au: 'Hobday A J, Alexander L V, Perkins S E, et al', title: 'A hierarchical approach to defining marine heatwaves', j: 'Progress in Oceanography', y: 2016, v: '141', p: '227-238', doi: '10.1016/j.pocean.2015.12.014', tp: 'J', type: '方法研究', url: 'https://pure.uhi.ac.uk/en/publications/a-hierarchical-approach-to-defining-marine-heatwaves/', tool: 'lit2',
+      excerpt: '研究建议用 30 年基准期的第 90 百分位数设定阈值，并将连续至少 5 天超过该阈值的暖事件定义为海洋热浪。（节译）' },
+    R3: { kind: 'paper', au: '彭晓萌, 于溢, 马文涛, 等', title: '南海海洋热浪面积特征及其影响因素研究', j: '海洋学研究', y: 2024, v: '42(4)', p: '21-33', doi: '10.3969/j.issn.1001-909X.2024.04.003', tp: 'J', type: '观测研究', url: 'https://hyxyj.sio.org.cn/CN/10.3969/j.issn.1001-909X.2024.04.003', tool: 'lit1',
+      excerpt: '厄尔尼诺时期Ⅲ类海洋热浪事件持续时间比拉尼娜时期长2 d。' },
+    R4: { kind: 'paper', au: 'Xie B, Sun H, Liu T, et al', title: 'Formation of record-breaking 2015/2016 winter marine heatwave in the northwest South China Sea', j: 'Frontiers in Marine Science', y: 2025, v: '12', p: '1671389', doi: '10.3389/fmars.2025.1671389', tp: 'J', type: '再分析研究', url: 'https://www.frontiersin.org/journals/marine-science/articles/10.3389/fmars.2025.1671389/full', tool: 'lit2',
+      excerpt: '研究分析了南海西北部的冬季海洋热浪，指出减弱的季风、上层海洋环流和中尺度涡旋参与了极端事件的形成与增强。（节译）' },
+    R5: { kind: 'paper', au: 'Gao F, Liu C, Zhai F, et al', title: 'The spatiotemporal characteristics and driving mechanisms of subsurface marine heatwaves in the Xisha Region', j: 'Frontiers in Marine Science', y: 2024, v: '11', p: '1399096', doi: '10.3389/fmars.2024.1399096', tp: 'J', type: '再分析研究', url: 'https://www.frontiersin.org/journals/marine-science/articles/10.3389/fmars.2024.1399096/full', tool: 'lit3',
+      excerpt: '研究用 1992—2021 年的 ECCO2 温度资料分析西沙海域的次表层热浪，发现其强度在约 100 米深处达到峰值。（节译）' },
+    R6: { kind: 'web', title: 'Optimum Interpolation Sea Surface Temperature (OISST)', site: 'NOAA 国家环境信息中心', url: 'https://www.ncei.noaa.gov/products/optimum-interpolation-sst', tp: 'DS/OL', type: '数据集', tool: 'oisst',
+      excerpt: 'NOAA 将卫星、船舶、浮标和 Argo 的海表温度观测整合到全球 0.25° 网格，每日更新。网格空缺通过插值补齐，卫星和船舶观测以浮标观测为参照，减少不同观测平台之间的偏差。2.1 版改进了 2016 年以来数据的质量，并提供温度距平及误差估计等配套数据。（节译）' },
+    R7: { kind: 'web', title: 'ERA5 hourly data on single levels from 1940 to present', site: 'Copernicus Climate Data Store', url: 'https://cds.climate.copernicus.eu/datasets/reanalysis-era5-single-levels?tab=overview', tp: 'DS/OL', type: '数据集', tool: 'era5',
+      excerpt: 'ECMWF 的第五代全球再分析数据集，自 1940 年起提供大气、陆面和海浪等变量的逐小时估计。（节译）' },
+    R8: { kind: 'paper', au: 'Oliver E C J, Donat M G, Burrows M T, et al', title: 'Longer and more frequent marine heatwaves over the past century', j: 'Nature Communications', y: 2018, v: '9(1)', doi: '10.1038/s41467-018-03732-9', tp: 'J', site: 'NOAA 文献库', url: 'https://repository.library.noaa.gov/view/noaa/64806',
+      excerpt: '研究利用卫星与现场观测等温度记录，估计 1925 至 2016 年间全球海洋热浪的频次和持续时间分别增加了 34% 和 17%。（节译）' }
   };
 
   ARTS.hba1 = { thumb: 'data/thumbs/hba1.webp', name: 'hba1_esmfold.pdb', short: '结构', type: 'struct', ic: 'atom', meta: '1 条链 · 142 aa', from: ['esm'],
@@ -126,23 +136,22 @@
     { k: 'say', text: '先了解项目约定，再拟定研究计划。' },
     { k: 'step', id: 's0', title: '明确研究范围' },
     { k: 'tool', ...T('agent', 'explore', '探索专家', '只读查看项目文件', 22, 1500, '3 个文件', '确认项目里已有的定义、区域和时段', '项目约定：区域 4–24°N、105–122°E；时段 1990–2023；海洋热浪采用 90 百分位、持续 5 天的定义。', { task: '查看项目文件，找出已有的研究约定', kids: [T('code', 'exp1', '读取项目说明', 'README.md', 1, 200, '已读取', '读取项目约定', '找到研究区域和时段。'), T('code', 'exp2', '读取数据清单', 'data_manifest.yaml', 1, 200, '已读取', '确认已有数据', '项目中没有现成的海温数据，需要下载。')] }) },
+    { k: 'review', id: 'g1', gate: '阶段评审', short: '计划', secs: 8, checks: ['计划适配', '数据覆盖'],  checked: '研究问题、计划步骤和数据覆盖', unchecked: '尚无结果，不检查数值和结论' },
     { k: 'endstep', id: 's0', sum: '南海 · 1990–2023' },
-    { k: 'confirm', id: 'cplan', level: 'always', risk: '研究方案', title: '确认研究计划', why: '计划分五步：系统检索文献；获取海温与再分析数据；识别海洋热浪并估计趋势；分析与 ENSO 的关系；对比已发表结果并撰写报告。', plan: ['系统检索并筛选文献', '获取和质控观测与再分析数据', '识别海洋热浪，估计长期趋势和空间分布', '分析与 ENSO 的关系', '对比已发表结果，撰写报告'], cost: '预计 3–4 小时', yes: '按计划开始', no: '先不执行', yesText: '你确认了研究计划', noText: '你暂停了研究计划' },
-    { k: 'review', id: 'g1', gate: '计划后检查', short: '计划', secs: 8, checks: ['计划适配', '数据覆盖'], checked: '研究问题、计划步骤和数据覆盖', unchecked: '尚无结果，不检查数值和结论' },
     { k: 'think', secs: 4, text: '计划通过。先做文献部分：三个来源可以同时查，去重后交给地球科学专家按纳入标准筛选。' },
     { k: 'say', text: '先做系统检索：同时查三个文献来源，去重后由地球科学专家按纳入标准筛选。' },
-    { k: 'step', id: 's1', title: '文献系统检索与筛选' },
+    { k: 'step', id: 's1', title: '检索并筛选相关文献' },
     { k: 'par', tools: [
-      T('mcp', 'lit1', 'Sciverse', 'marine heatwave · South China Sea', 18, 1500, '341 篇', '检索主要期刊论文', '<ul class="res-list"><li><b>' + REFS.R1.title + '</b><span>' + REFS.R1.au + ' · <i>' + REFS.R1.j + '</i> · 2019</span></li><li><b>' + REFS.R3.title + '</b><span>' + REFS.R3.au + ' · <i>' + REFS.R3.j + '</i> · 2021</span></li></ul><p class="tnote">预览 2 篇，共 341 篇。</p>'),
-      T('mcp', 'lit2', 'Scholar-KG', '多学科补充检索', 12, 1100, '214 篇', '补充定义、方法和机制研究', '<ul class="res-list"><li><b>' + REFS.R2.title + '</b><span>' + REFS.R2.au + ' · <i>' + REFS.R2.j + '</i> · 2016</span></li><li><b>' + REFS.R4.title + '</b><span>' + REFS.R4.au + ' · <i>' + REFS.R4.j + '</i> · 2022</span></li></ul><p class="tnote">预览 2 篇，共 214 篇。</p>'),
-      T('mcp', 'lit3', 'SciGraph-Earth', '海洋热浪 · 南海', 9, 800, '113 篇', '从地球科学知识图谱补充文献与预印本', '<ul class="res-list"><li><b>' + REFS.R5.title + '</b><span>' + REFS.R5.au + ' · <i>' + REFS.R5.j + '</i> · 2023 · 预印本</span></li></ul><p class="tnote">预览 1 篇，共 113 篇。</p>')
+      T('mcp', 'lit1', 'Sciverse', 'marine heatwave · South China Sea', 18, 1500, '341 篇', '检索主要期刊论文', '<ul class="res-list"><li><b>' + REFS.R1.title + '</b><span>' + REFS.R1.au + ' · <i>' + REFS.R1.j + '</i> · ' + REFS.R1.y + '</span></li><li><b>' + REFS.R3.title + '</b><span>' + REFS.R3.au + ' · <i>' + REFS.R3.j + '</i> · ' + REFS.R3.y + '</span></li></ul><p class="tnote">预览 2 篇，共 341 篇。</p>'),
+      T('mcp', 'lit2', 'Scholar-KG', '多学科补充检索', 12, 1100, '214 篇', '补充定义、方法和机制研究', '<ul class="res-list"><li><b>' + REFS.R2.title + '</b><span>' + REFS.R2.au + ' · <i>' + REFS.R2.j + '</i> · ' + REFS.R2.y + '</span></li><li><b>' + REFS.R4.title + '</b><span>' + REFS.R4.au + ' · <i>' + REFS.R4.j + '</i> · ' + REFS.R4.y + '</span></li></ul><p class="tnote">预览 2 篇，共 214 篇。</p>'),
+      T('mcp', 'lit3', 'SciGraph-Earth', '海洋热浪 · 南海', 9, 800, '113 篇', '从地球科学知识图谱补充次表层研究', '<ul class="res-list"><li><b>' + REFS.R5.title + '</b><span>' + REFS.R5.au + ' · <i>' + REFS.R5.j + '</i> · ' + REFS.R5.y + '</span></li></ul><p class="tnote">预览 1 篇，共 113 篇。</p>')
     ] },
     { k: 'tool', ...T('code', 'dedupe', '合并去重', '按 DOI 和规范化标题', 3, 700, '492 篇 · 去重 176', '合并三个来源并去除重复记录', CODE.dedupe + '<p class="tnote">输入 668 条，去除 176 条重复，保留 492 条。</p>', { out: 'code1' }) },
     { k: 'tool', ...T('agent', 'screen', '地球科学专家', '按纳入标准筛选文献', 640, 2600, '纳入 27 篇', '筛选标题摘要和全文，提取研究特征', SVG.prisma + LIT_TB, { task: '按"南海区域、观测或再分析、给出海洋热浪指标"三项标准筛选 492 条记录', out: ['prisma', 'littb'], kids: [T('skill', 'sc1', '文献筛选', '标题和摘要', 300, 300, '保留 61 篇', '排除不相关记录', '排除 431 条，保留 61 篇进入全文评估。'), T('skill', 'sc2', '全文评估', '61 篇', 280, 300, '纳入 27 篇', '评估全文是否符合标准', '排除 34 篇：26 篇无南海分区结果，8 篇为综述。'), T('code', 'sc3', '提取研究特征', '27 篇', 60, 200, '7 项可对比', '提取资料、时段和趋势估计', '7 项研究给出南海趋势及不确定性。')] }) },
     { k: 'endstep', id: 's1', sum: '纳入 27 篇 · 7 项可对比' },
     { k: 'think', secs: 3, text: '文献部分完成。接下来取数据：海温用 OISST，大气和热通量用 ERA5，次表层用 Argo 剖面。' },
     { k: 'say', text: '文献筛选完成。接下来获取海温、大气和次表层数据，并做质量控制。' },
-    { k: 'step', id: 's2', title: '获取与质控数据' },
+    { k: 'step', id: 's2', title: '获取数据并检查质量' },
     { k: 'par', tools: [
       T('mcp', 'oisst', 'AtmSci-Tool', 'OISST v2.1 · 日 · 1990–2023', 780, 1700, '12,418 天', '获取逐日海表温度', '区域 4–24°N、105–122°E，分辨率 0.25°，共 12,418 天。', { out: 'datatb' }),
       T('mcp', 'era5', 'AtmSci-Tool', 'ERA5 · 风场、热通量', 960, 2000, '4 个变量', '获取分析驱动过程所需的再分析资料', '10 米风、潜热、感热和净短波辐射，共 4 个变量。'),
@@ -153,23 +162,23 @@
     { k: 'endstep', id: 's2', sum: '海温和再分析已就绪', note: '未取得次表层数据' },
     { k: 'say', text: '数据已就绪。接下来识别海洋热浪事件，这一步计算量较大，需要先确认。' },
     { k: 'step', id: 's3', title: '识别海洋热浪' },
-    { k: 'confirm', id: 'cgpu', level: 'always', risk: '占用机时', title: '提交集群计算', why: '逐格点计算 34 年的阈值和事件，用于得到趋势的空间分布。', cost: '预计 40 分钟 · 约 6 核时', yes: '确认提交', no: '只算区域平均', yesText: '你确认提交集群计算', noText: '你选择只算区域平均' },
+    { k: 'legacy_confirmation' }, // 保留旧演示确认卡的事件位置，以便恢复已保存的进度。
     { k: 'tool', ...T('agent', 'detect', 'EarthLink', '区域平均与逐格点识别', 2400, 2800, '趋势 ' + F1 + ' 天/十年', '按统一定义识别事件，得到时间和季节变化', SVG.series + EVENT_TB, { task: '用 90 百分位、持续 5 天的定义识别事件，输出逐年、逐月和逐格点结果', out: ['series', 'hov', 'eventtb', 'code2'], kids: [T('code', 'd1', '运行事件识别', 'detect_mhw.py', 1200, 400, '1,126 次事件', '识别逐格点事件', CODE.detect), T('code', 'd2', '统计逐年逐月日数', '区域平均', 300, 300, '34 年 · 12 月', '汇总时间变化', SVG.hov)] }) },
     { k: 'tool', ...T('code', 'spatial', '计算趋势空间分布', '逐格点线性趋势', 340, 900, '北部增幅更大', '查看趋势的空间差异', SVG.grid, { out: 'grid' }) },
     { k: 'endstep', id: 's3', sum: '趋势 ' + F1 + ' 天/十年 · 北部增幅更大' },
     { k: 'think', secs: 3, text: '趋势很明显。接下来去掉趋势，看年际变化和 ENSO 的关系，并对统计结论做一次审计。' },
     { k: 'say', text: '接下来由数学专家分析年际变化与 ENSO 的关系，并审计统计结论。' },
-    { k: 'step', id: 's4', title: '趋势与驱动分析' },
+    { k: 'step', id: 's4', title: '分析趋势及其与 ENSO 的关系' },
     { k: 'tool', ...T('agent', 'ols', '数学专家', '去趋势后回归分析', 220, 2200, 'r = ' + RS, '分析年际变化与 ENSO 的相关性', SVG.scatter, { task: '去除线性趋势后，估计年热浪日数距平与年平均 ENSO 指数的关系', out: 'scatter', kids: [T('skill', 'o1', 'statsmodels 统计建模', '线性回归', 80, 400, 'R² = ' + R2S + '%', '拟合回归模型', tb3(['参数', '估计值'], [['斜率（天/单位指数）', REG.b.toFixed(1)], ['相关系数 r', RS], ['决定系数 R²', R2S + '%'], ['样本量', '34 年']], '', 1)), T('skill', 'o2', 'AI 统计结论审计', '样本量和置信区间', 60, 300, { t: '1 项需留意', tone: 'warn', src: 'adapter' }, '检查统计结论是否站得住', '样本量足够，但趋势估计没有考虑序列自相关，置信区间可能偏窄。')] }) },
     { k: 'endstep', id: 's4', sum: 'r = ' + RS + ' · R² = ' + R2S + '%' },
-    { k: 'review', id: 'g2', gate: '关键计算后检查', short: '计算', secs: 12, checks: ['方法记录', '统计假设'],
-      findings: [{ id: 'f1', sev: 'mid', title: '趋势的置信区间可能偏窄', why: '年序列存在自相关，普通最小二乘的区间会偏窄，不足以支持"显著增加"的强度表述。', art: 'series' }],
+    { k: 'review', id: 'g2', gate: '阶段评审', short: '计算', secs: 12, checks: ['方法记录', '统计假设'],
+      findings: [{ id: 'f1', sev: 'mid', reviewKind: 'notice', title: '趋势的置信区间可能偏窄', why: '普通最小二乘估计未考虑年序列的自相关，趋势的置信区间可能偏窄。', art: 'series' }],
       checked: '方法记录、统计假设和样本量', unchecked: '驱动过程的物理解释' },
     { k: 'think', secs: 3, text: '这个意见成立。用 Newey-West 稳健标准误重新估计趋势区间，把结果作为新证据。' },
     { k: 'say', text: '评审专家指出趋势区间可能偏窄。我用稳健标准误重新估计，再继续。' },
     { k: 'step', id: 's4b', title: '修正评审发现' },
     { k: 'tool', ...T('skill', 'robust', 'statsmodels 统计建模', 'Newey-West 稳健标准误', 30, 1000, F1 + '（' + LO1 + '–' + HI1 + '）', '回应评审发现，修正趋势的置信区间', CODE.trend + tb3(['估计方式', '趋势（天/十年）', '95% CI'], [['普通最小二乘', F1, (TREND10 - TREND_CI).toFixed(1) + '–' + (TREND10 + TREND_CI).toFixed(1)], ['Newey-West', F1, LO1 + '–' + HI1]], '', 1), { out: 'code3' }) },
-    { k: 'endstep', id: 's4b', sum: '区间已修正为 ' + LO1 + '–' + HI1 },
+    { k: 'endstep', id: 's4b', sum: '区间更新为 ' + LO1 + '–' + HI1 },
     { k: 'review_fix', id: 'g2', finding: 'f1', tool: 'robust', text: '已改用稳健标准误，趋势 ' + F1 + ' 天/十年，95% CI ' + LO1 + '–' + HI1 + '。' },
     { k: 'say', text: '接下来把本研究的趋势和已发表结果放在一起对比。' },
     { k: 'step', id: 's5', title: '对比已发表结果' },
@@ -184,18 +193,18 @@
     ] },
     { k: 'tool', ...T('code', 'write', '撰写综述报告', 'report.pdf', 180, 1800, '9 页', '生成论文体报告', '报告已生成，共 9 页。', { live: '生成中', out: 'report' }) },
     { k: 'endstep', id: 's6', sum: '报告 9 页 · 6 张图 · 3 张表' },
-    { k: 'step', id: 's7', title: '结构与分子示例（演示产物）' },
+    { k: 'tool_request', id: 'esm' },
     { k: 'tool', ...T('mcp', 'esm', 'ESMFold', 'HBA1 · 单链结构预测', 14, 1800, 'pLDDT 94.7', '演示：生成一份蛋白质结构文件', '<p>预测完成：1 条链，142 个残基，平均 pLDDT 94.7。</p>', { out: ['hba1'] }) },
     { k: 'tool', ...T('mcp', 'heme', 'RCSB 化学组分', 'HEM · 理想坐标', 1, 500, '73 个原子', '演示：取得一份小分子三维坐标', '<p>血红素，含 1 个铁原子，73 个原子（含氢）。</p>', { out: ['heme', 'surf'] }) },
-    { k: 'endstep', id: 's7', sum: '1 个结构 · 1 个分子' },
+    { k: 'endstep', id: 's7' },
     { k: 'think', secs: 2, text: '报告已生成。回答要把结论、依据和局限都讲清楚，并放上关键图表。' },
-    { k: 'answer', html:
+    { k: 'answer', stream: true, html:
       '<div class="ans-lead"><h3>主要结论</h3><ul>'
       + '<li>1990–2023 年，南海海洋热浪日数明显增加，趋势为 <span class="rev" data-rev="r1"><del>' + DRAFT_TREND + '</del><ins>' + F1 + '</ins></span> 天/十年（95% CI ' + LO1 + '–' + HI1 + '，' + X('series') + '）。</li>'
       + '<li>增幅在北部海域更大（' + X('grid') + '），事件主要集中在夏季（' + X('hov') + '）。</li>'
       + '<li>去除趋势后，年际变化与 ENSO 正相关（r = ' + RS + '），但现有分析不能确定因果。</li>'
       + '<li>未取得 Argo 剖面，结论仅限于海表。</li></ul></div>'
-      + '<h3>1　长期趋势</h3><p>已有观测研究报告南海热浪日数在增加' + C('R1') + '。本研究按逐日 90 百分位阈值、持续至少 5 天的定义' + C('R2') + '识别事件，区域平均的年热浪日数同样呈明显上升（' + X('series') + '）。后 17 年的年均日数约为前 17 年的 ' + (M2 / M1).toFixed(1) + ' 倍（' + X('eventtb') + '）。</p>'
+      + '<h3>1　长期趋势</h3><p>已有观测研究发现，南海暖季海洋热浪更频繁、持续更久' + C('R1') + '。本研究按逐日 90 百分位阈值、持续至少 5 天的定义' + C('R2') + '识别事件，区域平均的年热浪日数同样呈明显上升（' + X('series') + '）。后 17 年的年均日数约为前 17 年的 ' + (M2 / M1).toFixed(1) + ' 倍（' + X('eventtb') + '）。</p>'
       + fg('eventtb')
       + '<h3>2　空间和季节分布</h3><p>趋势的空间差异明显，北部海域的增幅大于南部（' + X('grid') + '）。从季节看，热浪日数集中在 6–9 月，近年的高值更加集中（' + X('hov') + '）。</p>'
       + '<div class="embed-row">' + fg('grid') + fg('hov') + '</div>'
@@ -203,41 +212,90 @@
       + '<p class="eq">D<sub>t</sub> = β<sub>0</sub> + β<sub>1</sub> · ENSO<sub>t</sub> + ε<sub>t</sub></p>'
       + '<p>斜率 β<sub>1</sub> 为 ' + REG.b.toFixed(1) + ' 天/单位指数（95% CI ' + (REG.b - 1.96 * REG.se).toFixed(1) + '–' + (REG.b + 1.96 * REG.se).toFixed(1) + '），相关系数 r = ' + RS + '（' + X('scatter') + '）。<span class="rev" data-rev="r2"><del>ENSO 是年际变化的主要驱动因素</del><ins>ENSO 可解释约 ' + R2S + '% 的年际方差，但相关分析不能确定因果，其余变化的来源有待过程分析</ins></span>' + C('R3') + C('R4') + '。</p>'
       + fg('scatter')
-      + '<blockquote><p>' + REFS.R3.quote + '</p><footer>' + REFS.R3.au + '，' + REFS.R3.y + C('R3') + '</footer></blockquote>'
-      + '<p>这段文献也提示，二者的关系可能随年代变化，单一相关系数不足以说明全部情况。</p>'
-      + '<h3>4　与已发表结果的比较</h3><p>7 项已发表研究的合并趋势为 ' + POOL + ' 天/十年（95% CI ' + POOL_LO + '–' + POOL_HI + '，' + X('forest') + '），异质性 I² = ' + FOR.i2.toFixed(0) + '%。本研究的估计与合并结果的置信区间' + (TREND10 - TREND_NW <= FOR.hi && TREND10 + TREND_NW >= FOR.lo ? '有重叠' : '没有重叠') + C('R1') + C('R3') + '：</p>'
+      + '<blockquote><p>' + REFS.R3.excerpt + '</p><footer>' + REFS.R3.au + '，' + REFS.R3.y + C('R3') + '</footer></blockquote>'
+      + '<p>这项研究也提示，比较不同 ENSO 位相时，可以进一步核对热浪持续时间的差异。</p>'
+      + '<h3>4　与已发表结果的比较</h3><p>7 项文献记录的演示合并趋势为 ' + POOL + ' 天/十年（95% CI ' + POOL_LO + '–' + POOL_HI + '，' + X('forest') + '），异质性 I² = ' + FOR.i2.toFixed(0) + '%。本研究的估计与合并结果的置信区间' + (TREND10 - TREND_NW <= FOR.hi && TREND10 + TREND_NW >= FOR.lo ? '有重叠' : '没有重叠') + '：</p>'
       + tb3(['估计来源', '趋势（天/十年）', '95% CI', '资料时段'], [['本研究', F1, LO1 + '–' + HI1, '1990–2023'], ['已发表研究合并', POOL, POOL_LO + '–' + POOL_HI, '1982–2020']], '', 1)
       + fg('forest')
       + '<h3>5　方法要点</h3><ol><li><b>数据：</b>海表温度来自 OISST v2.1' + C('R6') + '，大气变量来自 ERA5' + C('R7') + '（' + X('datatb') + '）。</li><li><b>事件识别：</b>基准期为 1990–2019 年，阈值逐日计算。</li><li><b>趋势估计：</b>使用线性回归；序列存在自相关，区间改用 Newey-West 稳健标准误（滞后 2 年）。</li><li><b>文献筛选：</b>按 PRISMA 流程，从 668 条记录中纳入 27 篇（' + X('prisma') + '）。</li></ol>'
       + '<p>趋势估计的核心代码如下，完整脚本在产物中：</p>' + CODE.trend
       + '<h3>6　证据强度与局限</h3>'
-      + tb3(['结论', '主要依据', '证据强度'], [['热浪日数长期增加', '观测资料 + 已发表结果', '较强'], ['北部增幅更大', '单一资料的格点趋势', '中等'], ['与 ENSO 正相关', '34 年的相关分析', '中等'], ['次表层也有变化', '1 篇预印本，本研究未验证', '较弱']], '证据强度为本回答的综合判断，不是统计检验结果。', 9)
-      + '<div class="callout"><b>需要留意</b><p>本研究未取得 Argo 剖面，只分析海表；已有预印本提示北部海域的事件可能延伸到次表层' + C('R5') + '，这一点无法在本文中验证。线性趋势也未必能概括近年的加速变化。</p></div>'
+      + tb3(['结论', '主要依据', '证据强度'], [['热浪日数长期增加', '观测资料 + 已发表结果', '较强'], ['北部增幅更大', '单一资料的格点趋势', '中等'], ['与 ENSO 正相关', '34 年的相关分析', '中等'], ['次表层也有变化', '已有再分析研究，本研究未验证', '较弱']], '证据强度为本回答的综合判断，不是统计检验结果。', 9)
+      + '<div class="callout"><b>需要留意</b><p>本研究未取得 Argo 剖面，只分析海表。已有研究用再分析资料识别了西沙海域的次表层海洋热浪' + C('R5') + '，这一点无法在本文中验证。线性趋势也未必能概括近年的加速变化。</p></div>'
       + '<h3>下一步建议</h3><ol><li>用 ERA5 热通量做过程分析，判断事件主要由大气还是海洋过程触发' + C('R4') + '。</li><li>重新获取 Argo 剖面，评估次表层变化。</li><li>按年代分段检验 ENSO 关系是否稳定。</li></ol><p>另附三个演示产物，用来查看三维类文件的预览：蛋白质结构 ' + X('hba1') + '、小分子 ' + X('heme') + ' 和优化目标的三维曲面 ' + X('surf') + '。</p><p>另有一份网页形式的产物 ' + X('webplan') + '，可以直接预览排版效果，也可以切换查看源码。</p>' },
     { k: 'artifacts', main: 'report' },
     { k: 'review', id: 'g3', gate: '交付前检查', short: '交付前', final: true, secs: 40, time: '16:42', checks: ['数值核对', '论断强度', '引用溯源'],
+
       findings: [
-        { id: 'r1', sev: 'hi', op: '替换：<del>' + DRAFT_TREND + '</del> → <ins>' + F1 + '</ins>', why: '回答中的 ' + DRAFT_TREND + ' 来自推理文本；计算结果为 ' + F1 + ' 天/十年。', art: 'series', done: '已接受 · 写入证据链 v2，新值来自图 2' },
-        { id: 'r2', sev: 'mid', op: '改写：论断强度超出证据', why: '回归只显示相关，且 ENSO 只解释约 ' + R2S + '% 的方差，不能说是"主要驱动"。', art: 'scatter', done: '已拒绝 · 评审发现保持开放，论断标记为「待复核」' }
+        { id: 'r1', sev: 'hi', reviewKind: 'correction', title: '热浪日数趋势数值', before: '年热浪日数的趋势为 ' + DRAFT_TREND + ' 天/十年。', after: '年热浪日数的趋势为 ' + F1 + ' 天/十年。', evidenceTrail: [
+          { title: '需要修正的数值', verdict: 'difference', summary: '回答的主要结论与报告摘要需要采用核对后的趋势数值。', differences: [{ label: '年热浪日数趋势', before: DRAFT_TREND + ' 天/十年', reference: F1 + ' 天/十年', delta: '原文高出 ' + (Number(DRAFT_TREND) - Number(F1)).toFixed(1) + ' 天/十年' }] },
+          { title: '趋势计算记录', verdict: 'match', summary: '趋势 ' + F1 + ' 天/十年，95% CI ' + LO1 + '–' + HI1 + '。', method: '核对 Newey–West 稳健估计记录中的趋势数值、单位和区间。', tools: ['robust'] },
+          { title: '报告图 2', verdict: 'match', summary: '图中标注 ' + F1 + ' 天/十年，与计算记录一致。', art: 'series' }
+        ], why: '原文为 ' + DRAFT_TREND + ' 天/十年，计算记录和图 2 均为 ' + F1 + ' 天/十年。', art: 'series' },
+        { id: 'r2', sev: 'hi', reviewKind: 'correction', title: 'ENSO 的因果表述超出证据', before: 'ENSO 是年际变化的主要驱动因素。', after: 'ENSO 可解释约 ' + R2S + '% 的年际方差，但相关分析不能确定因果，其余变化的来源有待过程分析。', evidenceTrail: [
+          { title: '需要修正的论断', verdict: 'difference', summary: '将回答和报告中的主要驱动结论改为相关性结论。', differences: [{ label: '与 ENSO 的关系', before: 'ENSO 是年际变化的主要驱动因素。', reference: '去趋势后，年际变化与 ENSO 正相关。' }] },
+          { title: '回归分析记录', verdict: 'match', summary: '去趋势回归显示正相关（r = ' + RS + '），模型解释约 ' + R2S + '% 的年际方差，样本覆盖 34 年。', tools: ['o1'], art: 'scatter' }
+        ], why: '回答和报告将 ENSO 写成主要驱动因素。现有回归只支持相关关系。', art: 'scatter' }
       ],
-      claims: 16, gaps: [{ text: 'Argo 次表层', tool: 'argo' }],
-      followText: '已按你的决定保留原句，并将其标记为「待复核」：目前只有相关分析，没有过程证据。需要的话，我可以用 ERA5 热通量做过程分析，或把这条论断移入「局限」一节。',
-      followChips: ['用 ERA5 热通量做过程分析', '把这条论断移入「局限」一节'],
+      appliedRevisions: {
+        r1: { text: '已将回答和报告摘要中的趋势从 ' + DRAFT_TREND + ' 更正为 ' + F1 + ' 天/十年，与计算记录和图 2 一致。', artifactIds: ['report'] },
+        r2: { text: '已将回答和报告中的主要驱动结论改为相关性结论，并说明了证据边界。', artifactIds: ['report'] }
+      },
+      verificationNotes: [
+        { title: 'ENSO 的驱动机制', text: '现有分析量化了相关性。识别具体驱动机制还需补充热通量等过程证据。' },
+        { title: '次表层热浪变化', text: '本次未取得 Argo 剖面，核对范围限于海表。次表层变化仍需用剖面数据验证。' }
+      ],
+      verifiedResult: { text: '趋势计算记录与图 2 均为 ' + F1 + ' 天/十年。' },
       verdicts: { lit1: '有效', lit2: '有效', lit3: '有效', dedupe: '有效', screen: '有效', oisst: '有效', era5: '有效', argo: '未取得', qc: '有效', detect: '有效', spatial: '有效', ols: '有效', robust: '有效', metaf: '有效', write: '已评审' },
-      checked: '回答和报告中的数值、论断强度和引用溯源', unchecked: '物理机制的解释、全文的逐句一致性；评审也由 AI 完成，可能有共同盲区' },
+      checked: '回答和报告中的趋势数值、ENSO 回归能支持的论断及引用出处。', unchecked: 'ENSO 驱动的物理机制、次表层变化、报告全文逐句一致性。' },
     { k: 'done' }
   ];
   ARTS.report = { name: '南海海洋热浪变化与驱动因素.pdf', short: '报告', type: 'doc', ic: 'paper', meta: '9 页', from: ['screen', 'detect', 'spatial', 'ols', 'robust', 'metaf', 'write'], body:
-    '<article class="paper"><h1>南海海洋热浪的长期变化及其与 ENSO 的关系（1990–2023）</h1><p class="p-au">书生·端砚 研究智能体</p><p class="p-note">演示内容：数据、文献与期刊均为虚构</p>'
+    '<article class="paper"><h1>南海海洋热浪的长期变化及其与 ENSO 的关系（1990–2023）</h1><p class="p-au">书生·端砚 研究智能体</p><p class="p-note">演示内容：分析数据和结果为模拟，引用链接指向公开来源。</p>'
     + '<div class="p-abs"><p><b>摘要：</b>基于逐日海表温度资料，本文识别了 1990–2023 年南海的海洋热浪，并结合已发表结果评估其长期变化。区域平均热浪日数的趋势为 <span class="rev" data-rev="r1"><del>' + DRAFT_TREND + '</del><ins>' + F1 + '</ins></span> 天/十年（95% CI ' + LO1 + '–' + HI1 + '），北部海域增幅更大。去趋势后年际变化与 ENSO 的相关系数为 ' + RS + '。本文未使用次表层资料，结论仅限于海表。</p><p><b>关键词：</b>海洋热浪；南海；长期趋势；ENSO</p></div>'
-    + '<h2>1　引言</h2><p>海洋热浪会改变海洋生态系统和区域气候。南海是西太平洋重要的边缘海，已有观测研究报告其热浪日数增加' + C('R1') + '。海洋热浪通常按持续时间和分位阈值定义' + C('R2') + '，其年际变化受 ENSO 调制' + C('R3') + '，潜热通量也可能起重要作用' + C('R4') + '。但不同研究采用的资料和时段不同，结果需要统一比较。</p>'
+    + '<h2>1　引言</h2><p>海洋热浪会改变海洋生态系统和区域气候。南海是西太平洋重要的边缘海，已有观测研究发现其暖季海洋热浪更频繁、持续更久' + C('R1') + '。海洋热浪通常按持续时间和分位阈值定义' + C('R2') + '，其年际变化受 ENSO 调制' + C('R3') + '，潜热通量也可能起重要作用' + C('R4') + '。但不同研究采用的资料和时段不同，结果需要统一比较。</p>'
     + '<h2>2　数据与方法</h2><p>海表温度取自 OISST v2.1' + C('R6') + '，大气变量取自 ERA5' + C('R7') + '（' + X('datatb') + '）。海洋热浪按持续至少 5 天、超过逐日 90 百分位阈值定义' + C('R2') + '，基准期为 1990–2019 年。趋势用线性回归估计，并采用 Newey-West 稳健标准误处理自相关。文献按 PRISMA 流程筛选（' + X('prisma') + '）。</p>' + fg('prisma') + fg('datatb')
     + '<h2>3　结果</h2><h3>3.1　长期趋势与季节特征</h3><p>区域平均热浪日数明显增加（' + X('series') + '），后 17 年的年均日数高于前 17 年（' + X('eventtb') + '），事件主要集中在夏季（' + X('hov') + '）。</p>' + fg('series') + fg('eventtb') + fg('hov')
     + '<h3>3.2　空间分布</h3><p>趋势在北部海域更大（' + X('grid') + '）。</p>' + fg('grid')
-    + '<h3>3.3　与 ENSO 的关系</h3><p>去趋势后，年际变化与 ENSO 正相关（r = ' + RS + '，' + X('scatter') + '）。<span class="rev" data-rev="r2"><del>ENSO 是年际变化的主要驱动因素</del><ins>ENSO 可解释约 ' + R2S + '% 的年际方差，但相关分析不能确定因果，其余变化的来源有待过程分析</ins></span>。已有研究认为潜热通量减弱在事件发生中起主要作用' + C('R4') + '。</p>' + fg('scatter')
+    + '<h3>3.3　与 ENSO 的关系</h3><p>去趋势后，年际变化与 ENSO 正相关（r = ' + RS + '，' + X('scatter') + '）。<span class="rev" data-rev="r2"><del>ENSO 是年际变化的主要驱动因素</del><ins>ENSO 可解释约 ' + R2S + '% 的年际方差，但相关分析不能确定因果，其余变化的来源有待过程分析</ins></span>。南海西北部的个案研究显示，海洋向大气释放的潜热减少可促进热浪形成' + C('R4') + '。</p>' + fg('scatter')
     + '<h3>3.4　与已发表结果的比较</h3><p>7 项研究的合并趋势为 ' + POOL + ' 天/十年（95% CI ' + POOL_LO + '–' + POOL_HI + '，' + X('forest') + '，' + X('littb') + '），本文估计' + (TREND10 >= FOR.lo && TREND10 <= FOR.hi ? '落在其区间之内' : '偏离其区间，差异可能来自资料和时段的不同') + '。</p>' + fg('forest') + fg('littb')
     + '<h2>4　讨论与局限</h2><p>本文只分析海表，未取得 Argo 剖面，无法验证次表层变化' + C('R5') + '。相关分析不能确定因果，且线性趋势未必能概括近年的加速变化。</p>'
     + '<h2>数据可用性</h2><p>OISST 和 ERA5 为公开数据。分析代码和中间结果包含在本任务的复现包中。</p></article>' };
+
+  /* 多文件修订示例复用南海任务现有的报告和独立图表预览。 */
+  var releaseId = 'release-files';
+  var releaseBefore = '报告已更新，配套图表仍沿用上一批版本。';
+  var releaseAfter = '报告、6 张图和 3 张表均已同步至本次交付版本。';
+  var researchWithRevisionFiles = research.map(function (event) {
+    if (event.k === 'answer') {
+      var note = '<p><b>交付版本</b>　<span class="rev" data-rev="' + releaseId + '"><del>' + releaseBefore + '</del><ins>' + releaseAfter + '</ins></span></p>';
+      var context = '<p>全球海洋热浪的长期变化可参考已有研究' + C('R8') + '。</p>';
+      return { ...event, html: event.html.replace('<h3>1　长期趋势</h3>', function (heading) { return note + heading; }).replace('<h3>下一步建议</h3>', function (heading) { return context + heading; }) };
+    }
+    if (event.k !== 'review' || !event.final) return event;
+    var finding = {
+      id: releaseId, sev: 'mid', reviewKind: 'correction',
+      title: '报告和配套图表的交付版本需同步',
+      why: '报告完成修订后，单独交付的图表仍沿用上一批版本说明。',
+      after: releaseAfter,
+      evidenceTrail: [{
+        title: '交付文件的版本说明', verdict: 'difference',
+        summary: '报告、6 张图和 3 张表需要使用同一批交付版本。',
+        differences: [{ label: '交付批次', before: releaseBefore, reference: '报告和配套图表使用同一批交付版本' }]
+      }]
+    };
+    return {
+      ...event,
+      findings: [event.findings[0], finding].concat(event.findings.slice(1)),
+      appliedRevisions: {
+        ...event.appliedRevisions,
+        [releaseId]: {
+          text: '已同步报告、6 张图和 3 张表的交付版本说明。',
+          artifactIds: ['report', 'prisma', 'series', 'hov', 'grid', 'scatter', 'forest', 'datatb', 'littb', 'eventtb']
+        }
+      }
+    };
+  });
 
   /* 约 40 轮的长任务示例：验证长任务下页面是否稳定、影响结果的情况是否还能找到 */
   function buildLong() {
@@ -289,11 +347,45 @@
     { k: 'done' }
   ];
 
+  /* 纯问答示例：只返回正文，不生成工具、执行步骤、评审或产物事件。
+     与其他演示一致，Markdown 的排版结果使用现有回答组件直接呈现。 */
+  var inkstoneIntro = [
+    { k: 'answer', html:
+      '<h1>什么是书生·端砚？</h1>'
+      + '<p><strong>书生·端砚是一位面向科研工作的 AI 助手。</strong>你可以和它讨论概念、梳理思路、阅读材料，也可以围绕一个课题持续整理资料、分析问题和撰写内容。</p>'
+      + '<blockquote><p>从一个问题开始，把零散的想法，慢慢整理成可以继续推进的研究工作。</p></blockquote>'
+      + '<h2>它可以帮你做什么？</h2>'
+      + '<ul><li><strong>理解知识：</strong>解释专业概念、比较不同方法，用适合你的方式讲清楚。</li>'
+      + '<li><strong>整理材料：</strong>提炼论文要点、归纳讨论记录，把长篇内容整理成清晰的结构。</li>'
+      + '<li><strong>辅助分析：</strong>讨论研究假设、拆解分析步骤、编写和解释代码。</li>'
+      + '<li><strong>组织表达：</strong>起草研究计划、润色段落、整理汇报提纲。</li></ul>'
+      + '<h2>第一次使用，怎么开始？</h2>'
+      + '<ol><li><strong>先说目标。</strong>你想理解一个概念，还是完成一份材料？</li>'
+      + '<li><strong>补充必要背景。</strong>说明研究方向、已有信息和希望采用的表达方式。<ul><li>有材料时，可以上传文件，或用 <code class="md-c">@</code> 引用任务里的文件。</li><li>想使用特定能力时，可以用 <code class="md-c">/</code> 选择技能或连接器。</li></ul></li>'
+      + '<li><strong>继续追问。</strong>可以直接说“举个例子”“再简短一些”或“换成适合汇报的表达”。</li></ol>'
+      + '<h3>一个可以直接参考的提问</h3>'
+      + code('提问示例', 'text', '请向一位刚入门的研究生解释什么是大语言模型。\n先用一句话概括，再列出三个关键概念，\n最后用一个日常生活中的例子帮助理解。\n要求：少用术语，控制在 500 字以内。')
+      + '<h2>按什么方式组织你的工作？</h2>'
+      + tb3(['你的需要', '可以这样开始'], [
+        ['临时了解一个问题', '新建任务，直接提问并继续追问。'],
+        ['持续推进同一个课题', '建立项目，把相关任务放在一起。'],
+        ['围绕材料展开讨论', '上传文件，并说明希望提取、比较或改写的内容。']
+      ], '', 2)
+      + '<hr><h2>让回答更贴近你的预期</h2>'
+      + '<p>不必一次写出完美的问题。先讲清楚<em>你现在最想解决什么</em>，再通过对话逐步补充。发送前，可以快速检查：</p>'
+      + '<ul class="md-tasks"><li class="md-task is-done"><span class="md-box" role="img" aria-label="已完成"></span><span>说明要解决的问题或希望得到的结果</span></li>'
+      + '<li class="md-task is-done"><span class="md-box" role="img" aria-label="已完成"></span><span>补充必要背景和参考材料</span></li>'
+      + '<li class="md-task"><span class="md-box" role="img" aria-label="待完成"></span><span>补充篇幅、格式或面向的读者</span></li></ul>'
+      + '<p>例如，把 <del>帮我写点东西</del> 改为：<strong>“帮我起草一份面向课题组的研究计划，包含目标、方法和时间安排。”</strong></p>'
+    },
+    { k: 'done' }
+  ];
+
   /* 工具不够时：先简短回答，再推荐 1–3 个能完成任务的工具（技能 / 连接器 / 智能体），由用户决定是否安装 */
   var recommend = [
-    { k: 'think', secs: 3, text: '要拿到可核查的理化性质，需要查询化合物数据库并做性质对比。当前没有安装能查询 PubChem 的技能或连接器，也没有化学方向的智能体，不能按研究流程完成。先给出常识性的参考值，再推荐需要的工具。' },
+    { k: 'think', secs: 3, text: '要拿到可核查的理化性质，需要查询化合物数据库并做性质对比。当前没有安装能查询 PubChem 的技能或连接器，先给出常识性的参考值，再推荐需要的工具。' },
     { k: 'answer', html: '<p>按常见文献值，阿司匹林的分子量约 180.16，logP 约 1.2，有 1 个氢键供体、4 个氢键受体；布洛芬分子量约 206.28，logP 约 3.97，疏水性明显更强。</p><p>以上是常识性参考值，没有经过数据库核对，不能直接用于报告。要从 PubChem 取得带来源的数据并完成对比，需要下面的工具。安装后点「重新生成」，会按完整流程重新回答。</p>' },
-    { k: 'recommend', items: [{ kind: 'skill', id: 161 }, { kind: 'scp', id: 8 }, { kind: 'agent', id: 'chem' }] },
+    { k: 'recommend', items: [{ kind: 'skill', id: 161 }, { kind: 'scp', id: 8 }] },
     { k: 'done' }
   ];
 
@@ -303,15 +395,216 @@
     { k: 'done' }
   ];
 
+  var interrupted = [
+    { k: 'step', id: 'incident-literature', title: '检索相关文献' },
+    { k: 'tool', ...T('mcp', 'incident-search', '学术文献检索', '南海海洋热浪', 17, 900, '找到 12 篇', '检索南海海洋热浪研究', '找到 12 篇相关研究，检索记录已保存。') },
+    { k: 'endstep', id: 'incident-literature', sum: '找到 12 篇' },
+    { k: 'step', id: 'incident-data', title: '获取海表温度数据' },
+    { k: 'tool', ...T('mcp', 'incident-fetch', 'AtmSci-Tool', 'OISST v2.1 · 南海', 31, 1100, '', '获取逐日海表温度', '', { interruption: '运行服务暂时不可用。' }) }
+  ];
+
+  /* 长思考输出示例：模拟摘要逐段流式输出，穿插工具执行，观察长文本滚动与状态切换。 */
+  var longThinkingPlanning = [
+    '这是一段用于界面演示的模拟思考摘要。接下来围绕一个完整的科研问题持续整理分析计划，文本包含较长的自然段、短句、换行和少量技术字段，便于查看思考区在不同内容长度下的呈现。研究对象为南海海洋热浪，交付内容包括研究范围、资料清单、分析步骤、验证方法和报告结构。',
+    '先整理研究目标。用户同时关心长期变化、季节差异和气候背景，需要分别定义对应的观测量。长期变化可以关注年热浪日数、事件频次、平均持续时间和累计强度，季节差异可以关注各月事件分布，气候背景则需要把局地温度变化与较大尺度的气候指数联系起来。每个目标都应在最终报告中对应一组图表和一段解释。',
+    '研究范围需要同时记录空间边界和时间边界。南海不同海域的海岸线、陆架和开阔海背景存在差异，区域平均结果需要配合空间分布一起阅读。计划先采用统一边界建立基准分析，再按北部陆架、中央海盆和南部海域进行分区比较。每个分区保留独立的面积权重、有效格点数量和时间覆盖记录。',
+    '时间序列准备采用逐日资料，年度指标与月份指标由同一份事件记录汇总。这样可以追溯某个年份的异常来自哪些事件，也能核对跨月事件如何分配到各个月份。日期字段统一转换为明确的日历类型，闰日的处理方式随配置一并保存，避免在气候态计算和事件识别阶段出现时间索引错位。',
+    '资料清单先列出海表温度、海气热通量、近地面风场和气候指数四类。每份资料记录产品名称、版本、原始网格、时间分辨率、下载范围和可用时段。对于只覆盖部分年份的资料，需要给出与基准分析重叠的时间段。报告中的每项比较都使用实际共同覆盖的样本，并单独说明样本数量。',
+    '文件读取阶段保留原始数据目录和处理后目录。原始文件用于回查，处理后文件保存统一后的变量名、单位和坐标。初步字段可以使用 time、latitude、longitude、sst 和 valid_mask，并为每个变量记录原始名称。目录清单同时保留数据获取时间、文件大小和校验值，便于重新执行时判断输入是否发生变化。',
+    '温度单位需要在事件识别之前完成核对。资料可能使用摄氏度或开尔文，也可能通过缩放因子和偏移量编码。读取时先检查变量属性，再抽取几个日期和格点核对数值范围。单位转换结果写入处理记录，后续图表中的单位直接读取该记录，保持正文、坐标轴、数据表和图注使用相同表达。',
+    '空间坐标需要统一经度范围、纬度排序和海陆掩膜。部分文件的经度从零开始，部分文件采用东西经表示，拼接前应先完成坐标映射。对于纬度从北到南排列的资料，选择区域时要核对切片方向。海陆掩膜在全部年份保持一致，并记录因缺测而暂时无效的海洋格点，方便解释区域平均中的样本变化。',
+    '质量检查以可回查的统计表为基础。每个文件记录有效日期数、缺测比例、变量最小值和最大值，每个年度记录完整率。连续缺测和孤立缺测分别统计，因为它们对持续事件的影响不同。发现异常后先保留位置和日期索引，再决定采用剔除、补齐或保留并标记的方式，处理依据写入说明。',
+    '气候态基准期需要固定，并在配置中明确起止年份。逐日季节循环由同一套有效样本计算，季节窗口的宽度和边界处理方式同时记录。阈值估计完成后，抽取冬季、夏季和季节转换阶段的曲线，查看阈值是否连续、是否与当地季节循环相符，再开展大范围事件识别。',
+    '事件定义同时包含温度阈值、最短持续时间和短间断合并规则。每个参数都应有清晰含义，例如 threshold_percentile、minimum_duration_days 和 maximum_gap_days。基准方案先固定一套参数，再把敏感性分析作为独立任务执行。这样每个结果文件都能对应到一份完整配置，后续比较也能明确是哪项设置发生了变化。',
+    '逐格点识别事件后，需要保存开始日期、结束日期、持续时间、平均强度、峰值强度和累计强度。每条事件带上格点位置或分区名称。跨年度事件按日分配到年度统计中，并保留原始事件编号。使用同一个事件编号，可以在年际变化图、月份分布图和事件详情表之间建立对应关系。',
+    '年度指标的定义需要在统计前确认。热浪日数与事件频次分别描述受影响时间和发生次数，平均持续时间则反映事件长度。某年频次增加而总日数变化有限时，需要查看事件是否变得更短。报告计划同时展示这几种指标，先描述它们各自的变化，再讨论指标之间的联系。',
+    '区域平均采用与网格面积相符的权重，并对每个日期的有效面积进行检查。纬度不同会影响规则经纬网格的实际面积，缺测格点也会改变平均值的有效覆盖范围。处理结果中保留有效面积占比，较低覆盖的日期在汇总表中标记，年度比较时可以同时查看包含和排除这些日期的结果。',
+    '长期趋势部分先检查原始时间序列和残差结构，再确定估计与区间计算方式。线性趋势便于作为基准结果，分段拟合或平滑曲线可以用于观察变化是否集中在某些时期。报告中需要同时给出趋势单位、样本年份、估计区间和方法名称，使数值可以被重新计算和交叉核对。',
+    '趋势显著性需要结合时间相关性考虑。年度指标可能存在相邻年份之间的关联，残差检查和重采样方案都应保留记录。可以比较常规回归区间、稳健区间和分块重采样区间，查看结论对不确定性估计方法的敏感程度。最终选用的方法应与序列长度、残差特征和研究问题相匹配。',
+    '季节差异计划通过年与月份的二维分布进行展示。月份统计使用统一指标定义，颜色范围在各个分区保持一致，图注中说明单位和气候态基准。对于跨月事件，同时保存逐日归属和完整事件归属两种汇总方式，用于确认视觉上的月份集中是否受到边界分配规则影响。',
+    '与 ENSO 的关系需要区分长期共同变化和年际协同变化。分析计划先记录原始序列关系，再对去趋势结果开展比较，滞后窗口使用预先约定的范围。每组分析都保存配对年份和有效样本数，避免因为缺测导致不同滞后窗口实际上使用了不同样本，却被放在同一张图中直接比较。',
+    '解释相关关系时，需要结合局地环境背景。海气热通量、风场和季节背景可以帮助组织机制假设，但每项解释都需要对应到具体观测或文献依据。报告会区分直接计算得到的结果、与已有研究一致的解释和仍需验证的假设，并给出每项后续验证所需的变量与时间范围。',
+    '资料整理的输出包括数据清单、事件定义配置、质量检查表和分析任务表。每项任务写明输入、处理方法、输出文件和验收方式。接下来将调用资料整理工具，把这些内容归并到同一份工作清单中，再根据清单检查分析链路的完整性。当前这些文字与工具结果均为界面演示内容。'
+  ].join('\n');
+  var longThinkingEvidence = [
+    '资料清单已完成模拟整理，现在继续核对分析方案。工具执行后进入新一段思考，内容会重新从本轮摘要开始输出。接下来的检查重点是不同资料之间的可比性、分析方法与问题的对应关系，以及最终交付中需要明确写出的适用范围。每项检查都保留可以回到原始输入的索引。',
+    '先核对资料的共同覆盖时段。趋势图可以使用较长的海表温度记录，而涉及热通量和风场的联合分析应使用这些变量共同覆盖的年份。报告中为两类分析分别列出起止年份，并在图注中直接标明。若某份资料的有效时段发生变化，相关图表和表格会同步更新样本数。',
+    '再检查空间分辨率和重采样规则。区域平均与逐格点比较的需求不同，前者可以分别在原始网格上计算后再比较，后者需要选择共同目标网格。重采样方法、目标分辨率和海岸附近的有效掩膜一并保存。对于插值后新增的有效格点，需要在质量记录中保留其来源和处理方式。',
+    '事件识别的抽样核对可以选择一个高温年份、一个接近常态的年份以及一个缺测较多的年份。每个样本绘制逐日温度、季节气候态和识别阈值，并标出事件起止日期。图上的事件范围与事件表逐条核对，持续时间计算也用日期差重新计算一次，以确认边界日期被完整计入。',
+    '跨月和跨年事件需要专门检查。比如一段从十二月延续到下一年一月的事件，完整事件表保留一个事件编号，年度热浪日数则按具体日期分别累计。月份频次的统计规则写入配置，年度频次的统计也保留同样的定义说明，使阅读者可以理解事件次数与热浪日数之间的差别。',
+    '区域平均中的有效面积记录可以与年度指标并排检查。如果某个时期的缺测集中在北部陆架，区域平均的变化可能同时受到样本覆盖变化影响。敏感性分析会选取各年共同有效的格点重新计算，并将结果与基准掩膜结果放在同一张对照表里，记录差异大小和对应年份。',
+    '趋势分析的验证包括参数估计、残差诊断和样本敏感性。除了完整时段，还可以使用多个具有重叠范围的子时段检验方向是否稳定。每个子时段保持相同的指标定义和单位，样本长度单独列出。结论表述需要结合估计区间和敏感性结果，保留读者判断变化稳定性的依据。',
+    '气候态基准期的选择也会影响事件数量。计划设置几个具有明确科学含义的基准期，并保持其他事件识别参数一致，再比较年度日数、频次和强度。图表中采用统一坐标范围，表格记录相对基准方案的差值。这样可以定位变化主要来自阈值定义，还是来自后续统计方法。',
+    '滞后相关的比较需要预先确定季节窗口。全年平均指数、暖季指数和冷季指数可能对应不同研究问题，每种窗口都应与海洋热浪指标的时间定义一致。检验多个窗口时，保留完整的结果矩阵和分析数量，并在报告里说明筛选规则，使最终展示的关系具有完整的分析背景。',
+    '回归设计中需要核对解释变量之间的相关程度。长期趋势、气候指数和局地热通量可能同时变化，加入多个变量后还应检查样本数量和参数稳定性。基准模型先保持简洁，扩展模型用于检验解释是否稳定。模型比较表记录变量组合、时间范围、区间估计和预测误差等必要信息。',
+    '文献对比采用结构化记录。每篇研究整理研究区域、资料产品、事件阈值、基准期、分析时段和主要指标，再标明可直接比较的项目。对于范围或方法不同的结果，需要保留差异说明。综合表中的每个数值都连接到对应文献、图表位置和提取记录，方便后续人工复查。',
+    '证据整理可以按具体论断建立对应关系。比如某个分区的热浪日数增加，需要对应趋势估计和空间分布；某个季节更集中，需要对应月份汇总；某种气候背景可能有关，需要对应去趋势分析和环境变量。每段结论都附带支持材料清单，让报告的组织顺序与证据结构保持一致。',
+    '研究限制需要与具体结果相联系。资料分辨率会影响近岸事件识别，时间长度会影响趋势估计，变量覆盖会影响机制分析。报告中会逐项说明这些限制作用于哪一部分结果，并给出能够缩小不确定性的补充资料或验证任务。这样后续研究可以从已经整理出的工作清单继续推进。',
+    '图表设计以可比较和可复核为目标。时间序列图保留观测点、拟合曲线和区间说明，空间图保留统一色标和掩膜，月份分布图保留完整的坐标刻度。每张图都有独立的数据文件和参数记录，图例、图注与正文中的名称使用同一份指标定义。长标题通过正文说明展开，图内保留必要信息。',
+    '结果表需要同时照顾阅读与后续处理。用于报告的表格保留合理的小数位，机器可读的数据保留计算精度和明确字段名。字段定义说明单位、缺测表示和样本范围，排序方式也写入导出配置。原始计算结果与排版后的展示表通过共同的记录编号对应，方便发现差异后回查。',
+    '准备执行第二个模拟工具步骤，对资料完整性和方案覆盖情况进行核对。验收内容包括每项研究目标都有对应分析、每个分析都有明确输入、每个图表都有可追溯的计算配置。检查结果会以待补充事项和已覆盖事项的形式返回，随后再把研究方案整理成可以交付的结构。'
+  ].join('\n');
+  var longThinkingSynthesis = [
+    '模拟核对已完成，开始整理交付结构。当前已经包含资料准备、事件识别、长期变化、季节分布、气候关系和敏感性分析几个部分。接下来将各部分合并为一份连续的研究方案，先明确目标与输入，再给出执行顺序和验收标准。需要补充的资料会与对应任务放在一起。',
+    '报告开头给出研究范围和指标定义，让读者先了解具体问题。区域边界、分析年份、气候态基准期和事件参数放在同一张配置表中。正文使用与配置表一致的名称，图表也从同一份配置读取单位。这样修改某项设定时，能够沿着配置、计算和展示三个环节同步检查。',
+    '数据部分按资料来源组织，说明原始分辨率、共同覆盖时段和质量检查结果。处理步骤保留清晰的输入输出对应关系，包括坐标统一、单位转换、掩膜处理和日期核对。每个阶段形成一份简洁的检查记录，后续出现异常时可以定位到具体变量、日期或处理设置。',
+    '方法部分按照实际执行顺序描述。先建立季节气候态和阈值，再识别逐格点事件，随后汇总分区与年度指标，最后进行趋势和气候关系分析。每个方法段落附上关键参数和验证方式。对于存在多种合理选择的环节，把基准方案与敏感性方案分别列清楚。',
+    '结果部分计划由四类图表组成。时间序列用于观察长期变化，空间分布用于识别分区差异，月份分布用于展示季节结构，关系图用于讨论气候背景。每类图表旁边配一张必要的数值汇总表，估计值、区间、样本量和分析时段都能在正文附近找到。',
+    '解释部分沿着观测结果和支持证据组织。对能够直接从计算得到的变化，明确给出指标和区间；对依赖环境变量与文献支持的解释，说明对应资料；对后续需要验证的机制，列出具体假设和验证条件。所有表达都与实际采用的资料范围和分析方法保持一致。',
+    '复现材料按运行配置、分析脚本、环境说明和数据清单整理。配置文件保存区域、时间、事件阈值和统计选项，运行记录保存主要步骤的输入输出。机器可读结果使用固定字段名和明确单位，图表文件对应生成脚本。交付后可以从配置文件重新生成同一组演示结果。',
+    '验收先检查完整性，再检查一致性。完整性关注研究目标是否都有对应结果和解释，一致性关注正文、图表、数值表和配置中的定义是否一致。抽样核对覆盖事件边界、年度汇总、趋势估计和来源对应关系。每项核对形成明确记录，发现差异后回到对应计算环节处理。',
+    '最终回答会先概括可执行的方案，再列出资料需求和后续任务。正文保持适合继续讨论的篇幅，详细设置可以在后续任务中逐项确认。当前示例使用模拟摘要与模拟工具结果，主要用于查看大量思考文本持续输出、工具执行时折叠、后续思考重新展开以及最终回答出现时的整体交互效果。',
+    '交付前再次核对问题与回答的对应关系。长期变化、季节差异和气候关系各有独立分析路径，资料不足的部分有明确补充项，图表和复现材料有清晰结构。现在开始输出整理后的研究方案，思考记录将随执行过程保留，便于在结束后展开查看较早的内容。'
+  ].join('\n');
+  var longThinking = [
+    { k: 'think', secs: 42, text: longThinkingPlanning },
+    { k: 'step', id: 'long-thinking-sources', title: '整理研究资料与分析范围' },
+    { k: 'tool', ...T('skill', 'long-thinking-organize', '科研资料整理', '南海海洋热浪 · 数据与方法清单', 12, 2400, '资料清单已整理', '整理研究资料和分析任务', '已整理海表温度、热通量、风场与气候指数四类模拟资料，研究目标与分析任务已逐项对应。') },
+    { k: 'endstep', id: 'long-thinking-sources', sum: '资料与任务已对应' },
+    { k: 'think', secs: 34, text: longThinkingEvidence },
+    { k: 'step', id: 'long-thinking-checks', title: '核对方案完整性与验证方法' },
+    { k: 'tool', ...T('code', 'long-thinking-validate', '方案完整性检查', '资料覆盖 · 事件定义 · 图表与验收', 8, 2400, '核对完成', '核对研究目标、分析步骤与交付要求', '模拟检查已覆盖数据质量、事件边界、趋势估计、季节比较和来源对应关系，待补充资料已归入后续任务。') },
+    { k: 'endstep', id: 'long-thinking-checks', sum: '验证方法已核对' },
+    { k: 'think', secs: 24, text: longThinkingSynthesis },
+    { k: 'answer', stream: true, html: '<h3>研究方案已整理</h3><p>建议按以下顺序推进南海海洋热浪的研究。</p><ol><li><strong>准备资料。</strong>核对海表温度、热通量、风场与气候指数的共同覆盖范围，记录单位、网格和缺测情况。</li><li><strong>识别事件。</strong>固定气候态基准期、阈值与持续时间参数，保存逐条事件记录。</li><li><strong>分析变化。</strong>分别整理长期趋势、空间差异、月份分布与去趋势后的气候关系。</li><li><strong>开展验证。</strong>比较不同基准期、有效掩膜和区间估计方式，保留敏感性分析结果。</li><li><strong>组织交付。</strong>形成配置表、分析脚本、图表、数据表和研究说明，并逐项核对来源。</li></ol><p>这是一份交互演示，思考摘要与工具结果均为模拟内容。</p>' },
+    { k: 'done' }
+  ];
+
+  /* 两轮短思考后直接回答，分别使用 0.3 秒与 0.8 秒的模拟耗时。 */
+  var shortThinking = [
+    { k: 'think', secs: 0.3, text: '用训练表现与新样本表现的差异解释过拟合。' },
+    { k: 'answer', html: '<p><strong>过拟合</strong>是模型过度适应训练数据中的细节和噪声，导致它在训练集上表现很好，在新数据上表现较差。</p><p class="ans-n">模拟思考耗时 0.3 秒，四舍五入为 0 秒。</p>' },
+    { k: 'done' },
+    { k: 'turn', text: '那怎么判断模型是否过拟合？', runAt: 'cloud' },
+    { k: 'think', secs: 0.8, text: '对照训练集和验证集的表现，再说明独立验证、交叉验证和控制模型复杂度的做法。' },
+    { k: 'answer', html: '<p>可以对比模型在<strong>训练集</strong>和<strong>验证集</strong>上的表现。如果训练误差持续下降，验证误差开始上升，通常说明出现了过拟合。</p><p>保留独立验证集、使用交叉验证，并适当控制模型复杂度，可以帮助识别和缓解这个问题。</p><p class="ans-n">模拟思考耗时 0.8 秒，四舍五入为 1 秒。</p>' },
+    { k: 'done' }
+  ];
+
+  var multiRoundSources = [
+    { k: 'answer', html: '<p><strong>海洋热浪</strong>通常指海温连续至少 5 天超过当地、当季的第 90 百分位阈值' + C('R2') + '。阈值按历日计算，便于比较不同海域和季节的异常暖事件。</p>'
+      + '<p>以南海为例，已有研究用卫星海表温度统计了暖季热浪的频次、持续时间和强度' + C('R1') + '。</p>' },
+    { k: 'done' },
+    { k: 'turn', text: '如果要复现南海的事件识别，用什么海温数据？' },
+    { k: 'answer', html: '<p>可以用 NOAA 的 <strong>OISST v2.1</strong>。它提供全球 0.25° 网格的逐日海表温度，适合在同一网格上统计热浪事件' + C('R6') + '。</p>'
+      + '<p>先裁切南海区域，再为各网格计算逐日阈值，沿用上一轮的持续时间和温度阈值定义' + C('R2') + '。最终保留每次事件的开始日、结束日和持续天数。</p>' },
+    { k: 'done' },
+    { k: 'turn', text: '识别出事件以后，怎么追查一次冬季热浪的成因？' },
+    { k: 'answer', html: '<p>先用 OISST 确定事件发生的时间和范围' + C('R6') + '，再用 ERA5 对比事件前后的风场与海表热通量' + C('R7') + '。</p>'
+      + '<p>南海西北部的一项冬季个案研究还考察了上层环流和中尺度涡旋' + C('R4') + '。可以参考它的分析思路，把大气热交换与海洋热输运分别检验。</p>' },
+    { k: 'done' },
+    // 任务级列表可能同时包含有正文角标的来源和无法定位到回复的来源。
+    { k: 'task_sources', ids: ['R2', 'R8'] }
+  ];
+
+  function demoInlineReferences(question, references) {
+    return references.map(function (reference) {
+      var start = question.indexOf(reference.name);
+      if (start < 0) return reference;
+      return Object.assign({}, reference, { inlineRefs: [{ start: start, end: start + reference.name.length, label: reference.name }] });
+    });
+  }
+  var researchReferences = [
+    { kind: 'agent', id: 'earth', name: '地球科学专家' },
+    { kind: 'skill', id: 1042, name: 'statsmodels 统计建模' },
+    { kind: 'scp', id: 35, name: 'AtmSci-Tool' }
+  ];
+  var researchQuestion = '请 ' + researchReferences[0].name + ' 使用 ' + researchReferences[1].name + ' 和 ' + researchReferences[2].name
+    + ' 分析 1990–2023 年南海海洋热浪的长期变化，评估它与 ENSO 的关系，并和已发表结果对比，输出一份论文体报告。';
+  var proteinReferences = [
+    { kind: 'scp', id: 10, name: 'Origene-UniProt' },
+    { kind: 'skill', id: 62, name: 'ESMFold 蛋白结构预测' }
+  ];
+  var proteinPrompt = '用 ' + proteinReferences[0].name + ' 获取人血红蛋白 α 链（HBA1）的序列，再用 ' + proteinReferences[1].name + ' 预测三维结构';
+  var proteinQuestion = proteinPrompt + '，并在结构上标出血红素结合位点。';
+  var proteinAllQuestion = proteinPrompt + '，取得血红素配体坐标，并给出结合位点附近的能量曲面。';
+
+  var trendDemoScript = {
+    name: 'fit_demo_trend.py', language: 'python', source: `import json
+from math import sqrt
+from pathlib import Path
+from statistics import mean
+
+# 模拟年度数据，仅用于演示工具调用
+YEARS = list(range(2016, 2026))
+HEATWAVE_DAYS = [15, 14, 17, 16, 19, 20, 18, 22, 23, 24]
+
+def estimate_trend(years, days):
+    mean_year = mean(years)
+    mean_days = mean(days)
+    offsets = [year - mean_year for year in years]
+    sum_squares = sum(offset ** 2 for offset in offsets)
+    cross_product = sum(
+        offset * (value - mean_days)
+        for offset, value in zip(offsets, days)
+    )
+    slope = cross_product / sum_squares
+    residuals = [
+        value - (mean_days + slope * offset)
+        for offset, value in zip(offsets, days)
+    ]
+    return {
+        "years": len(years),
+        "trend_per_decade": round(slope * 10, 2),
+        "rmse_days": round(sqrt(mean(r ** 2 for r in residuals)), 2),
+    }
+
+if __name__ == "__main__":
+    summary = estimate_trend(YEARS, HEATWAVE_DAYS)
+    output = Path("trend_summary.json")
+    output.write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    print(json.dumps(summary))`
+  };
+  var checkDemoScript = {
+    name: 'check_trend.py', language: 'python', source: `import json
+from pathlib import Path
+
+summary = json.loads(Path("trend_summary.json").read_text())
+assert summary["years"] == 10
+assert summary["rmse_days"] >= 0
+print("结果核对通过")`
+  };
+  var toolCodeDemo = [
+    { k: 'think', secs: 2, text: '先核对模拟时间序列的覆盖范围，再拟合趋势并检查输出字段。' },
+    { k: 'step', id: 'code-demo-step', title: '执行计算与处理数据' },
+    { k: 'tool', ...T('skill', 'code-demo-input', '读取模拟样本', '2016–2025 年', 1, 450, '10 年 · 无缺失', '检查样本的时间范围和完整性', '每年 1 条记录，共 10 条。') },
+    { k: 'tool', ...T('code', 'code-demo-fit', '科学计算', '一元线性趋势', 4, 4000, '10.67 天/十年', '估计年度热浪日数的变化趋势', '每十年增加 10.67 天，拟合的均方根误差为 1.08 天。', { code: trendDemoScript }) },
+    { k: 'tool', ...T('code', 'code-demo-check', '核对计算结果', '样本量与误差', 1, 420, '核对通过', '核对趋势摘要的样本量和误差字段', '样本量为 10 年，误差字段有效。', { code: checkDemoScript }) },
+    { k: 'endstep', id: 'code-demo-step', sum: '趋势与误差已核对' },
+    { k: 'answer', html: '<p>用 10 年模拟数据拟合得到的趋势是<strong>每十年增加 10.67 天</strong>，均方根误差为 1.08 天。展开执行记录可查看拟合脚本和结果核对脚本。</p>' },
+    { k: 'done' }
+  ];
+  var proteinSequence = 'MNKTIDQVRKGDRKSDLPVRRRPRRSAEETRRDILAKAEELFRERGFNAVAIADIASALNMSPANVFKHFSSKNALVDAIGFGQIGVFERQICPLDKSHAPLDRLRHLARNLMEQHHQDLNKNPYVFEMILMTAKQDMKCGDYYKSVIAKLLAEIIRDGVEAGLYIATDIPVLAETVLHALTSVIHPVLIAQEDIGNLATRCDQLVDLIDAGLRNPLAK';
+  var proteinSequenceDemo = [
+    { k: 'answer', html: g.MD.render([
+      '下面是你提供的 **AmeR 氨基酸序列**。每组开头的数字标记该组的起始位点。',
+      '',
+      '```sequence',
+      proteinSequence,
+      '```'
+    ].join('\n')) },
+    { k: 'done' }
+  ];
+
   g.CHAT_DEMO = {
-    scenarios: { research: research, long: buildLong(), quick: quick, followup: followup, protein: protein, proteinAll: proteinAll, recommend: recommend },
+    scenarios: { research: research, researchWithRevisionFiles: researchWithRevisionFiles, long: buildLong(), longThinking: longThinking, shortThinking: shortThinking, multiRoundSources: multiRoundSources, quick: quick, inkstoneIntro: inkstoneIntro, followup: followup, protein: protein, proteinAll: proteinAll, recommend: recommend, interrupted: interrupted, toolCode: toolCodeDemo, proteinSequence: proteinSequenceDemo },
     refs: REFS, arts: ARTS,
     seeds: [
-      { id: 'demo-research', proj: '科学研究', title: '南海海洋热浪变化与驱动', text: '分析 1990–2023 年南海海洋热浪的长期变化，评估它与 ENSO 的关系，并和已发表结果对比，输出一份论文体报告。', mode: 'research', att: [{ kind: 'agent', id: 'earth', name: '地球科学专家' }, { kind: 'skill', id: 1042, name: 'statsmodels 统计建模' }, { kind: 'scp', id: 35, name: 'AtmSci-Tool' }], scenario: 'research' },
-      { id: 'demo-protein', proj: '生命科学-1', title: '血红蛋白 α 链结构预测', text: '预测人血红蛋白 α 链（HBA1）的三维结构，并在结构上标出血红素结合位点。', mode: 'research', att: [{ kind: 'skill', id: 62, name: 'ESMFold 蛋白结构预测' }, { kind: 'scp', id: 10, name: 'Origene-UniProt' }], scenario: 'protein' },
-      { id: 'demo-allarts', proj: '生命科学-1', title: '血红蛋白结构与配体 · 多个产物', text: '预测人血红蛋白 α 链（HBA1）的三维结构，取得血红素配体坐标，并给出结合位点附近的能量曲面。', mode: 'research', att: [{ kind: 'skill', id: 62, name: 'ESMFold 蛋白结构预测' }, { kind: 'scp', id: 10, name: 'Origene-UniProt' }], scenario: 'proteinAll' },
+      { id: 'demo-long-thinking', proj: '', title: '长思考输出示例', text: '围绕南海海洋热浪，整理一份覆盖长期变化、季节差异与 ENSO 关系的研究方案，说明资料准备、分析步骤和验证方法。这是长思考输出的交互示例。', mode: 'research', scenario: 'longThinking', live: true, startOnOpen: true, recentFirst: true },
+      { id: 'demo-short-thinking', proj: '', title: '短思考直接回答示例', text: '什么是过拟合？请用一句话解释。', mode: 'quick', runAt: 'local', scenario: 'shortThinking', live: true, startOnOpen: true, recentFirst: true },
+      { id: 'demo-tool-code', proj: '', title: '计算工具代码示例', text: '用 10 年模拟数据估计年度热浪日数的线性趋势，并核对样本量与拟合误差。', mode: 'research', scenario: 'toolCode', previewTool: 'code-demo-fit', recentFirst: true },
+      { id: 'demo-protein-sequence', proj: '', title: '蛋白质序列正文示例', text: '请在正文里展示这段 AmeR 蛋白质序列，方便核对位点和复制。', mode: 'quick', scenario: 'proteinSequence', recentFirst: true },
+      { id: 'demo-multi-round-sources', proj: '', title: '多轮参考来源示例', text: '什么是海洋热浪？以南海为例简单说明。', mode: 'quick', scenario: 'multiRoundSources', recentFirst: true },
+      { id: 'demo-inkstone-intro', proj: '', title: '什么是书生·端砚', text: '什么是书生·端砚？它能帮我做什么，第一次使用应该怎么开始？', mode: 'quick', scenario: 'inkstoneIntro' },
+      { id: 'demo-research', proj: '科学研究', title: '南海海洋热浪变化与驱动', text: researchQuestion, mode: 'research', att: demoInlineReferences(researchQuestion, researchReferences), scenario: 'research' },
+      { id: 'demo-revision-files', proj: '科学研究', title: '多产物修订示例', text: researchQuestion, mode: 'research', att: demoInlineReferences(researchQuestion, researchReferences), scenario: 'researchWithRevisionFiles' },
+      { id: 'demo-protein', proj: '生命科学-1', title: '血红蛋白 α 链结构预测', text: proteinQuestion, mode: 'research', att: demoInlineReferences(proteinQuestion, proteinReferences), scenario: 'protein' },
+      { id: 'demo-allarts', proj: '生命科学-1', title: '血红蛋白结构与配体 · 多个产物', text: proteinAllQuestion, mode: 'research', att: demoInlineReferences(proteinAllQuestion, proteinReferences), scenario: 'proteinAll' },
       { id: 'demo-recommend', proj: '通用模板', title: '阿司匹林与布洛芬理化性质', text: '从 PubChem 查询阿司匹林的理化性质（分子量、logP、氢键供受体），并和布洛芬做对比。', mode: 'research', scenario: 'recommend' },
-      { id: 'demo-long', proj: '通用模板', title: '长任务示例 · 40 步', text: '用一个约 40 步、带未完成步骤的任务，展示长任务的呈现方式。', mode: 'research', scenario: 'long', quota: 'low' }
+      { id: 'demo-long', proj: '通用模板', title: '长任务示例 · 40 步', text: '用一个约 40 步、带未完成步骤的任务，展示长任务的呈现方式。', mode: 'research', scenario: 'long', quota: 'low' },
+      { id: 'demo-interrupted', proj: '通用模板', title: '系统中断示例', text: '收集南海海洋热浪的研究文献和海表温度数据，整理一份趋势分析。', mode: 'research', scenario: 'interrupted' }
     ]
   };
+  if (g.registerSEIDemo) g.registerSEIDemo(g.CHAT_DEMO, T, tb3, demoInlineReferences);
+  if (g.registerArtifactPreviewDemo) g.registerArtifactPreviewDemo(g.CHAT_DEMO, T, code, X);
 })(window);

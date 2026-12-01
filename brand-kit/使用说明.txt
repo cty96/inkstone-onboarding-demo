@@ -1,0 +1,21 @@
+书生·端砚 品牌探索集锦
+
+包含：
+- brand-collection.svg：可编辑品牌对比板
+- brand-collection.png：高清预览
+- icons/：21 个独立 SVG（3 种轮廓，每种 4 种底色配色及 3 种透明底配色）
+
+文件名：
+front：sage-icon.svg 的正面轮廓
+rotated-tilt：上述正面轮廓旋转 -12°，与 sage-icon-brand-blue-tilt.svg 一致
+existing-tilt：assets/favicon.svg 中原有的歪头轮廓
+blue-on-white：白底品牌蓝
+black-on-white：白底纯黑
+white-on-blue：品牌蓝底反白
+white-on-black：黑底反白
+transparent-blue / transparent-black / transparent-white：对应颜色、透明底
+
+色值：品牌蓝 #0C3C80；纯黑 #000000；白色 #FFFFFF。
+原始路径保持不变，仅调整配色、排版与已讨论的旋转角度。
+图板文字采用宋体与苹方，为组合排版示意；本包未嵌入字体。
+本包为探索素材，未指定最终方案，也未修改客户端中的 logo 引用。

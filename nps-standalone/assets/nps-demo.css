@@ -1,0 +1,38 @@
+
+.nps-overlay{position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(16,24,40,.25);backdrop-filter:blur(3px)}
+.nps-overlay[hidden]{display:none}.nps-card{position:relative;width:min(600px,100%);max-height:90vh;overflow:auto;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:20px;box-shadow:0 24px 90px #0002;padding:36px;font-family:var(--sans)}
+.nps-close{position:absolute;right:16px;top:14px;border:0;background:transparent;color:var(--muted);font-size:25px;cursor:pointer;width:32px;height:32px;border-radius:8px}.nps-close:hover{background:var(--hover)}
+.nps-eyebrow{font-size:12px;color:var(--muted);margin-bottom:14px;letter-spacing:1px}.nps-card h2{font-size:22px;line-height:1.6;font-weight:600;margin:0 0 25px;letter-spacing:-.4px}.nps-scores{display:grid;grid-template-columns:repeat(11,1fr);gap:6px;border:0;padding:0;margin:0}.nps-score{display:flex;position:relative;cursor:pointer}.nps-score input{position:absolute;opacity:0;width:100%;height:100%;margin:0}.nps-score span{display:flex;align-items:center;justify-content:center;width:100%;height:43px;border:1px solid var(--line);border-radius:8px;background:var(--side);font-size:15px;transition:.15s}.nps-score:hover span{background:var(--hover)}.nps-score input:checked+span{background:var(--primary);color:var(--on-primary);border-color:var(--primary)}.nps-score input:focus-visible+span{outline:2px solid var(--accent);outline-offset:3px}.nps-labels{display:flex;justify-content:space-between;margin:10px 0 24px;color:var(--muted);font-size:12px}.nps-card details{margin-bottom:26px}.nps-card summary{cursor:pointer;font-size:13px;color:var(--muted);width:fit-content}.nps-card textarea{width:100%;min-height:96px;resize:vertical;background:var(--side);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:12px;font:inherit;outline-color:var(--accent)}.nps-footer{display:flex;justify-content:space-between;align-items:center;gap:12px}.nps-text-btn{border:0;background:none;padding:8px 0;font-size:12px;color:var(--muted);cursor:pointer}.nps-primary{background:var(--primary);color:var(--on-primary);border:0;border-radius:9px;padding:10px 24px;cursor:pointer;font-size:14px}.nps-primary:disabled{opacity:.3;cursor:not-allowed}.nps-success{text-align:center;padding:14px 0}.nps-check{display:grid;place-items:center;margin:0 auto 22px;width:52px;height:52px;border-radius:50%;background:var(--pos-soft);color:var(--pos);font-size:25px}.nps-success h2{margin-bottom:8px}.nps-success p{color:var(--muted);margin:0 0 28px}.nps-demo-tools{position:fixed;bottom:18px;right:18px;z-index:2100;display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);box-shadow:0 4px 20px #0001;color:var(--muted);font:12px var(--sans)}.nps-demo-tools button{border:0;background:var(--soft);border-radius:6px;padding:5px 9px;cursor:pointer}.nps-demo-tools small{font-size:11px}.nps-card button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media(max-width:540px){.nps-card{padding:30px 18px}.nps-card h2{font-size:19px}.nps-scores{gap:3px}.nps-score span{height:36px;font-size:13px}.nps-demo-tools{bottom:8px;right:8px}}
+
+/* 非模态左下角问卷，不拦截页面其他区域。 */
+.nps-overlay{inset:auto auto 20px 20px;width:min(440px,calc(100vw - 40px));padding:0;display:block;background:none;backdrop-filter:none;pointer-events:none}
+.nps-card{width:100%;max-height:calc(100dvh - 40px);padding:28px 22px 20px;border-radius:14px;box-shadow:0 8px 36px #0002;pointer-events:auto}
+.nps-card h2{font-size:17px;line-height:1.65;margin:4px 22px 20px 0;letter-spacing:0}
+.nps-close{top:8px;right:8px;font-size:22px;width:28px;height:28px}
+.nps-scores{gap:4px}.nps-score span{height:35px;font-size:13px;border-radius:6px}
+.nps-labels{margin:8px 0 18px;font-size:11px}
+.nps-extra{margin:0 0 18px}.nps-extra-toggle{display:flex;align-items:center;gap:7px;cursor:pointer;font-size:13px;color:var(--muted);width:fit-content}
+.nps-extra-toggle input{width:15px;height:15px;margin:0;accent-color:var(--primary)}
+.nps-card textarea{min-height:80px;font-size:13px}.nps-card textarea[hidden]{display:none}
+.nps-primary{padding:8px 18px;font-size:13px}.nps-success{padding:8px 0}.nps-success h2{margin:0 0 8px}.nps-success p{margin-bottom:20px}.nps-check{width:42px;height:42px;margin-bottom:16px;font-size:22px}
+@media(max-width:540px){.nps-overlay{left:12px;bottom:64px;width:calc(100vw - 24px)}.nps-card{padding:26px 16px 16px;max-height:calc(100dvh - 88px)}.nps-score span{height:32px}.nps-scores{gap:3px}}
+
+/* Branded acknowledgement with original transparent animated artwork. */
+.nps-success-art{display:block;position:relative;width:136px;height:136px;overflow:hidden;margin:0 auto 16px}
+.nps-success-art img{position:absolute;display:block;width:435.2px;max-width:none;height:217.6px;left:50%;top:-40.8px;transform:translateX(-50%)}
+
+/* Subtle brand tint and optically centered close control. */
+.nps-card{background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 5%,var(--bg)) 0%,var(--bg) 68%)}
+.nps-close{display:grid;place-items:center;padding:0;line-height:1;box-sizing:border-box}
+.nps-close svg{display:block;width:14px;height:14px;pointer-events:none}
+
+/* NPS rating states follow the design system blue palette. */
+.nps-score span{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 12%,var(--line))}
+.nps-score:hover span{background:color-mix(in srgb,var(--brand-b) 10%,var(--bg));border-color:color-mix(in srgb,var(--brand-b) 28%,var(--line))}
+.nps-score input:checked+span{background:var(--brand-b);border-color:var(--brand-b);color:#fff}
+
+.nps-card textarea{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 12%,var(--line));outline:none;transition:border-color .15s,box-shadow .15s}
+.nps-card textarea::placeholder{color:var(--faint)}
+.nps-card textarea:focus{border-color:var(--brand-b);box-shadow:0 0 0 2px color-mix(in srgb,var(--brand-b) 12%,transparent)}
+.nps-extra-toggle input{accent-color:var(--brand-b)}

@@ -20,10 +20,10 @@
   ];
 
   var RESEARCH = [
-    { pose:'02-reading', motion:'task', target:'#chat-list .art-box:has(.art[data-id="report"])', place:'top', title:'在这里查看研究结果', body:'<p>点击卡片可查看研究报告和本次生成的图表、数据等文件。</p>' },
-    { pose:'03-observing', motion:'review', target:'#chat-list .gt-r:has(.gt-t[data-id="g3"])', place:'top', title:'需要核对时查看评审结果', body:'<p>点击可查看评审专家发现的问题，了解具体修订情况。</p>', next:'知道了' }
+    { pose:'02-reading', motion:'task', target:'#chat-list .art-box:has(.art[data-id="seiBrief"])', place:'top', title:'在这里查看研究结果', body:'<p>点击卡片可查看研究报告和本次生成的图表、数据等文件。</p>' },
+    { pose:'03-observing', motion:'review', target:'#chat-list .gt:has(> .gt-r > .gt-t[data-id="sei-final-gate"])', expandReview:true, place:'top', title:'需要核对时查看评审结果', body:'<p>点击可查看评审专家发现的问题，了解具体修订情况。</p>', next:'知道了' }
   ];
-  var flow = HOME;
+  var flow = HOME, pendingResearch = null;
   function target(s) {
     var el=s.target && document.querySelector(s.target);
     if ((!el || !el.getClientRects().length) && s.fallback) el=document.querySelector(s.fallback);
@@ -109,6 +109,7 @@
     if (stopIllustration) { stopIllustration(); stopIllustration = null; }
     idx = i; if (flow[idx].dismissOnBackdrop && g.TASK_SUGGESTIONS) g.TASK_SUGGESTIONS(); var c = root.querySelector('.ob-card');
     c.classList.remove('in');
+    if(flow[idx].expandReview) target(flow[idx])?.querySelector('.gt-t[aria-expanded="false"]')?.click();
     if(S.hideTooltip) S.hideTooltip();
     c.innerHTML = card(); syncPreview();
     // Calculate final geometry before the overlay/card becomes visible.
@@ -171,20 +172,26 @@
     else if (e.key === 'Tab') { var c = root.querySelector('.ob-card'), f = root.querySelectorAll('.ob-card button,.ob-welcome-variants:not([hidden]) button'); if (!f.length) return; if (e.shiftKey && (document.activeElement === f[0] || document.activeElement === c)) { e.preventDefault(); f[f.length - 1].focus({preventScroll: true}); } else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus({preventScroll: true}); } }
   }
 
+  function stopWaitingForResearch(){if(pendingResearch)pendingResearch.disconnect();pendingResearch=null;}
+  function startResearch(){
+    if(root && !root.hidden)return;
+    if(!RESEARCH.every(target)){if(!pendingResearch){pendingResearch=new MutationObserver(startResearch);pendingResearch.observe($('chat-list'),{childList:true,subtree:true});}return;}
+    stopWaitingForResearch();open(RESEARCH,false);
+  }
   function onNavigate(view,id){
-    var research=view==='chat' && id==='demo-research' && document.documentElement.dataset.embed!=='1';
+    var research=view==='chat' && id==='demo-sei-research' && document.documentElement.dataset.embed!=='1';
     var guide=research?RESEARCH:view==='task'?HOME:null;
     if(root && !root.hidden && flow!==guide)end();
-    if(research && (!root || root.hidden))open(RESEARCH,false);
+    if(research)startResearch();else stopWaitingForResearch();
   }
   document.addEventListener('click',function(e){
     if(!e.isTrusted || e.defaultPrevented || e.button!==0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)return;
-    if(g.CHAT.currentId()==='demo-research' && e.target.closest('.side a[href="#chat/demo-research"]'))onNavigate('chat','demo-research');
+    if(g.CHAT.currentId()==='demo-sei-research' && e.target.closest('.side a[href="#chat/demo-sei-research"]'))onNavigate('chat','demo-sei-research');
   });
   g.ONBOARD = { start:start, onNavigate:onNavigate, close:function(){if(root && !root.hidden)end();}, reset:function(){try{localStorage.removeItem(KEY);}catch(e){}} };
   $('ob-demo').addEventListener('click',function(){start(true);});
   onNavigate('chat',g.CHAT.currentId());
-  window.addEventListener('pageshow',function(e){if(e.persisted && g.CHAT.currentId()==='demo-research')onNavigate('chat','demo-research');});
+  window.addEventListener('pageshow',function(e){if(e.persisted && g.CHAT.currentId()==='demo-sei-research')onNavigate('chat','demo-sei-research');});
   function canAutoStart(){return !seen() && (!location.hash || location.hash==='#new') && (!root || root.hidden) && !new URLSearchParams(location.search).has('nps') && (!g.NPS_DEMO || !g.NPS_DEMO.isOpen());}
   if(canAutoStart())setTimeout(function(){if(canAutoStart())start(true);},900);
 })(window);

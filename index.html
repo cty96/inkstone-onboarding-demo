@@ -6,21 +6,102 @@
 <script>/* 渲染前应用主题，避免刷新时闪烁；没有选择过时跟随系统 */try{var t=localStorage.getItem('pm-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 <script>/* 嵌入模式（?embed=1）：供调研报告内嵌。主题由报告决定，不沿用本机保存的选择 */(function(){if(!/[?&]embed=1(&|$)/.test(location.search))return;var r=document.documentElement;r.dataset.embed='1';delete r.dataset.theme;addEventListener('message',function(e){var d=e.data;if(e.source!==parent||!d||d.source!=='agentloop-report')return;if(d.theme==='light'||d.theme==='dark')r.dataset.theme=d.theme;else delete r.dataset.theme})})()</script>
 <script>/* 导航收起状态：渲染前应用，避免刷新时侧栏闪一下 */try{if(localStorage.getItem('pm-side')==='collapsed')document.documentElement.classList.add('side-collapsed')}catch(e){}</script>
-<style>[data-embed] .shell{grid-template-columns:minmax(0,1fr)}[data-embed] .side,[data-embed] .side-mini{display:none!important}</style>
+<script>
+/* 首页和插件页的首次加载：仅在内容尚未初始化时显示骨架；超时提供重试。 */
+(function () {
+  var root = document.documentElement;
+  if (root.dataset.embed === '1' || /^#chat\//.test(location.hash)) return;
+  var finished = false;
+  root.classList.add('boot-pending');
+  function route() { root.dataset.bootView = location.hash === '#new' ? 'task' : 'plugin'; }
+  route();
+  addEventListener('hashchange', route);
+  var showTimer = setTimeout(function () { if (!finished) root.classList.add('boot-visible'); }, 160);
+  var slowTimer = setTimeout(function () { if (!finished) { root.classList.add('boot-visible', 'boot-slow'); } }, 12000);
+  document.addEventListener('click', function (e) { if (e.target.closest('[data-boot-retry]')) location.reload(); });
+  window.APP_BOOT = { done: function () {
+    if (finished) return;
+    finished = true; clearTimeout(showTimer); clearTimeout(slowTimer);
+    root.classList.remove('boot-pending', 'boot-visible', 'boot-slow');
+    var screen = document.getElementById('boot-screen'); if (screen) screen.remove();
+  } };
+})();
+</script>
+<style>[data-embed] .shell{grid-template-columns:minmax(0,1fr)}[data-embed] .side,[data-embed] .side-mini{display:none!important}
+/* 加载占位沿用页面的暖灰、细边框与圆角；内容就绪前不露出半成品界面。 */
+html.boot-pending .shell{visibility:hidden}
+.boot-screen{--boot-bg:#fff;--boot-side:#f9f9f6;--boot-line:#eeeeeb;--boot-block:#e8e9e7;display:none;position:fixed;inset:0;z-index:1000;grid-template-columns:248px minmax(0,1fr);background:var(--bg,var(--boot-bg));color:var(--ink,#1a2332);font-family:var(--sans,system-ui,sans-serif);overflow:hidden}
+html.boot-visible .boot-screen{display:grid}
+.boot-side{display:flex;flex-direction:column;gap:19px;padding:20px 22px;background:var(--side,var(--boot-side));border-right:1px solid var(--line,var(--boot-line))}
+.boot-side-top,.boot-side-brand,.boot-side-row,.boot-task-title,.boot-toolbar,.boot-toolbar-tabs,.boot-toolbar-right,.boot-compose-actions,.boot-section-head{display:flex;align-items:center;gap:12px}
+.boot-side-top{justify-content:flex-end;height:20px;margin-bottom:5px}.boot-side-brand{margin:0 0 4px}.boot-side-row{height:31px}.boot-side-gap{height:14px}.boot-side-bottom{margin-top:auto}
+.boot-block{display:block;flex:none;border-radius:6px;background:var(--boot-block);animation:boot-pulse 1.65s ease-in-out infinite}
+.boot-circle{border-radius:50%}.boot-side-brand .boot-block:last-child{border-radius:4px}
+.boot-main{min-width:0;overflow:auto}.boot-task,.boot-plugin{display:none}
+.boot-task{display:none;flex-direction:column;justify-content:center;width:min(820px,100%);min-height:100vh;margin:auto;padding:0 24px 9vh}
+html[data-boot-view="task"] .boot-task{display:flex}html[data-boot-view="plugin"] .boot-plugin{display:block}
+.boot-task-title{justify-content:center;margin:0 0 28px}.boot-task-title .boot-block:last-child{max-width:72%}
+.boot-compose{height:180px;border:1px solid var(--line,var(--boot-line));border-radius:16px;background:var(--bg,var(--boot-bg));box-shadow:0 2px 10px rgba(0,0,0,.03);padding:19px 18px;display:flex;flex-direction:column;justify-content:space-between}
+.boot-compose-actions{gap:11px}.boot-compose-actions .boot-spacer{flex:1}.boot-compose-actions .boot-block:last-child{margin-left:3px}
+.boot-compose-foot{height:50px;border:1px solid var(--line,var(--boot-line));border-top:0;border-radius:0 0 16px 16px;background:var(--soft,var(--boot-side));padding:16px 18px;margin-top:-2px}
+.boot-toolbar{height:64px;padding:12px 24px;justify-content:space-between;border-bottom:1px solid var(--line,var(--boot-line))}.boot-toolbar-tabs{gap:18px}.boot-toolbar-right{gap:10px}
+.boot-plugin-content{max-width:1180px;margin:auto;padding:42px 32px 80px}.boot-hero{display:flex;align-items:center;gap:14px;margin-bottom:38px}.boot-section-head{justify-content:space-between;margin:0 0 18px}
+.boot-suites,.boot-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.boot-suite,.boot-card{border:1px solid var(--line,var(--boot-line));border-radius:12px;padding:22px;background:var(--soft,var(--boot-side))}.boot-suite{height:178px}.boot-suite:nth-child(1){background:var(--suite-gen,var(--boot-side))}.boot-suite:nth-child(2){background:var(--suite-bio,var(--boot-side))}.boot-suite:nth-child(3){background:var(--suite-mat,var(--boot-side))}.boot-suite .boot-block+.boot-block,.boot-card .boot-block+.boot-block{margin-top:13px}.boot-card{height:162px;background:var(--bg,var(--boot-bg))}.boot-cards{margin-top:18px}
+.boot-error{display:none;position:absolute;left:50%;bottom:26px;transform:translateX(-50%);max-width:calc(100vw - 32px);padding:11px 14px;border:1px solid var(--line,var(--boot-line));border-radius:10px;background:var(--bg,var(--boot-bg));box-shadow:0 10px 30px rgba(0,0,0,.08);font-size:13px;white-space:nowrap}.boot-error button{margin-left:12px;border:1px solid var(--line,var(--boot-line));border-radius:7px;background:var(--soft,var(--boot-side));padding:5px 10px;cursor:pointer}.boot-error button:hover{background:var(--hover,var(--boot-block))}
+html.boot-slow .boot-error{display:block}
+@keyframes boot-pulse{50%{opacity:.46}}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .boot-screen{--boot-bg:#16181c;--boot-side:#1c1f24;--boot-line:#2c3038;--boot-block:#343942}}
+:root[data-theme="dark"] .boot-screen{--boot-bg:#16181c;--boot-side:#1c1f24;--boot-line:#2c3038;--boot-block:#343942}
+html.side-collapsed .boot-screen{grid-template-columns:minmax(0,1fr)}html.side-collapsed .boot-side{display:none}
+@media (max-width:1100px){.boot-suites,.boot-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.boot-suites .boot-suite:nth-child(3),.boot-cards .boot-card:nth-child(3){display:none}}
+@media (max-width:760px){.boot-screen{grid-template-columns:minmax(0,1fr)}.boot-side{display:none}.boot-task{padding:0 14px 6vh}.boot-task-title .boot-block:last-child{width:58%!important;height:28px!important}.boot-toolbar{padding:10px 14px}.boot-toolbar-tabs{gap:10px}.boot-toolbar-tabs .boot-block:nth-child(n+3){display:none}.boot-toolbar-right .boot-block:first-child{display:none}.boot-plugin-content{padding:28px 16px 60px}.boot-suites,.boot-cards{grid-template-columns:minmax(0,1fr)}.boot-suites .boot-suite:nth-child(n+2),.boot-cards .boot-card:nth-child(n+2){display:none}.boot-error{white-space:normal;width:calc(100vw - 32px)}}
+@media (prefers-reduced-motion:reduce){.boot-block{animation:none}}
+</style>
 <title>书生·端砚｜科研插件</title>
-<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=demo-replacement-20261201">
 <!-- 标题衬线字体：本地副本（assets/vendor/fonts），离线也能显示 -->
-<link rel="stylesheet" href="assets/vendor/fonts/noto-serif-sc.css">
-<link rel="stylesheet" href="assets/app.css?v=20261125e">
-<link rel="stylesheet" href="assets/market.css?v=20261125d">
-<link rel="stylesheet" href="assets/onboard.css?v=prototype-dots-20261201">
-<link rel="stylesheet" href="assets/feedback.css?v=20261118c">
-<link rel="stylesheet" href="assets/task.css?v=20261126u">
-<link rel="stylesheet" href="assets/chat.css?v=20261118h">
-<link rel="stylesheet" href="assets/nps-demo.css?v=blue-input-20261201">
-<link rel="stylesheet" href="assets/home-suggestions.css?v=20261201">
+<link rel="stylesheet" href="assets/vendor/fonts/noto-serif-sc.css?v=demo-replacement-20261201">
+<link rel="stylesheet" href="assets/app.css?v=home-restored-20261201">
+<link rel="stylesheet" href="assets/market.css?v=demo-replacement-20261201">
+<link rel="stylesheet" href="assets/onboard.css?v=demo-replacement-20261201">
+<link rel="stylesheet" href="assets/feedback.css?v=demo-replacement-20261201">
+<link rel="stylesheet" href="assets/task.css?v=home-restored-20261201">
+<link rel="stylesheet" href="assets/chat.css?v=demo-replacement-20261201">
+<link rel="stylesheet" href="assets/hitl-demo.css?v=demo-replacement-20261201">
+<link rel="stylesheet" href="assets/remote-demo.css?v=demo-replacement-20261201">
+<link rel="stylesheet" href="assets/nps-demo.css?v=demo-replacement-20261201">
 </head>
 <body>
+<div class="boot-screen" id="boot-screen" role="status" aria-label="页面加载中">
+  <aside class="boot-side" aria-hidden="true">
+    <div class="boot-side-top"><i class="boot-block" style="width:18px;height:18px"></i><i class="boot-block" style="width:18px;height:18px"></i></div>
+    <div class="boot-side-brand"><i class="boot-block boot-circle" style="width:27px;height:27px"></i><i class="boot-block" style="width:84px;height:16px"></i></div>
+    <div class="boot-side-row"><i class="boot-block" style="width:18px;height:18px"></i><i class="boot-block" style="width:78px;height:14px"></i></div>
+    <div class="boot-side-row"><i class="boot-block" style="width:18px;height:18px"></i><i class="boot-block" style="width:66px;height:14px"></i></div>
+    <div class="boot-side-row"><i class="boot-block" style="width:18px;height:18px"></i><i class="boot-block" style="width:72px;height:14px"></i></div>
+    <div class="boot-side-gap"></div>
+    <div class="boot-side-row"><i class="boot-block" style="width:68px;height:12px"></i></div>
+    <div class="boot-side-row"><i class="boot-block" style="width:18px;height:16px"></i><i class="boot-block" style="width:112px;height:14px"></i></div>
+    <div class="boot-side-row"><i class="boot-block" style="width:18px;height:16px"></i><i class="boot-block" style="width:95px;height:14px"></i></div>
+    <div class="boot-side-row"><i class="boot-block" style="width:18px;height:16px"></i><i class="boot-block" style="width:104px;height:14px"></i></div>
+    <div class="boot-side-bottom"><i class="boot-block boot-circle" style="width:32px;height:32px"></i></div>
+  </aside>
+  <div class="boot-main" aria-hidden="true">
+    <div class="boot-task">
+      <div class="boot-task-title"><i class="boot-block boot-circle" style="width:52px;height:52px"></i><i class="boot-block" style="width:490px;height:36px"></i></div>
+      <div class="boot-compose"><i class="boot-block" style="width:48%;height:15px"></i><div class="boot-compose-actions"><i class="boot-block" style="width:31px;height:31px"></i><i class="boot-block" style="width:31px;height:31px"></i><i class="boot-block" style="width:31px;height:31px"></i><i class="boot-block" style="width:84px;height:15px"></i><span class="boot-spacer"></span><i class="boot-block" style="width:62px;height:15px"></i><i class="boot-block boot-circle" style="width:38px;height:38px"></i></div></div>
+      <div class="boot-compose-foot"><i class="boot-block" style="width:82px;height:14px"></i></div>
+    </div>
+    <div class="boot-plugin">
+      <div class="boot-toolbar"><div class="boot-toolbar-tabs"><i class="boot-block" style="width:60px;height:32px"></i><i class="boot-block" style="width:34px;height:15px"></i><i class="boot-block" style="width:50px;height:15px"></i><i class="boot-block" style="width:50px;height:15px"></i></div><div class="boot-toolbar-right"><i class="boot-block" style="width:210px;height:34px"></i><i class="boot-block" style="width:100px;height:34px"></i></div></div>
+      <div class="boot-plugin-content"><div class="boot-hero"><i class="boot-block" style="width:148px;height:30px"></i><i class="boot-block" style="width:300px;height:14px"></i></div><div class="boot-section-head"><i class="boot-block" style="width:114px;height:24px"></i></div>
+        <div class="boot-suites"><div class="boot-suite"><i class="boot-block" style="width:54%;height:22px"></i><i class="boot-block" style="width:82%;height:14px"></i><i class="boot-block" style="width:68%;height:14px"></i></div><div class="boot-suite"><i class="boot-block" style="width:54%;height:22px"></i><i class="boot-block" style="width:82%;height:14px"></i><i class="boot-block" style="width:68%;height:14px"></i></div><div class="boot-suite"><i class="boot-block" style="width:54%;height:22px"></i><i class="boot-block" style="width:82%;height:14px"></i><i class="boot-block" style="width:68%;height:14px"></i></div></div>
+        <div class="boot-section-head" style="margin-top:40px"><i class="boot-block" style="width:114px;height:24px"></i><i class="boot-block" style="width:90px;height:14px"></i></div><div class="boot-cards"><div class="boot-card"><i class="boot-block" style="width:62%;height:19px"></i><i class="boot-block" style="width:78%;height:13px"></i><i class="boot-block" style="width:72%;height:13px"></i></div><div class="boot-card"><i class="boot-block" style="width:62%;height:19px"></i><i class="boot-block" style="width:78%;height:13px"></i><i class="boot-block" style="width:72%;height:13px"></i></div><div class="boot-card"><i class="boot-block" style="width:62%;height:19px"></i><i class="boot-block" style="width:78%;height:13px"></i><i class="boot-block" style="width:72%;height:13px"></i></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="boot-error" role="alert">加载时间较长，请检查网络后重试。<button type="button" data-boot-retry>重新加载</button></div>
+</div>
 <div class="shell">
   <div class="side-mini" id="side-mini" role="toolbar" aria-label="导航"></div>
   <aside class="side" id="side" data-active="plugin"></aside>
@@ -32,7 +113,7 @@
       <div class="right">
         <!-- 搜索：放在顶栏「我的插件」旁，平时较窄，聚焦时展开；「试试」快捷词在聚焦空搜索框时下拉出现 -->
         <div class="tsearch" id="tsearch">
-          <label class="qbox"><span id="q-ico"></span><input id="q" type="search" autocomplete="off" placeholder="搜索技能、连接器、智能体" aria-label="搜索技能、连接器与智能体"><kbd class="kbd" id="q-kbd">/</kbd><button class="clr" type="button" id="q-clr" hidden aria-label="清除搜索">清除</button></label>
+          <label class="qbox"><span id="q-ico"></span><input id="q" type="search" autocomplete="off" placeholder="搜索技能、连接器、智能体" aria-label="搜索技能、连接器与智能体"><button class="clr" type="button" id="q-clr" hidden aria-label="清除搜索">清除</button></label>
           <div class="chips" id="chips"></div>
         </div>
         <button class="btn-line" type="button" id="btn-mine"></button>
@@ -51,30 +132,52 @@
   <main class="main task" id="taskview" hidden>
     <button type="button" class="btn-line ob-demo-entry" id="ob-demo" aria-haspopup="dialog"><span class="mi" data-i="compass" aria-hidden="true"></span>新手引导演示</button>
     <div class="task-wrap">
-      <div class="task-title"><span class="planet" id="planet" aria-hidden="true"><img class="sage-ui-avatar" src="assets/sage-ui-avatar.svg?v=20261125b" alt=""></span><h1 class="task-h tw">研究员，今天从哪个问题开始？</h1></div>
+      <div class="task-title"><span class="planet" id="planet" aria-hidden="true"></span><h1 class="task-h tw">研究员，今天从哪个问题开始？</h1></div>
 
       <div class="composer">
         <div class="cmp-box" id="cmp-box">
           <div class="att" id="att"></div>
-          <textarea id="ta" rows="3" placeholder="输入问题（@ 引用项目文件， / 使用技能或连接器）" aria-label="输入问题"></textarea>
+          <div class="cmp-editor" id="cmp-editor"><textarea id="ta" rows="3" placeholder="输入问题（/ 使用技能或连接器）" aria-label="输入问题"></textarea><div class="cmp-link-view" id="cmp-link-view" hidden><div class="cmp-link-content" id="cmp-link-content"></div></div></div>
           <div class="cmp-bar">
-            <button type="button" class="ib" id="b-plus" title="上传文件" aria-label="上传文件"><span class="mi" data-i="tPlus"></span></button>
-            <button type="button" class="ib" id="b-skill" title="使用技能或连接器（/）" aria-label="使用技能或连接器"><span class="mi" data-i="tSlash"></span></button>
-            <button type="button" class="ib b-trace" id="b-trace" aria-pressed="true" aria-label="产物溯源"><span class="mi" data-i="tBranch"></span></button>
-            <div class="dd"><button type="button" class="tb" id="b-appr"><span class="mi" data-i="tShield"></span><span id="appr-t">替我审批</span><span class="mi caret" data-i="tCaret"></span></button>
+            <div class="dd upload-dd"><button type="button" class="ib" id="b-plus" data-tip="上传文件或文件夹" aria-label="上传文件或文件夹" aria-haspopup="menu" aria-expanded="false" aria-controls="m-upload"><span class="mi" data-i="tPlus"></span></button>
+              <div class="menu upload-menu" id="m-upload" role="menu" aria-label="上传文件或文件夹" hidden><button type="button" role="menuitem" data-upload="file"><span class="mi" data-i="tPaper"></span>选择文件</button><button type="button" role="menuitem" data-upload="folder"><span class="mi" data-i="tFolder"></span>选择文件夹</button></div></div>
+            <button type="button" class="ib" id="b-skill" data-tip="选择技能或连接器" aria-label="选择技能或连接器"><span class="mi" data-i="tSlash"></span></button>
+            <div class="dd"><button type="button" class="tb" id="b-appr"><span class="mi" data-i="tApproval"></span><span id="appr-t">替我审批</span><span class="mi caret" data-i="tCaret"></span></button>
               <div class="menu" id="m-appr" hidden><button data-v="替我审批">替我审批<small>常规步骤自动继续，占用机时或影响外部数据时仍会询问</small></button><button data-v="每步确认">每步确认<small>关键操作前先征求我的同意</small></button></div></div>
             <span class="sp"></span>
-            <div class="dd"><button type="button" class="tb" id="b-model"><span class="mi" data-i="tModel"></span><span id="model-t">默认</span><span class="mi caret" data-i="tCaret"></span></button>
+            <div class="dd"><button type="button" class="tb" id="b-model" data-tip="切换模型" aria-haspopup="listbox" aria-expanded="false"><span class="mi" data-i="tModelDefault"></span><span id="model-t">默认</span><span class="mi caret" data-i="tCaret"></span></button>
               <div class="menu right" id="m-model" hidden><button data-v="默认">默认<small>按任务自动选择模型</small></button><button data-v="深度推理">深度推理<small>更慢，适合复杂推导</small></button><button data-v="快速">快速<small>更快，适合简单问答</small></button></div></div>
-            <button type="button" class="ib b-mic" id="b-mic" title="听写" aria-label="听写" aria-pressed="false"><span class="mi" data-i="tMic"></span><span class="mic-wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>
+            <!-- 本期暂不提供听写，隐藏入口。 -->
+            <button type="button" class="ib b-mic" id="b-mic" data-tip="听写" aria-label="听写" aria-pressed="false" hidden><span class="mi" data-i="tMic"></span><span class="mic-wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>
             <button type="button" class="send" id="b-send" disabled aria-label="发送"><span class="mi" data-i="tUp"></span></button>
           </div>
           <div class="slash" id="slash" hidden role="listbox" aria-label="选择技能或连接器"></div>
         </div>
         <div class="intent" id="intent" hidden role="status" aria-live="polite"></div>
-        <div class="cmp-foot"><div class="dd"><button type="button" class="tb" id="b-proj"><span class="mi" data-i="tFolder"></span><span id="proj-t">选择项目</span><span class="mi caret" data-i="tCaret"></span></button><div class="menu up" id="m-proj" hidden></div></div><div class="dd dd-run"><button type="button" class="ib" id="b-run" title="运行位置：本机" aria-label="运行位置：本机" aria-haspopup="menu"><span class="mi" data-i="laptop"></span></button><div class="menu up right mm-run" id="m-run" hidden><div class="menu-h">此任务要在哪里运行？</div><button data-v="本机" class="on"><span class="mi" data-i="laptop"></span><span class="mr-t"><b>在本机</b><small>在这台电脑上执行，可直接读写项目文件</small></span></button><button data-v="云端"><span class="mi" data-i="cloud"></span><span class="mr-t"><b>在云端</b><small>使用云端 GPU，适合大规模计算</small></span></button><i class="menu-div"></i><button type="button" class="menu-act" data-run-manage><span class="mi" data-i="gear"></span>管理计算资源</button></div></div></div>
+        <div class="cmp-foot">
+          <div class="dd"><button type="button" class="tb" id="b-proj"><span class="mi" data-i="tFolder"></span><span id="proj-t">选择项目</span><span class="mi caret" data-i="tCaret"></span></button><div class="menu up" id="m-proj" hidden></div></div>
+          <div class="dd dd-run">
+            <button type="button" class="ib" id="b-run" title="运行位置：本机" aria-label="运行位置：本机" aria-expanded="false" aria-controls="m-run"><span class="mi" data-i="laptop"></span></button>
+            <div class="menu up right mm-run" id="m-run" role="group" aria-labelledby="run-menu-title" hidden>
+              <div class="menu-h" id="run-menu-title">此任务要在哪里运行？</div>
+              <button type="button" data-v="local" class="on" aria-pressed="true"><span class="mi" data-i="laptop"></span><span class="mr-t"><b>在本机</b><small>在这台电脑上执行，可直接读写项目文件</small></span></button>
+              <button type="button" data-v="cloud" aria-pressed="false"><span class="mi" data-i="cloud"></span><span class="mr-t"><b>在云端</b><small>使用云端 GPU，适合大规模计算</small></span></button>
+              <div id="run-ssh-group" role="group" aria-labelledby="run-ssh-title" hidden>
+                <i class="menu-div"></i><div class="menu-h" id="run-ssh-title"><span class="mi" data-i="cloud"></span>云端 SSH 主机</div>
+                <div id="run-ssh-options"></div>
+              </div>
+              <i class="menu-div"></i><button type="button" class="menu-act" data-run-manage><span class="mi" data-i="gear"></span>管理计算资源</button>
+            </div>
+          </div>
+        </div>
       </div>
+      <section class="home-suggestions" id="home-suggestions" aria-label="推荐科研任务"></section>
+      <section class="recent-projects" id="recent-projects" aria-labelledby="recent-projects-title" hidden>
+        <div class="recent-project-head"><h2 id="recent-projects-title">最近项目</h2><button type="button" id="recent-projects-close" aria-label="关闭项目列表" title="关闭项目列表"><span class="mi" data-i="close"></span></button></div>
+        <div class="recent-project-list" id="recent-project-list"></div>
+      </section>
       <aside class="promo" id="promo" hidden aria-label="更新与活动"></aside>
+
     </div>
   </main>
 
@@ -83,12 +186,29 @@
     <header class="chat-top" id="chat-top"></header>
     <svg class="chat-links" id="chat-links" aria-hidden="true"></svg>
     <div class="chat-col">
-      <div class="chat-stream" id="chat-stream">
-        <div class="chat-inner"><div id="chat-list"></div></div>
+      <div class="chat-reading">
+        <div class="chat-stream" id="chat-stream">
+          <div class="chat-inner"><div id="chat-list"></div></div>
+        </div>
+        <nav class="turn-nav" id="chat-turn-nav" aria-label="对话轮次" hidden>
+          <ol class="turn-nav-list"></ol>
+          <div class="turn-nav-preview" id="chat-turn-preview" role="tooltip" hidden>
+            <strong></strong><p></p>
+          </div>
+        </nav>
       </div>
       <div class="chat-dock">
         <button type="button" class="chat-bottom" id="chat-bottom" hidden aria-label="回到底部"></button>
-        <div class="chat-dock-in"><div class="chat-tray" id="chat-tray" role="status" aria-live="polite" hidden></div><div id="chat-dock-slot"></div></div>
+        <div class="chat-dock-in">
+          <div class="chat-tray" id="chat-tray" hidden>
+            <button type="button" class="tr-q" data-queue-trigger aria-controls="queued-messages" aria-expanded="false" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h11M8 12h11M8 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg><span class="tr-q-label"></span>
+            </button>
+            <button type="button" class="tr-q" id="remote-queue-trigger" data-remote-action="toggle" aria-controls="remote-queue" aria-expanded="false" hidden></button>
+            <section id="remote-queue" class="message-queue-pop remote-queue" aria-label="当前对话的远程任务" hidden></section>
+          </div>
+          <div id="chat-dock-slot"></div>
+        </div>
       </div>
     </div>
     <aside class="chat-panel" id="chat-panel" aria-label="修订、来源和产物" hidden></aside>
@@ -100,26 +220,41 @@
 <div class="scrim2" id="scrim"></div>
 <div class="toast" id="toast"></div>
 
-<script src="data/data.js?v=20261108b"></script>
-<script src="data/skills-extra.js?v=20261118a"></script>
-<script src="data/ops.js?v=20261108b"></script>
-<script src="data/intro.js?v=20261108b"></script>
-<script src="data/agents.js?v=20261108b"></script>
-<script src="assets/logo.js?v=20261125c"></script>
-<script src="assets/chat-figs.js?v=20261108c"></script>
-<script src="data/chat-demo.js?v=20261118b"></script>
-<script src="assets/shell.js?v=20261125e"></script>
-<script src="assets/market.js?v=20261125d"></script>
-<script src="assets/chat.js?v=20261118p"></script>
-<script src="assets/settings.js?v=20261125e"></script>
-<script src="assets/dotfield.js?v=20261126s"></script>
-<script src="assets/fireworks.js?v=20261118c"></script>
-<script src="assets/task.js?v=onboarding-route-20261201"></script>
-<script src="assets/feedback.js?v=20261118c"></script>
-<script src="assets/home-suggestions.js?v=20261201"></script>
-<script src="assets/onboard-illustrations.js?v=copy-hierarchy-20261130"></script>
-<script src="assets/onboard-illustrations-moon.js?v=20261201"></script>
-<script src="assets/onboard.js?v=prototype-behavior-20261201"></script>
-<script src="assets/nps-demo.js?v=title-break-20261201"></script>
+<script src="data/data.js?v=demo-replacement-20261201"></script>
+<script src="data/skills-extra.js?v=demo-replacement-20261201"></script>
+<script src="data/skills-bio.js?v=demo-replacement-20261201"></script>
+<script src="data/skills-office.js?v=demo-replacement-20261201"></script>
+<script src="data/skill-launch.js?v=demo-replacement-20261201"></script>
+<script src="data/ops.js?v=demo-replacement-20261201"></script>
+<script src="data/intro.js?v=demo-replacement-20261201"></script>
+<script src="data/agents.js?v=demo-replacement-20261201"></script>
+<script src="assets/logo.js?v=demo-replacement-20261201"></script>
+<script src="assets/chat-figs.js?v=demo-replacement-20261201"></script>
+<script src="data/sei-demo.js?v=demo-replacement-20261201"></script>
+<script src="data/artifact-preview-demo.js?v=demo-replacement-20261201"></script>
+<script src="assets/md.js?v=demo-replacement-20261201"></script>
+<script src="data/chat-demo.js?v=demo-replacement-20261201"></script>
+<script src="assets/shell.js?v=home-restored-20261201"></script>
+<script src="assets/market.js?v=demo-replacement-20261201"></script>
+<script src="assets/text-links.js?v=demo-replacement-20261201"></script>
+<script src="assets/inline-mentions.js?v=demo-replacement-20261201"></script>
+<script src="assets/input-files.js?v=demo-replacement-20261201"></script>
+<script src="assets/local-files.js?v=demo-replacement-20261201"></script>
+<script src="assets/message-queue.js?v=demo-replacement-20261201"></script>
+<script src="assets/hitl-demo.js?v=demo-replacement-20261201"></script>
+<script src="assets/remote-demo.js?v=demo-replacement-20261201"></script>
+<script src="assets/chat.js?v=demo-replacement-20261201"></script>
+<script src="assets/skill-import.js?v=demo-replacement-20261201"></script>
+<script src="assets/connector-custom.js?v=demo-replacement-20261201"></script>
+<script src="assets/settings.js?v=demo-replacement-20261201"></script>
+<script src="assets/dotfield.js?v=demo-replacement-20261201"></script>
+<script src="assets/fireworks.js?v=demo-replacement-20261201"></script>
+<script src="assets/task.js?v=home-restored-20261201"></script>
+<script src="assets/home-product-preview.js?v=demo-replacement-20261201"></script>
+<script src="assets/nps-demo.js?v=demo-replacement-20261201"></script>
+<script src="assets/feedback.js?v=demo-replacement-20261201"></script>
+<script src="assets/onboard-illustrations.js?v=demo-replacement-20261201"></script>
+<script src="assets/onboard-illustrations-moon.js?v=demo-replacement-20261201"></script>
+<script src="assets/onboard.js?v=demo-replacement-20261201"></script>
 </body>
 </html>

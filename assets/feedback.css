@@ -6,6 +6,7 @@
 .fb-ctx{display:inline-flex;align-items:center;gap:6px;margin:10px 0 0!important;padding:3px 9px 3px 7px;border-radius:999px;background:var(--soft);font-size:12px!important;color:var(--muted)!important;max-width:100%}
 .fb-ctx svg{flex:none;width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .fb-ctx span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fb-incident{margin:6px 0 0!important;font-size:12px!important;color:var(--muted)!important;overflow-wrap:anywhere}
 
 /* 描述框：截图、文字、上传按钮放在同一块浅底里 */
 .fb-box{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;background:var(--side);transition:border-color .12s,box-shadow .12s}

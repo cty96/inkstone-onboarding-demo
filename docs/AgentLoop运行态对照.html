@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>端砚 AgentLoop 运行态对照</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #1a2332;
+      --muted: #616d7e;
+      --faint: #7a8394;
+      --blue: #1554a8;
+      --line: #e5e8ea;
+      --soft: #f6f6f3;
+      --blue-soft: #eff5fc;
+      font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      color: var(--ink);
+      background: #fafaf8;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-size: 14px; line-height: 1.6; }
+    button, input { font: inherit; }
+    button { color: inherit; cursor: pointer; }
+    button:focus-visible, input:focus-visible, a:focus-visible, summary:focus-visible {
+      outline: 2px solid var(--blue); outline-offset: 3px;
+    }
+    main { width: min(1180px, calc(100% - 48px)); margin: 0 auto; padding: 33px 0 42px; }
+    h1 { margin: 0; font: 650 clamp(25px, 4vw, 36px)/1.25 "Songti SC", "Noto Serif SC", serif; }
+    h2, p { margin: 0; }
+    .intro { margin-top: 8px; color: var(--muted); }
+    .player { display: grid; grid-template-columns: minmax(0, 1fr); gap: 11px; margin: 23px 0 17px; padding: 12px 0; border-block: 1px solid var(--line); }
+    .transport { display: flex; align-items: center; gap: 10px; }
+    .transport button { border-radius: 7px; padding: 4px 11px; white-space: nowrap; }
+    #play { min-width: 64px; border: 1px solid var(--ink); background: var(--ink); color: white; }
+    #restart { border: 1px solid var(--line); background: white; }
+    #timeline { flex: 1; min-width: 56px; accent-color: var(--blue); }
+    #time { min-width: 6.2em; color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; font-size: 12px; }
+    .checkpoints { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+    .checkpoints button { background: transparent; border: 0; border-radius: 6px; padding: 3px 9px; color: var(--muted); font-size: 13px; }
+    .checkpoints button:hover, .checkpoints button[aria-pressed="true"] { background: var(--blue-soft); color: var(--blue); }
+    #event { margin-left: auto; color: var(--muted); font-size: 12px; }
+    code { font: 12px ui-monospace, Menlo, Consolas, monospace; }
+    .examples { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+    .example { min-width: 0; border: 1px solid var(--line); border-radius: 13px; background: white; overflow: hidden; scroll-margin-top: 16px; }
+    .example:target { border-color: var(--blue); }
+    .example > header { padding: 13px 17px; border-bottom: 1px solid var(--line); background: #fcfcfb; }
+    .example h2 { font-size: 15px; font-weight: 650; }
+    .example header p { margin-top: 2px; color: var(--muted); font-size: 12px; }
+    .chat { min-height: 260px; padding: 20px 16px 22px; }
+    .question { max-width: 26em; width: fit-content; margin-left: auto; padding: 9px 12px; border-radius: 11px; background: var(--soft); }
+    .identity { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; margin: 17px 0 6px; }
+    .identity strong { font-weight: 620; }
+    .model, .status { font-size: 12px; color: var(--muted); }
+    .model { margin-left: 8px; padding-left: 8px; border-left: 1px solid var(--line); white-space: nowrap; }
+    .status { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
+    button.status { border: 0; border-radius: 6px; background: transparent; padding: 2px 3px; }
+    button.status:hover { background: var(--soft); }
+    [hidden] { display: none !important; }
+    .dots { display: flex; align-items: center; gap: 4px; min-height: 32px; padding-left: 6px; }
+    .dots i { width: 4px; height: 4px; border-radius: 50%; background: var(--blue); opacity: .45; }
+    .row { border: 0; border-radius: 7px; background: transparent; min-height: 32px; display: flex; align-items: center; gap: 7px; padding: 4px 6px; text-align: left; font-size: 13px; }
+    .row:hover { background: var(--soft); }
+    .row svg, .status svg, .phase svg { width: 14px; height: 14px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
+    .row .truncated, .phase .truncated { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+    .row .chevron, .phase .chevron { color: var(--muted); }
+    .row[aria-expanded="true"] .chevron, .phase[open] > summary .chevron, .status[aria-expanded="true"] svg { transform: rotate(90deg); }
+    .activity { max-width: 100%; color: var(--muted); }
+    .run-meta { position: relative; display: flex; align-items: center; gap: 7px; min-width: 0; }
+    .run-highlight { display: none; }
+    .phase { margin-top: 2px; }
+    .phase > summary { display: flex; align-items: center; min-width: 0; gap: 7px; min-height: 32px; padding: 4px 8px; border-radius: 7px; font-size: 13px; list-style: none; cursor: pointer; }
+    .phase > summary::-webkit-details-marker { display: none; }
+    .phase > summary:hover { background: var(--soft); }
+    .phase.active > summary { background: linear-gradient(90deg, var(--soft), transparent); }
+    .phase strong { flex: 0 1 auto; max-width: 50%; font-weight: 550; }
+    .phase .phase-meta { flex: 1; color: var(--muted); font-size: 12px; }
+    .phase ul { margin: 3px 0 7px 15px; padding: 0 0 0 12px; border-left: 1px solid var(--line); list-style: none; }
+    .phase li { padding: 4px 0; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+    .phase li span { color: var(--ink); }
+    .spin { width: 11px; height: 11px; flex: none; margin: 0 2px; border: 1.4px solid #c7cdd4; border-top-color: var(--muted); border-radius: 50%; }
+    @media (prefers-reduced-motion: no-preference) {
+      .spin { animation: rotate 1.05s linear infinite; }
+      .dots i { animation: pulse 1.5s ease-in-out infinite; }
+      .dots i:nth-child(2) { animation-delay: .16s; }
+      .dots i:nth-child(3) { animation-delay: .32s; }
+      @supports (mask-image: linear-gradient(black, transparent)) {
+        .run-meta:has(.run-highlight) { color: color-mix(in srgb, var(--faint) 76%, var(--muted)); }
+        .run-highlight {
+          position: absolute; inset: 0; display: flex; align-items: center; gap: inherit;
+          color: #fff; pointer-events: none; user-select: none;
+          mask-image: linear-gradient(90deg, transparent 45%, #0005 48%, #000e 50%, #0005 52%, transparent 55%);
+          mask-size: 240% 100%; mask-repeat: no-repeat;
+          animation: runGlint 1.7s linear infinite;
+        }
+      }
+    }
+    @keyframes rotate { to { transform: rotate(360deg); } }
+    @keyframes pulse { 0%, 64%, 100% { opacity: .42; } 28% { opacity: .66; } }
+    @keyframes runGlint {
+      0%, 17% { mask-position: 100% 0; animation-timing-function: cubic-bezier(.66, 0, .34, 1); }
+      60%, 100% { mask-position: 0 0; }
+    }
+    .answer { margin: 8px 0 0; overflow-wrap: anywhere; }
+    .answer strong { display: block; margin-bottom: 3px; }
+    .report { width: fit-content; margin: 11px 0 0; padding: 5px 9px; border: 1px solid var(--line); border-radius: 7px; color: var(--muted); font-size: 12px; }
+    .handoff { margin-top: 21px; padding: 0 0 0 12px; border-left: 2px solid #b9cbe3; color: var(--muted); font-size: 13px; }
+    .handoff strong { color: var(--ink); }
+    .handoff ul { margin: 5px 0 0; padding-left: 17px; }
+    @media (max-width: 730px) {
+      main { width: calc(100% - 28px); padding-top: 25px; }
+      .examples { grid-template-columns: 1fr; gap: 12px; }
+      .chat { min-height: 210px; }
+      #event { flex-basis: 100%; margin: 2px 9px 0; }
+    }
+    @media (max-width: 420px) {
+      .transport { gap: 6px; }
+      .transport button { padding-inline: 8px; }
+      #timeline { min-width: 44px; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>AgentLoop 运行态对照</h1>
+    <p class="intro">同一段模拟研究任务。播放或选择节点，两侧同步展示。</p>
+  </header>
+  <section class="player" aria-label="回放控制">
+    <div class="transport">
+      <button id="play" type="button">播放</button>
+      <button id="restart" type="button">从头播放</button>
+      <input id="timeline" type="range" min="0" max="14400" step="50" value="4500" aria-label="回放时间">
+      <output id="time" for="timeline"></output>
+    </div>
+    <div class="checkpoints">
+      <button type="button" data-at="0">等待</button>
+      <button type="button" data-at="4500">工具运行</button>
+      <button type="button" data-at="6300">动作间隔</button>
+      <button type="button" data-at="9800">评审</button>
+      <button type="button" data-at="11900">正文输出</button>
+      <button type="button" data-at="14400">完成</button>
+      <code id="event"></code>
+    </div>
+  </section>
+  <div class="examples">
+    <article class="example" id="phase-card">
+      <header>
+        <h2>示例一 · 上一版阶段卡</h2>
+        <p>露出当前阶段、动作和结果，可展开本阶段。</p>
+      </header>
+      <div class="chat" data-variant="phase"></div>
+    </article>
+    <article class="example" id="live-action">
+      <header>
+        <h2>示例二 · 最新版单行动作</h2>
+        <p>露出当前动作，阶段与结果从这一行展开。</p>
+      </header>
+      <div class="chat" data-variant="action"></div>
+    </article>
+  </div>
+  <aside class="handoff">
+    <strong>建议采用示例二</strong>
+    <ul>
+      <li>收到 <code>tool_start</code> 才显示动作。工具之间的空档保留上一条，结果跟随返回事件进入详情。</li>
+      <li>有明确阶段时归组。需要用户操作的确认卡单独显示。</li>
+      <li>收到首个正文增量后收起过程，保留「查看执行记录」。只有完整结果时一次展示。</li>
+    </ul>
+  </aside>
+</main>
+<template id="chat">
+  <p class="question">分析南海海洋热浪的长期趋势，给出结论和依据。</p>
+  <div class="identity">
+    <div><strong>书生·端砚</strong><span class="model">书生-S2</span></div>
+    <span class="status" data-status></span>
+    <button type="button" class="status" data-history aria-expanded="false" hidden></button>
+  </div>
+  <div class="dots" aria-label="等待回复" role="status"><i></i><i></i><i></i></div>
+  <button type="button" class="row activity" aria-expanded="false" hidden></button>
+  <div class="phases"></div>
+  <div class="answer" hidden><strong>主要结论</strong><p></p></div>
+  <p class="report" hidden>产物 · 南海海洋热浪趋势报告.pdf</p>
+</template>
+<script>
+  const duration = 14400;
+  const phases = [
+    { id: 'literature', title: '检索并筛选相关文献' },
+    { id: 'trend', title: '估计海洋热浪的长期趋势' }
+  ];
+  const actions = {
+    search: { phase: 'literature', label: '检索主要期刊论文', icon: 'search' },
+    screen: { phase: 'literature', label: '筛除重复与不相关记录', icon: 'filter' },
+    model: { phase: 'trend', label: '拟合海表热浪日数趋势', icon: 'code' }
+  };
+  const events = [
+    [0, 'turn_start'], [450, 'tool_request'], [1450, 'tool_start', 'search'],
+    [3150, 'tool_end', 'search', '检索到 214 篇'],
+    [4200, 'tool_start', 'screen'], [5900, 'tool_end', 'screen', '纳入 27 篇'], [6100, 'step_end', 'literature'],
+    [7000, 'tool_start', 'model'], [8900, 'tool_end', 'model', '趋势 13.2 天／十年'], [9100, 'step_end', 'trend'],
+    [9400, 'gate_start'], [10850, 'gate_end'],
+    [11300, 'answer_output_delta', '1990–2023 年，'],
+    [11560, 'answer_output_delta', '南海海洋热浪日数总体上升。'],
+    [11820, 'answer_output_delta', '区域平均趋势为每十年增加 13.2 天，'],
+    [12100, 'answer_output_delta', '北部海域的增幅更大。'],
+    [12360, 'answer_output_delta', '由于缺少次表层剖面，'],
+    [12620, 'answer_output_delta', '结论限于海表。'],
+    [duration, 'done']
+  ];
+  const drawings = {
+    chevron: '<path d="m10 7.5 4.5 4.5-4.5 4.5"/>',
+    check: '<path d="m5.5 12 4 4 9-9"/>',
+    search: '<circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4.5 4.5"/>',
+    filter: '<path d="M4 5.5h16l-6 7v5l-4 1v-6z"/>',
+    code: '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="m7.5 9 3 3-3 3M13.5 15h3"/>',
+    review: '<path d="M12 3.5 18.5 6v5c0 4-2.6 7-6.5 9-3.9-2-6.5-5-6.5-9V6z"/><path d="m9.5 11.5 1.7 1.8 3.5-3.8"/>',
+    record: '<path d="M5 6h14M5 12h14M5 18h9"/>'
+  };
+  const icon = (name, cls = '') => '<svg class="' + cls + '" viewBox="0 0 24 24" aria-hidden="true">' + drawings[name] + '</svg>';
+  const views = [...document.querySelectorAll('[data-variant]')].map(chat => {
+    chat.append(document.querySelector('#chat').content.cloneNode(true));
+    return { chat, variant: chat.dataset.variant, open: false, openedPhases: new Map() };
+  });
+  const play = document.querySelector('#play');
+  const timeline = document.querySelector('#timeline');
+  const checkpoints = [...document.querySelectorAll('[data-at]')];
+  const time = document.querySelector('#time');
+  const eventLabel = document.querySelector('#event');
+  const firstOutput = events.find(event => event[1] === 'answer_output_delta')[0];
+  let position = Number(timeline.value);
+  let playing = false;
+  let animation;
+  let lastFrame;
+  let renderedEvent = -1;
+
+  function project(index) {
+    const state = { tools: new Map(), endedPhases: new Set(), active: null, last: null, reviewing: false, answer: '', done: false };
+    for (const [, type, id, result] of events.slice(0, index + 1)) {
+      if (type === 'tool_start') {
+        state.active = actions[id];
+        state.last = state.active;
+        state.tools.set(id, { action: state.active, result: '' });
+      } else if (type === 'tool_end') {
+        state.active = null;
+        state.tools.get(id).result = result;
+      } else if (type === 'step_end') {
+        state.endedPhases.add(id);
+      } else if (type === 'gate_start') {
+        state.reviewing = true;
+        state.last = { label: '交付前检查', icon: 'review' };
+      } else if (type === 'gate_end') {
+        state.reviewing = false;
+      } else if (type === 'answer_output_delta') {
+        state.answer += id;
+      } else if (type === 'done') {
+        state.done = true;
+      }
+    }
+    return state;
+  }
+
+  function phaseMarkup(phase, tools, state, open) {
+    const phaseTools = tools.filter(tool => tool.action.phase === phase.id);
+    const live = !state.endedPhases.has(phase.id);
+    const action = state.active?.phase === phase.id ? state.active.label : '正在处理';
+    const lastResult = phaseTools.findLast(tool => tool.result)?.result;
+    const summary = [live ? action : '已完成', lastResult].filter(Boolean).join(' · ');
+    return '<details class="phase' + (live ? ' active' : '') + '" data-phase="' + phase.id + '"' + (open ? ' open' : '') + '><summary>' +
+      (live ? '<i class="spin" aria-hidden="true"></i>' : icon('check')) +
+      '<strong class="truncated">' + phase.title + '</strong><span class="truncated phase-meta">' + summary + '</span>' +
+      icon('chevron', 'chevron') + '</summary><ul>' +
+      phaseTools.map(tool => '<li><span>' + tool.action.label + '</span> · ' + (tool.result || '运行中') + '</li>').join('') +
+      '</ul></details>';
+  }
+
+  function renderView(view, state, seconds) {
+    const { chat, variant, open, openedPhases } = view;
+    const actionVersion = variant === 'action';
+    const tools = [...state.tools.values()];
+    const visiblePhases = phases.filter(phase => tools.some(tool => tool.action.phase === phase.id));
+    const currentPhase = tools.at(-1)?.action.phase;
+    const status = state.done ? '已完成' : state.reviewing ? '评审中' : '运行中';
+    const statusText = status + ' · 00:' + String(seconds).padStart(2, '0');
+    const history = chat.querySelector('[data-history]');
+    const canShowHistory = !actionVersion && (state.answer ? tools.length > 0 : visiblePhases.length > 1);
+    history.hidden = !canShowHistory;
+    history.setAttribute('aria-expanded', String(open));
+    const historyText = statusText + icon('chevron');
+    if (history.innerHTML !== historyText) history.innerHTML = historyText;
+    const stateLabel = chat.querySelector('[data-status]');
+    stateLabel.hidden = canShowHistory;
+    stateLabel.textContent = statusText;
+    chat.querySelector('.dots').hidden = Boolean(state.last || state.answer);
+    const row = chat.querySelector('.activity');
+    row.hidden = !actionVersion || !state.last;
+    row.setAttribute('aria-expanded', String(open));
+    if (actionVersion && state.last) {
+      const label = state.answer ? (open ? '收起执行记录' : '查看执行记录') : state.last.label;
+      const content = icon(state.answer ? 'record' : state.last.icon) + '<span class="truncated">' + label + '</span>';
+      const highlight = state.answer ? '' : '<span class="run-highlight" aria-hidden="true">' + content + '</span>';
+      const markup = '<span class="run-meta">' + content + highlight + '</span>' + icon('chevron', 'chevron');
+      if (row.innerHTML !== markup) row.innerHTML = markup;
+    }
+    const showPhases = actionVersion || state.answer
+      ? (open ? visiblePhases : [])
+      : (open ? visiblePhases : visiblePhases.filter(phase => phase.id === currentPhase));
+    const phasesNode = chat.querySelector('.phases');
+    const markup = showPhases.map(phase => phaseMarkup(
+      phase, tools, state, openedPhases.get(phase.id) ?? (actionVersion && !state.answer && phase.id === currentPhase)
+    )).join('');
+    if (view.phaseMarkup !== markup) {
+      phasesNode.innerHTML = markup;
+      view.phaseMarkup = markup;
+    }
+    const answer = chat.querySelector('.answer');
+    answer.hidden = !state.answer;
+    answer.querySelector('p').textContent = state.answer;
+    chat.querySelector('.report').hidden = !state.done;
+  }
+
+  function render(force = false) {
+    const eventIndex = events.findLastIndex(event => event[0] <= position);
+    const seconds = Math.floor(position / 1000);
+    timeline.value = position;
+    time.value = (position / 1000).toFixed(1) + ' / 14.4 s';
+    const current = checkpoints.find(button => Number(button.dataset.at) === position);
+    checkpoints.forEach(button => button.setAttribute('aria-pressed', String(button === current)));
+    if (!force && eventIndex === renderedEvent && seconds === render.seconds) return;
+    if (renderedEvent >= 0 && events[renderedEvent][0] < firstOutput && position >= firstOutput) {
+      views.find(view => view.variant === 'action').open = false;
+    }
+    renderedEvent = eventIndex;
+    render.seconds = seconds;
+    eventLabel.textContent = events[eventIndex][1];
+    const state = project(eventIndex);
+    views.forEach(view => renderView(view, state, seconds));
+  }
+
+  function pause() {
+    playing = false;
+    play.textContent = '播放';
+    cancelAnimationFrame(animation);
+  }
+  function advance(now) {
+    position = Math.min(duration, position + now - lastFrame);
+    lastFrame = now;
+    render();
+    if (position < duration) animation = requestAnimationFrame(advance);
+    else pause();
+  }
+  function start() {
+    if (position >= duration) seek(0);
+    playing = true;
+    play.textContent = '暂停';
+    lastFrame = performance.now();
+    animation = requestAnimationFrame(advance);
+  }
+  function seek(value) {
+    pause();
+    if (value === 0 || value < firstOutput && position >= firstOutput) {
+      views.forEach(view => { view.open = false; view.openedPhases.clear(); });
+    }
+    position = value;
+    render(true);
+  }
+
+  for (const view of views) {
+    view.chat.addEventListener('click', event => {
+      const summary = event.target.closest('.phase > summary');
+      if (summary) {
+        const phase = summary.parentElement;
+        view.openedPhases.set(phase.dataset.phase, !phase.open);
+        return;
+      }
+      if (!event.target.closest('.activity, [data-history]')) return;
+      view.open = !view.open;
+      render(true);
+    });
+  }
+  play.addEventListener('click', () => playing ? pause() : start());
+  document.querySelector('#restart').addEventListener('click', () => { seek(0); start(); });
+  timeline.addEventListener('input', () => seek(Number(timeline.value)));
+  checkpoints.forEach(button => button.addEventListener('click', () => seek(Number(button.dataset.at))));
+  render(true);
+</script>
+</body>
+</html>

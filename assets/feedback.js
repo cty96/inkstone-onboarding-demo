@@ -29,12 +29,22 @@
 
   function html() {
     var now = new Date(), from = new Date(now.getTime() - 3600e3);
-    var ctx = st.task ? '<p class="fb-ctx">' + icon('msg') + '<span>反馈任务：' + esc(st.task.title) + '</span></p>' : '';
+    var incident = st.interruption;
+    var title = incident ? '上报任务中断' : '意见反馈';
+    var subtitle = incident ? '已附上任务信息。请补充中断前的操作或看到的提示。' : '遇到问题或有建议，都可以告诉我们。已自动附上当前页面的截图。';
+    var placeholder = incident ? '例如，任务运行到哪一步，页面显示了什么' : '请描述你遇到的问题：在哪一步、看到了什么、希望是什么样';
+    var ctx = '';
+    if (st.task) {
+      var subject = st.reply ? '第 ' + st.reply.number + ' 轮回复 · ' + st.task.title : '反馈任务：' + st.task.title;
+      var reference = st.reply ? st.task.id + ' · ' + st.reply.id : st.task.id;
+      ctx = '<p class="fb-ctx" title="' + esc(reference) + '">' + icon(st.reply ? 'flag' : 'msg') + '<span>' + esc(subject) + '</span></p>';
+    }
+    if (incident) ctx += '<p class="fb-incident">' + esc(incident.reason) + (incident.action ? '中断时正在' + esc(incident.action) + '。' : '') + '</p>';
     return '<div class="st-scrim" data-fb-close></div><div class="st-dlg fb-dlg" role="dialog" aria-modal="true" aria-labelledby="fb-title" aria-describedby="fb-sub">'
-      + '<div class="np-h"><div><h2 id="fb-title">意见反馈</h2><p id="fb-sub">遇到问题或有建议，都可以告诉我们。已自动附上当前页面的截图。</p>' + ctx + '</div><button type="button" class="st-x" data-fb-close aria-label="关闭">' + icon('close') + '</button></div>'
+      + '<div class="np-h"><div><h2 id="fb-title">' + title + '</h2><p id="fb-sub">' + subtitle + '</p>' + ctx + '</div><button type="button" class="st-x" data-fb-close aria-label="关闭">' + icon('close') + '</button></div>'
       + '<div class="np-b fb-b">'
       + '<div class="fb-box"><div class="fb-imgs"></div>'
-      + '<label class="sr-only" for="fb-txt">问题描述</label><textarea id="fb-txt" maxlength="' + MAX_TXT + '" rows="4" placeholder="请描述你遇到的问题：在哪一步、看到了什么、希望是什么样"></textarea>'
+      + '<label class="sr-only" for="fb-txt">问题描述</label><textarea id="fb-txt" maxlength="' + MAX_TXT + '" rows="4" placeholder="' + placeholder + '"></textarea>'
       + '<div class="fb-bar"><button type="button" class="fb-add" data-fb-add>' + icon('image') + '<span>上传图片</span><em class="fb-n"></em></button><input type="file" accept="image/*" multiple hidden data-fb-file><span class="fb-cnt">0/' + MAX_TXT + '</span></div></div>'
       + '<label class="ui-chk fb-chk"><input type="checkbox" data-fb-log checked><i aria-hidden="true">' + icon('check') + '</i><span>上传日志，仅用于排查问题，可能包含对话记录、设备信息等数据。详情请查阅<a href="#" data-fb-privacy>隐私保护声明</a></span></label>'
       + '<div class="fb-time"><div><label class="np-l" for="fb-from">日志开始时间</label><div class="np-in"><input id="fb-from" type="datetime-local" value="' + local(from) + '"></div></div>'
@@ -82,7 +92,7 @@
       wrap = document.createElement('div'); wrap.className = 'st-wrap fb-wrap'; wrap.hidden = true; document.body.appendChild(wrap);
       wrap.addEventListener('click', onClick); wrap.addEventListener('input', onInput); wrap.addEventListener('change', onChange); wrap.addEventListener('keydown', onKey);
     }
-    st = { task: opt.task || null, back: document.activeElement, imgs: shot ? [{ shot: shot, name: '当前页面截图' }] : [], busy: false };
+    st = { task: opt.task || null, reply: opt.reply || null, interruption: opt.interruption || null, back: document.activeElement, imgs: shot ? [{ shot: shot, name: '当前页面截图' }] : [], busy: false };
     wrap.innerHTML = html(); wrap.hidden = false; imgs(); check(); logSync();
     setTimeout(function () { var t = wrap.querySelector('#fb-txt'); if (t) t.focus(); }, 30);
   }
@@ -103,7 +113,8 @@
     }
     if ((b = t.closest('[data-fb-ok]')) && !b.disabled && !st.busy) {
       st.busy = true; b.disabled = true; b.textContent = '提交中…';
-      setTimeout(function () { close(); toast('已收到你的反馈，谢谢！我们会尽快处理'); }, 700);
+      var message = st.interruption ? '反馈提交演示完成' : '已收到你的反馈，谢谢！我们会尽快处理';
+      setTimeout(function () { close(); toast(message); }, 700);
     }
   }
   function onInput(e) { if (e.target.id === 'fb-txt') check(); }
