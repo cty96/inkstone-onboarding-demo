@@ -324,7 +324,7 @@
 
 /* Preview v2: soft entrance supports the illustration's rhythm without moving its anchor. */
 .ob.is-plan-c .ob-card.in .ob-b{animation:obCSoftEntrance .32s cubic-bezier(.2,.7,.2,1) both}
-.ob.is-plan-c .ob-welcome-banner-frame{animation:obCSoftEntrance .46s cubic-bezier(.2,.7,.2,1) both}
+.ob.is-plan-c .ob-welcome-banner-frame{animation:none}
 .ob.is-plan-c .ob-welcome-banner-copy{animation:obCSoftEntrance .34s ease-out .12s both}
 @keyframes obCSoftEntrance{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.ob.is-plan-c .ob-card.in .ob-b,.ob.is-plan-c .ob-welcome-banner-frame,.ob.is-plan-c .ob-welcome-banner-copy{animation:none!important}}
@@ -334,3 +334,67 @@
 .ob-welcome-banner{position:static;display:block;width:100%;height:auto;aspect-ratio:1280/640;object-fit:contain;border-radius:0}
 .ob-b:has(.ob-welcome-banner-layout){padding-top:12px!important}
 @media(max-width:480px){.ob-welcome-banner-layout{gap:10px}}
+
+/* Plan B welcome: a larger introductory presentation; Plan A stays original. */
+.ob.is-plan-c .ob-card.is-center:has(.ob-welcome-banner-layout){width:600px;max-width:calc(100vw - 32px)}
+.ob.is-plan-c .ob-b:has(.ob-welcome-banner-layout){padding:24px!important;border-radius:20px}
+.ob.is-plan-c .ob-welcome-banner-layout{gap:20px}
+.ob.is-plan-c .ob-welcome-banner-copy h2{font-size:22px;line-height:1.4;margin-bottom:10px}
+.ob.is-plan-c .ob-welcome-banner-copy p{font-size:14.5px;line-height:1.8;margin-bottom:8px}
+.ob.is-plan-c .ob-b:has(.ob-welcome-banner-layout) .ob-f{margin-top:20px}
+.ob.is-plan-c .ob-b:has(.ob-welcome-banner-layout) .ob-p,
+.ob.is-plan-c .ob-b:has(.ob-welcome-banner-layout) .ob-q{height:36px;padding-inline:16px;font-size:14px}
+@media(max-width:560px){
+ .ob.is-plan-c .ob-b:has(.ob-welcome-banner-layout){padding:18px!important}
+ .ob.is-plan-c .ob-welcome-banner-layout{gap:16px}
+ .ob.is-plan-c .ob-welcome-banner-copy h2{font-size:20px}
+ .ob.is-plan-c .ob-welcome-banner-copy p{font-size:14px}
+}
+
+/* Compact functional art; welcome banner retains its approved size. */
+.ob.is-plan-c .ob-anchored-sketch{grid-template-columns:124px minmax(0,1fr);gap:20px}
+.ob.is-plan-c .ob-function-art{width:124px;justify-self:center}
+@media(max-width:480px){
+ .ob.is-plan-c .ob-anchored-sketch{grid-template-columns:1fr;gap:12px}
+ .ob.is-plan-c .ob-function-art{width:108px}
+}
+
+/* Functional copy hierarchy: headline, explanation, then supporting details. */
+.ob.is-plan-c .ob-b:has(.ob-guide-copy){padding:22px 24px 20px}
+.ob-guide-copy{min-width:0}
+.ob-guide-copy h2{font-size:20px;font-weight:600;line-height:1.4;letter-spacing:0;margin-bottom:10px}
+.ob-guide-copy>p:not(.ob-tip){font-size:14px;line-height:1.75;color:var(--muted);margin:0}
+.ob-guide-copy .ob-l{gap:7px;margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line)}
+.ob-guide-copy .ob-l li{align-items:flex-start;font-size:12px;line-height:1.65;color:var(--muted)}
+.ob-guide-copy .ob-l svg{width:14px;height:14px;margin-top:3px;stroke:var(--faint)}
+.ob-guide-copy .ob-tip{margin:12px 0 0!important;padding:0;background:none;font-size:12px!important;line-height:1.65;color:var(--faint)}
+.ob-guide-copy .ob-ctl{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.ob-guide-copy .ob-try{margin-top:14px;gap:8px}
+.ob-guide-copy .ob-try button{font-size:13px;line-height:1.6;padding:9px 12px}
+.ob-b:has(.ob-guide-copy) .ob-f{margin-top:20px}
+@media(max-width:480px){.ob.is-plan-c .ob-b:has(.ob-guide-copy){padding:20px}.ob-guide-copy h2{font-size:19px}}
+
+/* Welcome banner spans the modal edge to edge, with copy below. */
+.ob.is-plan-c .ob-b:has(.ob-welcome-banner-layout){padding:0!important;border:0;overflow:hidden}
+.ob.is-plan-c .ob-welcome-banner-layout{gap:0}
+.ob.is-plan-c .ob-welcome-banner-frame{border-radius:0}
+.ob.is-plan-c .ob-welcome-banner-copy{padding:24px 28px 0}
+.ob.is-plan-c .ob-b:has(.ob-welcome-banner-layout) .ob-f{margin:20px 0 0;padding:0 28px 24px}
+@media(max-width:560px){
+ .ob.is-plan-c .ob-welcome-banner-copy{padding:20px 20px 0}
+ .ob.is-plan-c .ob-b:has(.ob-welcome-banner-layout) .ob-f{padding:0 20px 20px}
+}
+
+/* Welcome close replaces the secondary skip action. */
+.ob-welcome-close{position:absolute;top:14px;right:14px;z-index:1;display:grid;place-items:center;width:32px;height:32px;padding:7px;border:0;border-radius:8px;background:transparent;color:var(--muted);cursor:pointer}
+.ob-welcome-close:hover{background:var(--hover);color:var(--ink)}
+.ob-welcome-close svg{display:block;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+.ob-welcome-close:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* Compare welcome artwork at each original aspect ratio. */
+.ob-welcome-banner{aspect-ratio:auto}
+
+/* Moon variant uses the supplied abstract geometry and shared theme tokens. */
+.ob-moon-art{--art-paper:var(--ob-art-paper);--art-ink:var(--ob-art-ink);--art-dark:var(--ob-art-dark);--art-tone1:#f2f1ed;--art-tone2:#e4e2da}
+:root[data-theme="dark"] .ob-moon-art{--art-tone1:#24262b;--art-tone2:#31343b}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .ob-moon-art{--art-tone1:#24262b;--art-tone2:#31343b}}

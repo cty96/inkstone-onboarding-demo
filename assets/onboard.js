@@ -1,6 +1,4 @@
-/* onboard.js — 首次进入时的新手引导
-   由书生（assets/pet 下的全身形象）带着走五步：任务怎么用、科研插件做什么、产物溯源、评审专家，最后给一个可以直接试的问题。
-   文案站在科学家的角度：先说“对你有什么好处”，再说“怎么做”。只在第一次出现（pm-onboard），之后可在账户菜单里重新查看。 */
+/* Plan B onboarding: welcome, task, plugins, review, first question. */
 (function (g) {
   'use strict';
   var KEY = 'pm-onboard', S = g.SHELL, icon = S.icon;
@@ -13,135 +11,73 @@
   var EXAMPLES = ['分析我上传的实验数据，找出处理组和对照组的显著差异，并画图', '检索近五年钙钛矿太阳能电池稳定性的研究，整理成综述', '预测这条蛋白序列的三维结构，并标出可能的结合位点'];
   var STEPS = [
     { pose: '04-flow', center: true, motion: 'welcome', title: '你好，我是书生·端砚',
-      body: '<p>你专心想科学问题，查文献、跑数据、作图、写报告这些费时的活交给我。</p><p>花一分钟，带你看看怎么让我帮上忙。</p>',
-      next: '带我看看', skip: '先跳过' },
-    { pose: '02-reading', target: '#cmp-box', place: 'top', motion: 'task', title: '像交代给同事一样描述任务',
-      body: '<p>写清楚研究目标、手头的数据和你的要求就行。我会拆成步骤、找合适的工具去做，最后交给你报告、图表和数据文件。</p><ul class="ob-l"><li>' + icon('tPlus') + '可以附上数据、论文 PDF</li><li>' + icon('tShield') + '占用机时、改动数据这类关键决定，会先问你</li></ul>' },
-    { pose: '03-observing', target: '.side a[data-nav="plugin"]', place: 'right', motion: 'plugins', title: '需要专业工具时，来科研插件',
-      body: '<p>这里有覆盖文献、生物、化学材料、地球科学等领域的技能、连接器和智能体。</p><ul class="ob-l"><li>' + icon('plug') + '添加后，任务会按需自动选用</li><li>' + icon('tSlash') + '在输入框里输入 / 可以指定用哪个</li></ul>' },
-    { pose: '02-reading', target: '#b-trace', place: 'top', motion: 'trace', title: '每个结果，都查得到来历',
-      body: '<p>开着产物溯源，每张图、每份数据都会记下生成它的步骤、代码和数据来源。被问到“这个数怎么来的”，你能马上给出答案，也能一键重跑。</p><p class="ob-tip">在产物空间打开文件，切到「溯源」查看</p>', ctl: function () { return sw('trace', '产物溯源'); } },
+      body: '<p>查文献、跑数据、作图写报告，都可以交给我。</p>',
+      next: '带我看看' },
+    { pose: '02-reading', target: '#cmp-box', place: 'top', motion: 'task', title: '描述你的研究任务',
+      body: '<p>告诉我目标、数据和要求，我会拆解步骤，交付报告、图表和数据。</p><ul class="ob-l"><li>' + icon('tPlus') + '可附上数据或论文 PDF</li><li>' + icon('tShield') + '关键操作会先征求你的同意</li></ul>' },
+    { pose: '03-observing', target: '.side a[data-nav="plugin"]', place: 'right', motion: 'plugins', title: '用科研插件拓展能力',
+      body: '<p>按需添加技能、连接器和智能体，拓展各学科研究能力。</p><ul class="ob-l"><li>' + icon('plug') + '添加后自动选用，也可输入 / 指定</li></ul>' },
     { pose: '03-observing', target: '#me-btn', place: 'right', motion: 'review', title: '让评审专家先帮你把关',
-      body: '<p>任务完成后，独立的评审专家会像同行一样检查方法、证据和结论，指出问题并给出修订。你逐条决定接受还是拒绝，最终结论由你说了算。</p><p class="ob-tip">随时可以在 头像 › 设置 › 系统 › 任务 里开关</p>', ctl: function () { return sw('review', '评审专家'); } },
-    { pose: '04-flow', center: true, motion: 'try', title: '准备好了，试一个问题吧',
-      body: '<p>点一下下面的例子，它会填进输入框，你可以改成自己的问题。</p><div class="ob-try">'
+      body: '<p>独立检查方法、证据与结论，是否采纳修订由你决定。</p><p class="ob-tip">开关位置：头像 › 设置 › 系统 › 任务</p>', ctl: function () { return sw('review', '评审专家'); } },
+    { pose: '04-flow', center: true, motion: 'try', title: '从一个问题开始',
+      body: '<p>选择示例填入输入框，改成自己的问题即可。</p><div class="ob-try">'
         + EXAMPLES.map(function (q) { return '<button type="button" data-ob-try>' + q + '</button>'; }).join('') + '</div>',
       next: '开始使用' }
   ];
 
-  // D's compact guide: one main point per step, plus essential controls/tips.
-  var D_COPY = {
-    welcome: { title: '你好，我是书生·端砚', body: '<p>查文献、分析数据、作图和写报告，都可以交给我。</p>' },
-    task: { title: '说清楚你的研究任务', body: '<p>告诉我目标、数据和要求，我会拆解任务并交付结果。</p><ul class="ob-l"><li>' + icon('tPlus') + '可附上数据和论文 PDF</li><li>' + icon('tShield') + '关键操作会先征求你的同意</li></ul>' },
-    plugins: { title: '用科研插件拓展能力', body: '<p>按需添加技能、连接器和智能体。</p><ul class="ob-l"><li>' + icon('plug') + '添加后按需自动选用</li><li>' + icon('tSlash') + '输入 / 指定插件</li></ul>' },
-    trace: { title: '每个结果，都查得到来历', body: '<p>记录产物的生成步骤、代码和数据来源，支持一键重跑。</p><p class="ob-tip">产物空间 › 文件 › 溯源</p>' },
-    review: { title: '让评审专家先帮你把关', body: '<p>独立评审方法、证据与结论，由你决定是否采纳修订。</p><p class="ob-tip">头像 › 设置 › 系统 › 任务</p>' },
-    try: { title: '试一个问题吧', body: '<p>点击示例填入输入框，也可自行修改。</p><div class="ob-try">' + EXAMPLES.map(function (q) { return '<button type="button" data-ob-try>' + q + '</button>'; }).join('') + '</div>' }
-  };
-
-  function closeupComposer(prompt, focus) {
-    var attachment = focus === 'attachment';
-    return '<div class="cmp-box ob-ui-composer' + (focus === 'input' ? ' ob-ui-focus' : '') + '">'
-      + (attachment ? '<span class="ob-ui-attachment">' + icon('tTable') + '实验数据.csv</span>' : '')
-      + '<div class="ob-ui-input' + (prompt ? '' : ' is-placeholder') + '">' + (prompt || '输入问题（@ 引用项目文件，/ 使用技能或连接器）') + '</div>'
-      + '<div class="cmp-bar ob-ui-toolbar"><span class="ob-ui-icon' + (attachment ? ' ob-ui-focus' : '') + '">' + icon('tPlus') + '</span>'
-      + '<span class="ob-ui-icon' + (focus === 'plugins' ? ' ob-ui-focus' : '') + '">' + icon('tSlash') + '</span>'
-      + '<span class="ob-ui-icon' + (focus !== 'trace' || setting('trace') ? ' is-active' : '') + (focus === 'trace' ? ' ob-ui-focus' : '') + '">' + icon('tBranch') + '</span>'
-      + '<span class="ob-ui-option">' + icon('tShield') + '替我审批' + icon('tCaret') + '</span>'
-      + '<span class="sp"></span><span class="ob-ui-option">' + icon('tModel') + '默认' + icon('tCaret') + '</span>'
-      + '<span class="ob-ui-icon ob-ui-send' + (prompt ? '' : ' is-idle') + '">' + icon('tUp') + '</span></div></div>';
-  }
-  function closeupHome(focus) {
-    return '<div class="ob-ui-window ob-ui-home"><div class="ob-ui-sidebar">' + g.LOGO_HEAD_SVG
-      + '<span class="is-active">' + icon('plus') + '新建任务</span><span' + (focus === 'plugins' ? ' class="ob-ui-focus"' : '') + '>' + icon('plug') + '科研插件</span></div>'
-      + '<div class="ob-ui-home-main"><b><img src="assets/sage-ui-avatar.svg?v=20261125b" alt="">研究员，今天从哪个问题开始？</b>'
-      + closeupComposer('', focus) + '</div></div>';
-  }
-  var CLOSEUPS = {
-    welcome: closeupHome('input'),
-    task: closeupComposer('比较处理组和对照组的差异，并画图。', 'attachment'),
-    plugins: closeupHome('plugins'),
-    trace: function () {
-      return '<div class="ob-ui-window ob-ui-trace-tip"><b>' + icon('tBranch') + '产物溯源</b>'
-        + '<span class="ob-ui-status">' + (setting('trace') ? '已开启' : '已关闭') + '</span></div>' + closeupComposer('', 'trace');
-    },
-    review: function () {
-      return '<div class="ob-ui-review"><div class="ob-ui-window ob-ui-account">'
-        + '<span class="ob-ui-account-name"><i>研</i><b>研究员</b></span>'
-        + '<span class="ob-ui-account-item ob-ui-focus">' + icon('gear') + '设置</span>'
-        + '<span class="ob-ui-account-item">' + icon('compass') + '新手引导</span></div>'
-        + '<div class="ob-ui-window ob-ui-task-settings"><b>系统</b><div class="ob-ui-task-group"><b>任务</b><div class="ob-ui-setting-row">'
-        + '<span>评审专家</span><span class="ob-ui-switch ob-ui-focus' + (setting('review') ? ' is-on' : '') + '"><i></i></span></div></div></div></div>';
-    },
-    try: '<div class="ob-ui-example"><span class="ob-ui-sample ob-ui-focus">' + EXAMPLES[1] + '</span>'
-      + '<div class="ob-ui-filled">' + closeupComposer(EXAMPLES[1]) + '</div></div>'
-  };
-  // Plan C uses the approved geometric illustrations and plays each scene once.
-  function sketchArt(name) {
-    if (name === 'welcome') return welcomeArt();
-    return g.ONBOARD_ILLUSTRATIONS.markup(name);
-  }
+  function illustrationApi() { return welcomeVariant === 'moon' ? g.ONBOARD_MOON_ILLUSTRATIONS : g.ONBOARD_ILLUSTRATIONS; }
+  function sketchArt(name) { return illustrationApi().markup(name); }
   var stopIllustration = null;
   function playIllustration() {
     if (stopIllustration) stopIllustration();
-    stopIllustration = g.ONBOARD_ILLUSTRATIONS.mount(root);
+    stopIllustration = illustrationApi().mount(root);
   }
-  function motionPanel(name, sketch) {
-    var closeup = CLOSEUPS[name];
-    var art = sketch ? sketchArt(name) : '<div class="ob-ui-crop">' + (typeof closeup === 'function' ? closeup() : closeup) + '</div>';
-    var replay = sketch ? '' : '<button type="button" class="ob-motion-replay" data-ob-replay aria-label="重播功能动画" title="重播功能动画">' + icon('tReplay') + '</button>';
-    return '<div class="ob-motion' + (sketch ? ' is-sketch' : ' is-closeup') + '"><div class="ob-motion-scene" aria-hidden="true">' + art + '</div>'
-      + replay + '</div>';
-  }
-
-  var root = null, idx = 0, back = null, demo = null;
+  var root = null, idx = 0, back = null, demo = null, welcomeVariant = 'pixel';
+  var WELCOME_VARIANTS = {
+    pixel: { label: '像素版', file: 'welcome-sage-animated-v4.gif', width: 1280, height: 640 },
+    moon: { label: '月面版', file: 'banner-motion.gif', width: 1138, height: 640 }
+  };
   function build() {
     root = document.createElement('div'); root.className = 'ob'; root.hidden = true;
     root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-labelledby', 'ob-t');
-    root.innerHTML = '<div class="ob-mask" data-ob-mask></div><div class="ob-hole" aria-hidden="true"></div><div class="ob-card" tabindex="-1"></div><div class="ob-plan ob-plan-dock" role="group" aria-label="新手引导演示方案" hidden></div>';
+    root.innerHTML = '<div class="ob-mask" data-ob-mask></div><div class="ob-hole" aria-hidden="true"></div><div class="ob-card" tabindex="-1"></div><div class="ob-plan ob-plan-dock ob-welcome-variants" role="group" aria-label="欢迎页方案切换" hidden></div>';
     document.body.appendChild(root);
     root.addEventListener('click', onClick);
     document.addEventListener('keydown', onKey, true);
     window.addEventListener('resize', function () { if (!root.hidden) place(); });
   }
-  // Final selected welcome illustration: simple monochrome line art.
-  function welcomeArt() {
-    return '<span class="ob-welcome-gif" aria-hidden="true"><img src="assets/onboarding-welcome/welcome-03.gif?v=20261126w" width="640" height="854" alt=""></span>';
-  }
-  function syncPlanDock() {
-    var dock = root.querySelector('.ob-plan-dock');
+  function syncPreview() {
     root.classList.toggle('is-preview', !!demo);
-    dock.hidden = !demo;
-    dock.innerHTML = demo ? ['a', 'c'].map(function (plan) {
-      return '<button type="button" data-ob-plan="' + plan + '" aria-pressed="' + (demo.plan === plan) + '">方案 ' + (plan === 'c' ? 'B' : 'A') + '</button>';
-    }).join('') : '';
+    var dock = root.querySelector('.ob-welcome-variants');
+    dock.hidden = !demo || idx !== 0;
+    dock.innerHTML = Object.keys(WELCOME_VARIANTS).map(function (key) {
+      return '<button type="button" data-ob-welcome-variant="' + key + '" aria-pressed="' + (welcomeVariant === key) + '">' + WELCOME_VARIANTS[key].label + '</button>';
+    }).join('');
   }
   function card() {
     var s = STEPS[idx], last = idx === STEPS.length - 1;
-    var anchoredSketch = demo && demo.plan === 'c';
+    var anchoredSketch = true;
     var progress = idx > 0 && !last ? '<span class="ob-dots" aria-label="第 ' + (idx + 1) + ' 步，共 ' + STEPS.length + ' 步">' + STEPS.map(function (x, i) { return '<i' + (i === idx ? ' class="on"' : '') + '></i>'; }).join('') + '</span>' : '<span></span>';
-    // Reserve the pet's intrinsic aspect ratio before its SVG loads.
-    var petSize = s.pose === '04-flow' ? ' width="190" height="200"' : ' width="144" height="158"';
-    var pet = anchoredSketch ? '' : '<div class="ob-pet ob-' + s.pose + '"><img src="assets/pet/' + s.pose + '.svg?v=3"' + petSize + ' alt=""></div>';
     var copy = s;
     var step = '<h2 id="ob-t">' + copy.title + '</h2>' + copy.body + (s.ctl ? '<div class="ob-ctl">' + s.ctl() + '</div>' : '');
     if (anchoredSketch && idx === 0) {
-      step = '<div class="ob-welcome-banner-layout"><div class="ob-welcome-banner-frame"><img class="ob-welcome-banner" src="assets/onboarding-welcome/welcome-sage-animated-v4.gif?v=20261130" width="1280" height="640" alt="Sage Inkstone — For better research"></div><div class="ob-welcome-banner-copy">' + step + '</div></div>';
+      var banner = WELCOME_VARIANTS[welcomeVariant];
+      step = '<div class="ob-welcome-banner-layout"><div class="ob-welcome-banner-frame"><img class="ob-welcome-banner" src="assets/onboarding-welcome/' + banner.file + '?v=20261201" width="' + banner.width + '" height="' + banner.height + '" alt="Sage Inkstone — For better research"><button type="button" class="ob-welcome-close" data-ob-end aria-label="关闭新手引导" title="关闭">' + icon('close') + '</button></div><div class="ob-welcome-banner-copy">' + step + '</div></div>';
     } else if (anchoredSketch) {
       var art = sketchArt(s.motion);
-      step = '<div class="ob-anchored-sketch">' + art + '<div>' + step + '</div></div>';
+      step = '<div class="ob-anchored-sketch">' + art + '<div class="ob-guide-copy">' + step + '</div></div>';
     }
-    return pet + '<div class="ob-b">' + step
+    return '<div class="ob-b">' + step
       + '<div class="ob-f">' + progress
-      + '<span class="ob-acts">' + (s.skip ? '<button type="button" class="ob-q" data-ob-end>' + s.skip + '</button>' : !last ? '<button type="button" class="ob-q" data-ob-end>跳过</button>' : '')
+      + '<span class="ob-acts">' + (idx > 0 && !last ? '<button type="button" class="ob-q" data-ob-end>跳过</button>' : '')
       + (idx > 0 && !last ? '<button type="button" class="ob-q" data-ob-prev>上一步</button>' : '')
       + '<button type="button" class="ob-p" data-ob-next>' + (s.next || '下一步') + '</button></span></div></div>';
   }
   function place() {
     var s = STEPS[idx], c = root.querySelector('.ob-card'), hole = root.querySelector('.ob-hole');
     var el = s.target && document.querySelector(s.target);
-    root.classList.toggle('is-plan-c', !!demo && demo.plan === 'c');
-    c.classList.toggle('is-d-examples', !!demo && demo.plan === 'c' && idx === STEPS.length - 1);
+    root.classList.add('is-plan-c');
+    c.classList.toggle('is-d-examples', idx === STEPS.length - 1);
     c.classList.toggle('is-center', !el); root.classList.toggle('has-hole', !!el);
     if (!el) { c.style.left = c.style.top = ''; return; }
     var r = el.getBoundingClientRect(), pad = 6;
@@ -151,24 +87,23 @@
     else { x = r.left + Math.min(r.width / 2, 120) - 60; y = r.top - h - 22; if (y < 12) y = r.bottom + 22; }
     c.style.left = Math.max(12, Math.min(innerWidth - w - 12, x)) + 'px'; c.style.top = Math.max(12, Math.min(innerHeight - h - (demo ? 76 : 12), y)) + 'px';
   }
-  function show(i, plan) {
+  function show(i) {
     if (stopIllustration) { stopIllustration(); stopIllustration = null; }
     idx = i; var c = root.querySelector('.ob-card');
-    if (plan && ['a','c'].indexOf(plan) !== -1) demo.plan = plan;
     c.classList.remove('in');
-    c.innerHTML = card(); syncPlanDock();
+    c.innerHTML = card(); syncPreview();
     // Calculate final geometry before the overlay/card becomes visible.
     place(); void c.offsetWidth;
     c.classList.add('in');
     root.classList.remove('is-opening');
     playIllustration();
-    (plan ? root.querySelector('.ob-plan-dock [data-ob-plan][aria-pressed="true"]') : c).focus({preventScroll: true});
+    c.focus({preventScroll: true});
   }
   function start(preview) {
+    if (g.NPS_DEMO && g.NPS_DEMO.isOpen()) g.NPS_DEMO.close();
     if (root && !root.hidden) return;
     if (!root) build();
-    var initialPlan = new URLSearchParams(location.search).get('plan');
-    if (preview === true) demo = { plan: ['a', 'c'].indexOf(initialPlan) !== -1 ? initialPlan : (initialPlan === 'b' ? 'c' : 'a'), settings: { trace: setting('trace'), review: setting('review') } };
+    if (preview === true) demo = { plan: 'c', settings: { review: setting('review') } };
     var navigateHome = location.hash !== '#new' && g.onShellNav;
     back = document.activeElement;
     root.classList.add('is-opening'); root.hidden = false;
@@ -191,14 +126,16 @@
   }
   function onClick(e) {
     var t;
-    if (e.target.closest('[data-ob-art-replay]')) { playIllustration(); return; }
-    if (demo && (t = e.target.closest('[data-ob-plan]'))) {
-      if (t.dataset.obPlan !== demo.plan) show(idx, t.dataset.obPlan);
-      return;
-    }
-    if ((t = e.target.closest('[data-ob-replay]'))) {
-      var scene = t.previousElementSibling;
-      scene.replaceWith(scene.cloneNode(true));
+    if (idx === 0 && (t = e.target.closest('[data-ob-welcome-variant]'))) {
+      var variant = t.dataset.obWelcomeVariant;
+      if (WELCOME_VARIANTS[variant] && welcomeVariant !== variant) {
+        welcomeVariant = variant;
+        var image = root.querySelector('.ob-welcome-banner'), banner = WELCOME_VARIANTS[variant];
+        image.width = banner.width; image.height = banner.height;
+        image.src = 'assets/onboarding-welcome/' + banner.file + '?v=20261201';
+        syncPreview(); place();
+        root.querySelector('[data-ob-welcome-variant="' + variant + '"]').focus({preventScroll:true});
+      }
       return;
     }
     if (e.target.closest('[data-ob-end]')) { end(); return; }
@@ -210,13 +147,10 @@
       if (demo) demo.settings[k] = on;
       else {
         if (g.SETTINGS) g.SETTINGS.set(k, on);
-        if (k === 'trace' && g.TASK_TRACE) g.TASK_TRACE(on);
       }
       t.setAttribute('aria-checked', on);
       t.classList.toggle('on', on);
-      t.querySelector('span').textContent = (k === 'trace' ? '产物溯源' : '评审专家') + (on ? '已开启' : '已关闭');
-      var closeup = root.querySelector('.ob-ui-crop');
-      if (closeup) closeup.innerHTML = CLOSEUPS[k]();
+      t.querySelector('span').textContent = '评审专家' + (on ? '已开启' : '已关闭');
       return;
     }
   }
@@ -225,11 +159,11 @@
     if (e.key === 'Escape') { e.stopPropagation(); end(); }
     else if (e.key === 'ArrowRight' && idx < STEPS.length - 1 && e.target.tagName !== 'BUTTON') show(idx + 1);
     else if (e.key === 'ArrowLeft' && idx > 0 && e.target.tagName !== 'BUTTON') show(idx - 1);
-    else if (e.key === 'Tab') { var c = root.querySelector('.ob-card'), f = root.querySelectorAll('.ob-card button,.ob-plan-dock:not([hidden]) button'); if (!f.length) return; if (e.shiftKey && (document.activeElement === f[0] || document.activeElement === c)) { e.preventDefault(); f[f.length - 1].focus({preventScroll: true}); } else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus({preventScroll: true}); } }
+    else if (e.key === 'Tab') { var c = root.querySelector('.ob-card'), f = root.querySelectorAll('.ob-card button,.ob-welcome-variants:not([hidden]) button'); if (!f.length) return; if (e.shiftKey && (document.activeElement === f[0] || document.activeElement === c)) { e.preventDefault(); f[f.length - 1].focus({preventScroll: true}); } else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus({preventScroll: true}); } }
   }
 
-  g.ONBOARD = { start: start, reset: function () { try { localStorage.removeItem(KEY); } catch (e) {} } };
+  g.ONBOARD = { start: start, close: function () { if (root && !root.hidden) end(); }, reset: function () { try { localStorage.removeItem(KEY); } catch (e) {} } };
   $('ob-demo').addEventListener('click', function () { start(true); });
-  /* 公开演示站：每次打开都展示可切换 A/C 的方案对比引导。 */
-  setTimeout(function () { start(true); }, 900);
+  /* 公开演示站：每次打开都展示当前方案的五步引导。 */
+  if (!new URLSearchParams(location.search).has('nps')) setTimeout(function () { if (!g.NPS_DEMO || !g.NPS_DEMO.isOpen()) start(true); }, 900);
 })(window);

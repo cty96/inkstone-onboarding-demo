@@ -277,7 +277,7 @@ function renderArt(name,time){
 }
 function markup(name){
   return '<div class="ob-function-art"><svg class="ob-function-svg" data-ob-illustration="'+name+'" viewBox="0 0 240 180" aria-hidden="true">'+renderArt(name,2.4)+'</svg>'
-    +'<button type="button" class="ob-art-replay" data-ob-art-replay aria-label="重播插图" title="重播插图"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 8M4 4v6h6"/></svg></button></div>';
+    +'</div>';
 }
 function mount(root){
   const svg=root.querySelector('[data-ob-illustration]');
