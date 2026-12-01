@@ -19,5 +19,20 @@
 @media(max-width:540px){.nps-overlay{left:12px;bottom:64px;width:calc(100vw - 24px)}.nps-card{padding:26px 16px 16px;max-height:calc(100dvh - 88px)}.nps-score span{height:32px}.nps-scores{gap:3px}}
 
 /* Branded acknowledgement with original transparent animated artwork. */
-.nps-success-art{display:block;position:relative;width:96px;height:96px;overflow:hidden;border-radius:50%;clip-path:circle(50%);background:var(--soft,#f3f4f5);margin:0 auto 16px}
-.nps-success-art img{position:absolute;display:block;width:320px;max-width:none;height:160px;left:50%;top:-5px;transform:translateX(-50%)}
+.nps-success-art{display:block;position:relative;width:136px;height:136px;overflow:hidden;margin:0 auto 16px}
+.nps-success-art img{position:absolute;display:block;width:435.2px;max-width:none;height:217.6px;left:50%;top:-40.8px;transform:translateX(-50%)}
+
+/* Subtle brand tint and optically centered close control. */
+.nps-card{background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 5%,var(--bg)) 0%,var(--bg) 68%)}
+.nps-close{display:grid;place-items:center;padding:0;line-height:1;box-sizing:border-box}
+.nps-close svg{display:block;width:14px;height:14px;pointer-events:none}
+
+/* NPS rating states follow the design system blue palette. */
+.nps-score span{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 12%,var(--line))}
+.nps-score:hover span{background:color-mix(in srgb,var(--brand-b) 10%,var(--bg));border-color:color-mix(in srgb,var(--brand-b) 28%,var(--line))}
+.nps-score input:checked+span{background:var(--brand-b);border-color:var(--brand-b);color:#fff}
+
+.nps-card textarea{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 12%,var(--line));outline:none;transition:border-color .15s,box-shadow .15s}
+.nps-card textarea::placeholder{color:var(--faint)}
+.nps-card textarea:focus{border-color:var(--brand-b);box-shadow:0 0 0 2px color-mix(in srgb,var(--brand-b) 12%,transparent)}
+.nps-extra-toggle input{accent-color:var(--brand-b)}

@@ -364,11 +364,11 @@
 .ob-guide-copy{min-width:0}
 .ob-guide-copy h2{font-size:20px;font-weight:600;line-height:1.4;letter-spacing:0;margin-bottom:10px}
 .ob-guide-copy>p:not(.ob-tip){font-size:14px;line-height:1.75;color:var(--muted);margin:0}
-.ob-guide-copy .ob-l{gap:7px;margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line)}
+.ob-guide-copy .ob-l{gap:7px;margin:14px 0 0;padding-top:12px}
 .ob-guide-copy .ob-l li{align-items:flex-start;font-size:12px;line-height:1.65;color:var(--muted)}
 .ob-guide-copy .ob-l svg{width:14px;height:14px;margin-top:3px;stroke:var(--faint)}
 .ob-guide-copy .ob-tip{margin:12px 0 0!important;padding:0;background:none;font-size:12px!important;line-height:1.65;color:var(--faint)}
-.ob-guide-copy .ob-ctl{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.ob-guide-copy .ob-ctl{margin-top:14px;padding-top:12px}
 .ob-guide-copy .ob-try{margin-top:14px;gap:8px}
 .ob-guide-copy .ob-try button{font-size:13px;line-height:1.6;padding:9px 12px}
 .ob-b:has(.ob-guide-copy) .ob-f{margin-top:20px}
@@ -398,3 +398,7 @@
 .ob-moon-art{--art-paper:var(--ob-art-paper);--art-ink:var(--ob-art-ink);--art-dark:var(--ob-art-dark);--art-tone1:#f2f1ed;--art-tone2:#e4e2da}
 :root[data-theme="dark"] .ob-moon-art{--art-tone1:#24262b;--art-tone2:#31343b}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .ob-moon-art{--art-tone1:#24262b;--art-tone2:#31343b}}
+
+/* Interactive progress retains the existing dot appearance. */
+.ob-dot{display:inline-flex;align-items:center;justify-content:center;border:0;padding:0;background:none;cursor:pointer;border-radius:999px}
+.ob-dot:focus-visible{outline:2px solid var(--accent);outline-offset:3px}

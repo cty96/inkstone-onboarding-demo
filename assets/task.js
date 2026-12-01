@@ -118,11 +118,12 @@
       /* 嵌入时不抢焦点，否则外层报告会被滚到演示窗口 */
       if (!EMBED) setTimeout(function () { ta.focus(); }, 30);
     } else {
-      if (prev === 'chat') { CHAT.close(); compHome.appendChild(comp); ta.rows = 3; ta.placeholder = HOME_PH; }
+      if (prev === 'chat') { CHAT.close(); compHome.insertBefore(comp, document.getElementById('home-suggestions')); ta.rows = 3; ta.placeholder = HOME_PH; }
       document.title = BRAND + (task ? '新建任务' : '科研插件');
       if (task) { if (!EMBED) setTimeout(function () { if (!document.documentElement.classList.contains('ob-on')) ta.focus({preventScroll: true}); }, 30); typeTitle(); } else typeHero();
     }
     sync();
+    if (window.ONBOARD && ONBOARD.onNavigate) ONBOARD.onNavigate(view,id);
   }
   /* 路由：#new 新建 / #chat/<id> 对话 / 无 hash 插件。go 写入历史，浏览器返回键由 route 处理 */
   function go(view, id) {
